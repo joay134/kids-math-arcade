@@ -3,1088 +3,264 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>磁力小怪兽·搞笑数独大冒险</title>
+  <title>磁力数学编程小游乐场</title>
   <style>
-    :root {
-      --bg-top: #e0f2fe;
-      --bg-bottom: #fef9c3;
-      --panel: #ffffff;
-      --ink: #1e293b;
-      --muted: #64748b;
-      --box-border: #334155;
-      --cell-border: #cbd5e1;
-      --accent: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "PingFang SC", "Microsoft YaHei", "Rounded Mplus 1c", system-ui, sans-serif;
-      background: linear-gradient(160deg, var(--bg-top) 0%, #ede9fe 52%, var(--bg-bottom) 100%);
-      color: var(--ink);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(155deg, #bae6fd 0%, #ede9fe 48%, #fef3c7 100%);
+      color: #0f172a;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 14px 12px 28px;
-      overflow-x: hidden;
+      justify-content: center;
+      padding: 20px 14px 36px;
     }
-
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 999;
-    }
-
-    .app {
+    .hub {
       width: 100%;
-      max-width: 560px;
+      max-width: 780px;
+    }
+    .hero {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border-radius: 28px;
-      padding: 18px 16px 22px;
-      box-shadow: 0 20px 50px rgba(30, 41, 59, 0.14), 0 0 0 4px rgba(255, 255, 255, 0.7);
-      position: relative;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12), 0 0 0 4px rgba(255, 255, 255, 0.75);
+      margin-bottom: 18px;
     }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .title-wrap h1 {
-      margin: 0;
-      font-size: 1.35rem;
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.7rem;
       font-weight: 900;
       color: #0f172a;
+    }
+    .hero p {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      color: #475569;
+      font-weight: 600;
+    }
+    .trophy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fef3c7;
+      border: 2.5px solid #f59e0b;
+      color: #92400e;
+      font-weight: 900;
+      font-size: 0.95rem;
+      padding: 7px 16px;
+      border-radius: 99px;
+      box-shadow: 0 3px 0 #f59e0b;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      text-decoration: none;
+      color: inherit;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.11);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16);
+    }
+    .card-top {
       display: flex;
       align-items: center;
-      gap: 6px;
-    }
-
-    .title-wrap p {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .sound-btn {
-      border: none;
-      background: #f1f5f9;
-      border-radius: 16px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #334155;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #cbd5e1;
-      transition: transform 0.1s;
-      white-space: nowrap;
-    }
-    .sound-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1; }
-
-    .mode-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 14px;
       margin-bottom: 12px;
     }
-
-    .mode-btn {
-      border: 2px solid #e2e8f0;
-      background: #f8fafc;
-      border-radius: 14px;
-      padding: 8px 6px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: #475569;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .mode-btn.active {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-      box-shadow: 0 3px 0 #f59e0b;
-      transform: translateY(-1px);
-    }
-
-    /* Funny speech bubble */
-    .speech-bubble {
-      background: #eff6ff;
-      border: 2.5px solid #93c5fd;
+    .icon-box {
+      width: 68px;
+      height: 68px;
       border-radius: 18px;
-      padding: 10px 14px;
-      min-height: 54px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: #1e3a8a;
-      transition: background 0.2s, border-color 0.2s;
-    }
-
-    .speech-bubble.funny-error {
-      background: #fef2f2;
-      border-color: #f87171;
-      color: #991b1b;
-      animation: bubbleShake 0.42s ease;
-    }
-
-    .speech-bubble.happy {
-      background: #ecfdf5;
-      border-color: #34d399;
-      color: #065f46;
-    }
-
-    .speech-icon {
-      font-size: 1.65rem;
+      justify-content: center;
+      font-size: 2.4rem;
       flex-shrink: 0;
+      border: 3px solid rgba(255,255,255,0.85);
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.18), inset 0 4px 6px rgba(255,255,255,0.5);
     }
+    .g-1 { background: linear-gradient(145deg, #4ade80, #16a34a); }
+    .g-2 { background: linear-gradient(145deg, #60a5fa, #2563eb); }
+    .g-3 { background: linear-gradient(145deg, #c084fc, #7e22ce); }
+    .g-4 { background: linear-gradient(145deg, #fb923c, #ea580c); }
 
-    @keyframes bubbleShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-7px) rotate(-1deg); }
-      40% { transform: translateX(7px) rotate(1deg); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
-    }
-
-    /* Sudoku Magnetic Board */
-    .board-shell {
-      background: #334155;
-      padding: 8px;
-      border-radius: 22px;
-      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35), 0 8px 0 #1e293b;
-      margin-bottom: 16px;
-    }
-
-    .board {
-      display: grid;
-      gap: 4px;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-    }
-
-    .board.size-4 {
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: repeat(4, 1fr);
-    }
-
-    .board.size-6 {
-      grid-template-columns: repeat(6, 1fr);
-      grid-template-rows: repeat(6, 1fr);
-    }
-
-    .cell {
-      position: relative;
-      background: #f8fafc;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.14s, box-shadow 0.14s, background 0.15s;
-      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.08);
-    }
-
-    /* Sub-grid magnetic box visual tint so 5-year-olds see each box instantly */
-    .cell.box-alt {
-      background: #dbeafe;
-    }
-    .cell.box-right {
-      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.08), 3px 0 0 0 #334155;
-    }
-    .cell.box-bottom {
-      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.08), 0 3px 0 0 #334155;
-    }
-    .cell.box-right.box-bottom {
-      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.08), 3px 0 0 0 #334155, 0 3px 0 0 #334155;
-    }
-
-    .cell:hover:not(.fixed) {
-      background: #fef9c3;
-    }
-
-    .cell.selected-cell {
-      outline: 4px solid #f59e0b;
-      outline-offset: -2px;
-      background: #fef3c7;
-      z-index: 2;
-    }
-
-    .cell.hint-glow {
-      animation: hintPulse 0.9s infinite;
-      background: #fde68a !important;
-    }
-
-    @keyframes hintPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
-    }
-
-    /* Magnetic Tile Block look */
-    .tile {
-      width: 92%;
-      height: 92%;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      border: 3px solid rgba(255, 255, 255, 0.75);
-      box-shadow:
-        inset 0 4px 6px rgba(255, 255, 255, 0.65),
-        inset 0 -4px 6px rgba(0, 0, 0, 0.16),
-        0 4px 0 rgba(0, 0, 0, 0.2);
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    /* 4 tiny magnetic corner dots like real magnetic tiles */
-    .tile::before,
-    .tile::after {
-      content: "";
-      position: absolute;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.75);
-      box-shadow: inset 0 1px 1px rgba(0,0,0,0.25);
-    }
-    .tile::before { top: 4px; left: 4px; }
-    .tile::after { bottom: 4px; right: 4px; }
-
-    .tile.fixed-tile {
-      filter: saturate(0.92);
-    }
-
-    .tile .lock-dot {
-      position: absolute;
-      top: 3px;
-      right: 5px;
-      font-size: 0.62rem;
-      opacity: 0.75;
-    }
-
-    .tile .emoji {
-      font-size: 2.05rem;
-      line-height: 1;
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
-    }
-
-    .board.size-6 .tile .emoji {
-      font-size: 1.35rem;
-    }
-
-    .tile .num-badge {
-      position: absolute;
-      bottom: 2px;
-      left: 4px;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 1.18rem;
       font-weight: 900;
-      font-size: 0.85rem;
-      line-height: 1;
-      padding: 2px 6px;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
     }
-
-    .board.size-6 .tile .num-badge {
-      font-size: 0.68rem;
-      padding: 1px 4px;
-      bottom: 2px;
-      left: 3px;
-    }
-
-    /* Magnet tile colors */
-    .m-1 { background: linear-gradient(145deg, #4ade80, #16a34a); }
-    .m-2 { background: linear-gradient(145deg, #60a5fa, #2563eb); }
-    .m-3 { background: linear-gradient(145deg, #fb923c, #ea580c); }
-    .m-4 { background: linear-gradient(145deg, #c084fc, #7e22ce); }
-    .m-5 { background: linear-gradient(145deg, #facc15, #ca8a04); }
-    .m-6 { background: linear-gradient(145deg, #f472b6, #db2777); }
-
-    /* Snap animation */
-    .snap-in {
-      animation: magnetSnap 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    @keyframes magnetSnap {
-      0% { transform: scale(1.28) rotate(-8deg); }
-      60% { transform: scale(0.92) rotate(3deg); }
-      100% { transform: scale(1) rotate(0); }
-    }
-
-    /* Magnetic repel animation! */
-    .repel-conflict {
-      animation: magnetRepel 0.55s ease !important;
-      outline: 4px solid #ef4444 !important;
-      z-index: 5;
-    }
-    @keyframes magnetRepel {
-      0% { transform: scale(1) rotate(0); }
-      20% { transform: scale(1.22) translate(-8px, -10px) rotate(-14deg); }
-      45% { transform: scale(1.15) translate(10px, -6px) rotate(14deg); }
-      70% { transform: scale(0.95) translate(-5px, 4px) rotate(-6deg); }
-      100% { transform: scale(1) translate(0, 0) rotate(0); }
-    }
-
-    /* Victory dance */
-    .dance {
-      animation: victoryDance 0.65s ease-in-out infinite alternate;
-    }
-    @keyframes victoryDance {
-      0% { transform: translateY(0) rotate(-6deg) scale(1); }
-      100% { transform: translateY(-7px) rotate(6deg) scale(1.06); }
-    }
-
-    /* Tray of selectable magnetic blocks */
-    .tray-label {
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: var(--muted);
-      margin-bottom: 8px;
-      text-align: center;
-    }
-
-    .palette {
+    .tags {
       display: flex;
-      justify-content: center;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 6px;
     }
-
-    .pick-btn {
-      width: 72px;
-      height: 72px;
-      border: none;
-      border-radius: 16px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      border: 3px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.22), inset 0 4px 6px rgba(255, 255, 255, 0.55);
-      transition: transform 0.14s, box-shadow 0.14s;
-    }
-
-    .pick-btn.compact {
-      width: 58px;
-      height: 62px;
-    }
-
-    .pick-btn .p-emoji { font-size: 1.85rem; line-height: 1; }
-    .pick-btn.compact .p-emoji { font-size: 1.45rem; }
-
-    .pick-btn .p-num {
-      margin-top: 2px;
-      background: rgba(255, 255, 255, 0.95);
-      color: #0f172a;
-      font-weight: 900;
-      font-size: 0.82rem;
-      padding: 1px 7px;
-      border-radius: 99px;
-    }
-
-    .pick-btn.active-pick {
-      transform: translateY(-6px) scale(1.08);
-      box-shadow: 0 11px 0 rgba(15, 23, 42, 0.25), 0 0 0 4px #f59e0b;
-    }
-
-    .pick-btn.eraser {
-      background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
-      color: #334155;
-    }
-
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-    }
-
-    .ctrl-btn {
-      border: none;
-      border-radius: 14px;
-      padding: 11px 8px;
-      font-size: 0.88rem;
+    .tag {
+      font-size: 0.74rem;
       font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-    .ctrl-btn:active { transform: translateY(2px); }
-
-    .btn-hint {
-      background: #fef3c7;
-      color: #92400e;
-      box-shadow: 0 4px 0 #f59e0b;
-    }
-    .btn-new {
-      background: #dbeafe;
-      color: #1e40af;
-      box-shadow: 0 4px 0 #3b82f6;
-    }
-    .btn-reset {
+      padding: 2px 8px;
+      border-radius: 8px;
       background: #f1f5f9;
-      color: #334155;
-      box-shadow: 0 4px 0 #94a3b8;
+      color: #475569;
     }
-
-    .stats {
-      margin-top: 12px;
+    .desc {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: #334155;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+    .card-foot {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-weight: 700;
-      padding: 0 4px;
+      align-items: center;
     }
-
-    /* Win Modal */
-    .win-banner {
-      display: none;
-      margin-top: 14px;
-      background: linear-gradient(135deg, #fef3c7, #dcfce7);
-      border: 3px solid #22c55e;
-      border-radius: 20px;
-      padding: 14px;
-      text-align: center;
-      animation: magnetSnap 0.4s ease;
+    .stars {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #d97706;
     }
-    .win-banner.show { display: block; }
-    .win-banner h2 { margin: 0 0 6px; font-size: 1.25rem; color: #166534; }
-    .win-banner p { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: #15803d; }
-    .win-next {
-      border: none;
-      background: #22c55e;
+    .play-pill {
+      background: #0f172a;
       color: #fff;
       font-weight: 900;
-      font-size: 1rem;
-      padding: 10px 24px;
-      border-radius: 14px;
-      box-shadow: 0 4px 0 #15803d;
-      cursor: pointer;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 12px;
+    }
+
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #64748b;
     }
   </style>
 </head>
 <body>
-  <canvas id="confetti-canvas"></canvas>
+  <main class="hub">
+    <section class="hero">
+      <h1>🧲 爸爸和儿子的磁力数学游乐场</h1>
+      <p>边笑边玩的磁吸方块 × 数独 × 加减法 × 编程大冒险（零广告・不扣分・越玩越聪明）</p>
+      <div class="trophy-pill">🏆 累计收集小星星：<span id="totalStars">0</span> 颗</div>
+    </section>
 
-  <main class="app">
-    <header>
-      <div class="title-wrap">
-        <h1>🧲 磁力小怪兽数独</h1>
-        <p>同行、同列、同磁力盒里，不能藏两只一样的怪兽哦！</p>
-      </div>
-      <button id="soundToggle" class="sound-btn" type="button">🔊 音效开</button>
-    </header>
+    <section class="cards">
+      <a class="card" href="./magnet-monster-sudoku.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-1">🦖</div>
+            <div>
+              <h2>磁力小怪兽数独</h2>
+              <div class="tags">
+                <span class="tag">4×4 启蒙</span>
+                <span class="tag">6×6 父子战</span>
+                <span class="tag">同极相斥彩蛋</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">把放屁小恐龙、太空大眼猫吸上棋盘！放重复会“噗”地同极相斥弹飞，笑着学会数独逻辑！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-sudoku">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
 
-    <div class="mode-bar">
-      <button class="mode-btn active" data-mode="easy4" type="button">🌟 4×4 启蒙</button>
-      <button class="mode-btn" data-mode="hard4" type="button">🚀 4×4 侦探</button>
-      <button class="mode-btn" data-mode="challenge6" type="button">🏆 6×6 父子战</button>
-    </div>
+      <a class="card" href="./dino-magnet-bridge.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-2">🦕</div>
+            <div>
+              <h2>胖恐龙过磁力桥</h2>
+              <div class="tags">
+                <span class="tag">磁吸积木凑数</span>
+                <span class="tag">10–20 加法</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">用磁力砖拼出刚好一样长的桥！凑少了胖恐龙一脚把桥踩塌掉进蹦床云，凑多了把外星飞碟顶飞！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-bridge">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
 
-    <div id="speech" class="speech-bubble">
-      <span id="speechIcon" class="speech-icon">🦖</span>
-      <span id="speechText">先选下面一块磁力怪兽，再点空格“咔哒”吸上去！</span>
-    </div>
+      <a class="card" href="./silly-robot-coding.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-3">🤖</div>
+            <div>
+              <h2>迷糊机器人编程</h2>
+              <div class="tags">
+                <span class="tag">磁力指令编程</span>
+                <span class="tag">爸爸偷放香蕉皮</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">拼出箭头指令帮小机器人绕开便便陷阱吃披萨！踩陷阱会原地转三圈飞上天，爸爸还能偷偷丢香蕉皮捣乱！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-robot">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
 
-    <div class="board-shell">
-      <div id="board" class="board size-4"></div>
-    </div>
+      <a class="card" href="./alien-math-pizza.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-4">🍕</div>
+            <div>
+              <h2>外星人披萨店</h2>
+              <div class="tags">
+                <span class="tag">搞笑加减法</span>
+                <span class="tag">臭袜子彩蛋</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">按外星顾客要求精准放配料！敢不敢偷偷塞一只爸爸的臭袜子进去，看外星人脸变绿吐彩虹？</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-pizza">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
+    </section>
 
-    <div class="tray-label">👇 点击选择要吸上去的磁力方块（也支持直接拖进格子）</div>
-    <div id="palette" class="palette"></div>
-
-    <div class="controls">
-      <button id="hintBtn" class="ctrl-btn btn-hint" type="button">🔍 魔法提示</button>
-      <button id="newBtn" class="ctrl-btn btn-new" type="button">🎲 换个新谜题</button>
-      <button id="resetBtn" class="ctrl-btn btn-reset" type="button">↩️ 清空重拼</button>
-    </div>
-
-    <div id="winBanner" class="win-banner">
-      <h2 id="winTitle">🎉 哇塞！磁力怪兽全部站队成功！</h2>
-      <p id="winSub">所有怪兽正在扭屁股庆祝！</p>
-      <button id="winNextBtn" class="win-next" type="button">🚀 再闯下一关！</button>
-    </div>
-
-    <div class="stats">
-      <span id="winCountLabel">🏅 今日通关：0 关</span>
-      <span id="funnyCountLabel">💨 磁铁弹飞笑场：0 次</span>
-    </div>
+    <footer>✨ 随时可以在手机/平板浏览器点「添加到主屏幕」，变成专属游乐场 App！</footer>
   </main>
 
   <script>
-    const MONSTERS = {
-      1: { emoji: "🦖", name: "放屁小恐龙", cls: "m-1" },
-      2: { emoji: "🐱", name: "太空大眼猫", cls: "m-2" },
-      3: { emoji: "🤖", name: "披萨机器人", cls: "m-3" },
-      4: { emoji: "🐙", name: "墨镜小章鱼", cls: "m-4" },
-      5: { emoji: "🐸", name: "弹簧大青蛙", cls: "m-5" },
-      6: { emoji: "🐼", name: "功夫小熊猫", cls: "m-6" }
-    };
-
-    const FUNNY_CONFLICTS = {
-      row: [
-        "噗——！这一横排已经有「{name}」了，两块磁铁同极相斥，撞屁股弹飞啦！",
-        "哎哟喂！这一排挤不下两只「{name}」，快换另一只怪兽试试！",
-        "嘣！两只「{name}」在同一排互相把对方顶飞啦！"
-      ],
-      col: [
-        "哇呀！这一竖列已经站着「{name}」啦，再叠一只会把大楼压塌的！",
-        "噗通！同一列里两只「{name}」磁铁排斥，飞出太空啦！",
-        "哈哈！这一竖排不许出现双胞胎「{name}」哦！"
-      ],
-      box: [
-        "嘀嘀嘀！这个磁力小盒子里已经有「{name}」啦，藏不下两只！",
-        "嘣嚓嚓！小盒子里两只「{name}」同极相斥，弹出去啦！",
-        "哎呀！「{name}」喊着：这个小房间只能住我一个！"
-      ]
-    };
-
-    const WIN_TITLES = [
-      "🏆 获得称号：超级磁力数独大王！",
-      "🦖 获得称号：小恐龙首席大队长！",
-      "🚀 获得称号：宇宙最强父子智囊团！",
-      "🧲 获得称号：闪电磁铁小天才！"
-    ];
-
-    // Game State
-    let mode = "easy4"; // easy4 | hard4 | challenge6
-    let size = 4;
-    let boxR = 2, boxC = 2;
-    let solution = [];
-    let puzzle = [];
-    let boardState = [];
-    let selectedVal = 1; // 1..size or 0 for eraser
-    let soundOn = true;
-    let wins = 0;
-    let funnyBounces = 0;
-    let solved = false;
-    let isBouncing = false;
-    let gameSeq = 0;
-    let audioCtx = null;
-
-    // Web Audio Synthesizer (zero external files!)
-    function getAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    }
-
-    function playSnapSound() {
-      if (!soundOn) return;
-      const ctx = getAudio();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.14);
-    }
-
-    function playBoingFartSound() {
-      if (!soundOn) return;
-      const ctx = getAudio();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      // Funny cartoon boing + silly buzz
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.linearRampToValueAtTime(95, now + 0.14);
-      osc.frequency.linearRampToValueAtTime(175, now + 0.24);
-      osc.frequency.exponentialRampToValueAtTime(65, now + 0.42);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.45);
-    }
-
-    function playWinFanfare() {
-      if (!soundOn) return;
-      const ctx = getAudio();
-      if (!ctx) return;
-      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-      const times = [0, 0.11, 0.22, 0.34, 0.50, 0.62];
-      const durs = [0.1, 0.1, 0.11, 0.15, 0.1, 0.38];
-      const now = ctx.currentTime;
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + times[i]);
-        gain.gain.setValueAtTime(0.2, now + times[i]);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + durs[i]);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + times[i]);
-        osc.stop(now + times[i] + durs[i] + 0.02);
-      });
-    }
-
-    // Utility shuffle
-    function shuffle(arr) {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    // Generate valid complete Sudoku (4x4 with 2x2 boxes, or 6x6 with 2x3 boxes)
-    function generateFullSolution(n, bR, bC) {
-      const base = [];
-      for (let r = 0; r < n; r++) {
-        const row = [];
-        for (let c = 0; c < n; c++) {
-          const val = ((r % bR) * bC + Math.floor(r / bR) + c) % n + 1;
-          row.push(val);
-        }
-        base.push(row);
-      }
-      // Randomize symbols
-      const symbols = shuffle(Array.from({ length: n }, (_, i) => i + 1));
-      let grid = base.map(row => row.map(v => symbols[v - 1]));
-
-      // Shuffle rows within each band and bands themselves
-      const numRowBands = n / bR;
-      const rowBands = shuffle(Array.from({ length: numRowBands }, (_, i) => i));
-      const newRows = [];
-      rowBands.forEach(band => {
-        const inner = shuffle(Array.from({ length: bR }, (_, i) => band * bR + i));
-        inner.forEach(r => newRows.push(grid[r].slice()));
-      });
-      grid = newRows;
-
-      // Shuffle cols within each stack and stacks themselves
-      const numColStacks = n / bC;
-      const colStacks = shuffle(Array.from({ length: numColStacks }, (_, i) => i));
-      const colOrder = [];
-      colStacks.forEach(stack => {
-        const inner = shuffle(Array.from({ length: bC }, (_, i) => stack * bC + i));
-        inner.forEach(c => colOrder.push(c));
-      });
-      grid = grid.map(row => colOrder.map(c => row[c]));
-      return grid;
-    }
-
-    // Count solutions up to limit (2) to ensure unique puzzle
-    function countSolutions(grid, n, bR, bC, limit = 2) {
-      let emptyR = -1, emptyC = -1;
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          if (grid[r][c] === 0) { emptyR = r; emptyC = c; break; }
-        }
-        if (emptyR !== -1) break;
-      }
-      if (emptyR === -1) return 1;
-
-      let total = 0;
-      for (let val = 1; val <= n; val++) {
-        if (isValidPlacement(grid, emptyR, emptyC, val, n, bR, bC)) {
-          grid[emptyR][emptyC] = val;
-          total += countSolutions(grid, n, bR, bC, limit - total);
-          grid[emptyR][emptyC] = 0;
-          if (total >= limit) return total;
-        }
-      }
-      return total;
-    }
-
-    function isValidPlacement(grid, r, c, val, n, bR, bC) {
-      for (let i = 0; i < n; i++) {
-        if (grid[r][i] === val || grid[i][c] === val) return false;
-      }
-      const sr = Math.floor(r / bR) * bR;
-      const sc = Math.floor(c / bC) * bC;
-      for (let dr = 0; dr < bR; dr++) {
-        for (let dc = 0; dc < bC; dc++) {
-          if (grid[sr + dr][sc + dc] === val) return false;
-        }
-      }
-      return true;
-    }
-
-    function generatePuzzle(currentMode) {
-      if (currentMode === "challenge6") {
-        size = 6; boxR = 2; boxC = 3;
-      } else {
-        size = 4; boxR = 2; boxC = 2;
-      }
-      const holesTarget = currentMode === "easy4" ? 6 : (currentMode === "hard4" ? 9 : 16);
-      solution = generateFullSolution(size, boxR, boxC);
-      const work = solution.map(r => r.slice());
-      const positions = shuffle(Array.from({ length: size * size }, (_, i) => i));
-      let removed = 0;
-
-      for (const pos of positions) {
-        if (removed >= holesTarget) break;
-        const r = Math.floor(pos / size);
-        const c = pos % size;
-        const backup = work[r][c];
-        work[r][c] = 0;
-        const copy = work.map(row => row.slice());
-        if (countSolutions(copy, size, boxR, boxC, 2) === 1) {
-          removed++;
-        } else {
-          work[r][c] = backup;
-        }
-      }
-
-      puzzle = work.map(r => r.slice());
-      boardState = work.map(r => r.slice());
-      solved = false;
-      if (selectedVal > size || selectedVal === 0) selectedVal = 1;
-    }
-
-    function findConflict(r, c, val) {
-      for (let i = 0; i < size; i++) {
-        if (i !== c && boardState[r][i] === val) return { type: "row", r, c: i };
-      }
-      for (let i = 0; i < size; i++) {
-        if (i !== r && boardState[i][c] === val) return { type: "col", r: i, c };
-      }
-      const sr = Math.floor(r / boxR) * boxR;
-      const sc = Math.floor(c / boxC) * boxC;
-      for (let dr = 0; dr < boxR; dr++) {
-        for (let dc = 0; dc < boxC; dc++) {
-          const rr = sr + dr, cc = sc + dc;
-          if ((rr !== r || cc !== c) && boardState[rr][cc] === val) {
-            return { type: "box", r: rr, c: cc };
-          }
-        }
-      }
-      return null;
-    }
-
-    function setSpeech(icon, text, state = "normal") {
-      const box = document.getElementById("speech");
-      document.getElementById("speechIcon").textContent = icon;
-      document.getElementById("speechText").textContent = text;
-      box.className = "speech-bubble";
-      if (state === "error") {
-        void box.offsetWidth;
-        box.classList.add("funny-error");
-      } else if (state === "happy") {
-        box.classList.add("happy");
-      }
-    }
-
-    function renderPalette() {
-      const pal = document.getElementById("palette");
-      pal.innerHTML = "";
-      for (let v = 1; v <= size; v++) {
-        const m = MONSTERS[v];
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `pick-btn ${m.cls} ${size === 6 ? "compact" : ""} ${selectedVal === v ? "active-pick" : ""}`;
-        btn.draggable = true;
-        btn.innerHTML = `<span class="p-emoji">${m.emoji}</span><span class="p-num">${v}</span>`;
-        btn.addEventListener("click", () => {
-          selectedVal = v;
-          playSnapSound();
-          renderPalette();
-          setSpeech(m.emoji, `已拿好 ${v} 号「${m.name}」，点一个空格吸上去吧！`);
-        });
-        btn.addEventListener("dragstart", (e) => {
-          selectedVal = v;
-          e.dataTransfer.setData("text/plain", String(v));
-          renderPalette();
-        });
-        pal.appendChild(btn);
-      }
-
-      // Eraser button
-      const er = document.createElement("button");
-      er.type = "button";
-      er.className = `pick-btn eraser ${size === 6 ? "compact" : ""} ${selectedVal === 0 ? "active-pick" : ""}`;
-      er.innerHTML = `<span class="p-emoji">🧹</span><span class="p-num">拆下</span>`;
-      er.addEventListener("click", () => {
-        selectedVal = 0;
-        renderPalette();
-        setSpeech("🧹", "点一下自己贴上去的磁力方块，就可以拆下来！");
-      });
-      pal.appendChild(er);
-    }
-
-    function renderBoard(snapPos = null, conflictCells = [], hintPos = null) {
-      const board = document.getElementById("board");
-      board.className = `board size-${size}`;
-      board.innerHTML = "";
-
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          const isFixed = puzzle[r][c] !== 0;
-          if (isFixed) cell.classList.add("fixed");
-
-          if ((Math.floor(r / boxR) + Math.floor(c / boxC)) % 2 === 1) cell.classList.add("box-alt");
-          if ((c + 1) % boxC === 0 && c !== size - 1) cell.classList.add("box-right");
-          if ((r + 1) % boxR === 0 && r !== size - 1) cell.classList.add("box-bottom");
-
-          if (hintPos && hintPos.r === r && hintPos.c === c) {
-            cell.classList.add("hint-glow");
-          }
-
-          const val = boardState[r][c];
-          if (val !== 0) {
-            const m = MONSTERS[val];
-            const tile = document.createElement("div");
-            tile.className = `tile ${m.cls} ${isFixed ? "fixed-tile" : ""}`;
-            if (snapPos && snapPos.r === r && snapPos.c === c) tile.classList.add("snap-in");
-            if (solved) tile.classList.add("dance");
-            tile.innerHTML = `
-              ${isFixed ? '<span class="lock-dot">📌</span>' : ''}
-              <span class="emoji">${m.emoji}</span>
-              <span class="num-badge">${val}</span>
-            `;
-            cell.appendChild(tile);
-          }
-
-          if (conflictCells.some(p => p.r === r && p.c === c)) {
-            cell.classList.add("repel-conflict");
-          }
-
-          cell.addEventListener("click", () => handleCellInteract(r, c, selectedVal));
-          cell.addEventListener("dragover", (e) => e.preventDefault());
-          cell.addEventListener("drop", (e) => {
-            e.preventDefault();
-            const dragged = parseInt(e.dataTransfer.getData("text/plain"), 10);
-            if (!isNaN(dragged)) handleCellInteract(r, c, dragged);
-          });
-
-          board.appendChild(cell);
-        }
-      }
-    }
-
-    function handleCellInteract(r, c, val) {
-      if (solved || isBouncing) return;
-      if (puzzle[r][c] !== 0) {
-        setSpeech("📌", "这块磁力砖已经钉死在棋盘上啦，去拼别的空格吧！");
-        return;
-      }
-
-      if (val === 0) {
-        if (boardState[r][c] !== 0) {
-          boardState[r][c] = 0;
-          playSnapSound();
-          renderBoard();
-          setSpeech("🧹", "咔哒！磁力方块拆下来啦！");
-        }
-        return;
-      }
-
-      // Clicking the same monster removes it for convenience
-      if (boardState[r][c] === val) {
-        boardState[r][c] = 0;
-        playSnapSound();
-        renderBoard();
-        return;
-      }
-
-      const conflict = findConflict(r, c, val);
-      if (conflict) {
-        funnyBounces++;
-        document.getElementById("funnyCountLabel").textContent = `💨 磁铁弹飞笑场：${funnyBounces} 次`;
-        playBoingFartSound();
-        const m = MONSTERS[val];
-        const msgs = FUNNY_CONFLICTS[conflict.type];
-        const msg = msgs[Math.floor(Math.random() * msgs.length)].replace("{name}", `${val}号${m.name}`);
-        setSpeech("💥", msg, "error");
-
-        // Temporarily show the bounce then clear
-        isBouncing = true;
-        const seq = gameSeq;
-        const prev = boardState[r][c];
-        boardState[r][c] = val;
-        renderBoard(null, [{ r, c }, { r: conflict.r, c: conflict.c }]);
-        setTimeout(() => {
-          if (seq !== gameSeq) return;
-          boardState[r][c] = prev;
-          isBouncing = false;
-          renderBoard();
-        }, 560);
-        return;
-      }
-
-      // Valid magnet snap!
-      boardState[r][c] = val;
-      playSnapSound();
-      renderBoard({ r, c });
-      const m = MONSTERS[val];
-      setSpeech(m.emoji, `咔哒吸住！${val} 号「${m.name}」站得很稳！`, "happy");
-      checkWin();
-    }
-
-    function checkWin() {
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (boardState[r][c] === 0) return;
-          if (findConflict(r, c, boardState[r][c])) return;
-        }
-      }
-      solved = true;
-      wins++;
-      document.getElementById("winCountLabel").textContent = `🏅 今日通关：${wins} 关`;
-      playWinFanfare();
-      renderBoard();
-      const title = WIN_TITLES[Math.floor(Math.random() * WIN_TITLES.length)];
-      document.getElementById("winTitle").textContent = title;
-      document.getElementById("winSub").textContent = "所有磁力小怪兽都在扭屁股为你欢呼！快跟爸爸击个掌 ✋";
-      document.getElementById("winBanner").classList.add("show");
-      setSpeech("🎉", "太棒啦！全部磁力怪兽完美吸合，一丁点都没撞车！", "happy");
-      launchConfetti();
-    }
-
-    function giveHint() {
-      if (solved) return;
-      // First check if any user-placed cell diverges from unique solution
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (puzzle[r][c] === 0 && boardState[r][c] !== 0 && boardState[r][c] !== solution[r][c]) {
-            renderBoard(null, [], { r, c });
-            setSpeech("🔍", `哎呀！闪光格里的「${MONSTERS[boardState[r][c]].name}」跑错房间啦，把它拆下来换一只吧！`, "error");
-            return;
-          }
-        }
-      }
-      // Otherwise find easiest empty cell (most filled neighbors)
-      let best = null, bestScore = -1;
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (boardState[r][c] === 0) {
-            let filled = 0;
-            for (let i = 0; i < size; i++) {
-              if (boardState[r][i] !== 0) filled++;
-              if (boardState[i][c] !== 0) filled++;
-            }
-            if (filled > bestScore) { bestScore = filled; best = { r, c }; }
-          }
-        }
-      }
-      if (best) {
-        const answer = solution[best.r][best.c];
-        const m = MONSTERS[answer];
-        selectedVal = answer;
-        renderPalette();
-        renderBoard(null, [], best);
-        setSpeech("🔍", `魔法放大镜发现：闪光的那一格，最适合吸上 ${answer} 号「${m.name}」哦！`, "happy");
-      }
-    }
-
-    // Simple joyful confetti animation
-    function launchConfetti() {
-      const canvas = document.getElementById("confetti-canvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const colors = ["#4ade80", "#60a5fa", "#fb923c", "#c084fc", "#facc15", "#f472b6"];
-      const parts = Array.from({ length: 110 }, () => ({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * 140,
-        r: 5 + Math.random() * 6,
-        vx: (Math.random() - 0.5) * 6,
-        vy: 3 + Math.random() * 5,
-        rot: Math.random() * 360,
-        vrot: (Math.random() - 0.5) * 12,
-        color: colors[Math.floor(Math.random() * colors.length)]
-      }));
-
-      let frames = 0;
-      function tick() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        parts.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot * Math.PI / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
-          ctx.restore();
-        });
-        frames++;
-        if (frames < 140) requestAnimationFrame(tick);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      tick();
-    }
-
-    function startNewGame() {
-      gameSeq++;
-      isBouncing = false;
-      document.getElementById("winBanner").classList.remove("show");
-      generatePuzzle(mode);
-      renderPalette();
-      renderBoard();
-      const firstM = MONSTERS[selectedVal];
-      setSpeech(firstM.emoji, `新谜题来啦！同行、同列、同磁力盒里不能有一样的怪兽哦！`);
-    }
-
-    // Event wiring
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        mode = btn.dataset.mode;
-        startNewGame();
-      });
-    });
-
-    document.getElementById("soundToggle").addEventListener("click", (e) => {
-      soundOn = !soundOn;
-      e.target.textContent = soundOn ? "🔊 音效开" : "🔇 已静音";
-    });
-
-    document.getElementById("hintBtn").addEventListener("click", giveHint);
-    document.getElementById("newBtn").addEventListener("click", startNewGame);
-    document.getElementById("winNextBtn").addEventListener("click", startNewGame);
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      gameSeq++;
-      isBouncing = false;
-      if (solved) document.getElementById("winBanner").classList.remove("show");
-      solved = false;
-      boardState = puzzle.map(r => r.slice());
-      renderBoard();
-      setSpeech("↩️", "棋盘已经清空啦，再挑战一次吧！");
-    });
-
-    // Boot
-    startNewGame();
+    try {
+      const s = parseInt(localStorage.getItem("kids_arcade_wins_sudoku") || "0", 10);
+      const b = parseInt(localStorage.getItem("kids_arcade_wins_bridge") || "0", 10);
+      const r = parseInt(localStorage.getItem("kids_arcade_wins_robot") || "0", 10);
+      const p = parseInt(localStorage.getItem("kids_arcade_wins_pizza") || "0", 10);
+      document.getElementById("w-sudoku").textContent = `⭐ 通关 ${s} 次`;
+      document.getElementById("w-bridge").textContent = `⭐ 通关 ${b} 次`;
+      document.getElementById("w-robot").textContent = `⭐ 通关 ${r} 次`;
+      document.getElementById("w-pizza").textContent = `⭐ 通关 ${p} 次`;
+      document.getElementById("totalStars").textContent = String(s + b + r + p);
+    } catch (e) {}
   </script>
 </body>
 </html>

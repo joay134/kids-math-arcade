@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>迷糊小机器人回家记·磁力编程</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(150deg, #ede9fe 0%, #dbeafe 55%, #fef3c7 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 12px 10px 28px;
+      overflow-x: hidden;
+    }
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 28px;
+      padding: 16px 15px 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 0 4px rgba(255,255,255,0.7);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .home-link, .sound-btn {
+      text-decoration: none;
+      border: none;
+      background: #f1f5f9;
+      border-radius: 14px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #cbd5e1;
+      white-space: nowrap;
+    }
+    h1 { margin: 0; font-size: 1.18rem; font-weight: 900; }
+
+    .top-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill-toggle {
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+    }
+    .pill-toggle.dad-on {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 3px 0 #f59e0b;
+    }
+
+    .speech {
+      background: #eff6ff;
+      border: 2.5px solid #93c5fd;
+      border-radius: 18px;
+      padding: 10px 13px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .speech.error { background: #fef2f2; border-color: #f87171; color: #991b1b; animation: shake 0.4s ease; }
+    .speech.happy { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .speech-icon { font-size: 1.65rem; flex-shrink: 0; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 50%{transform:translateX(7px)} 75%{transform:translateX(-4px)} }
+
+    /* Grid Map */
+    .grid-shell {
+      background: #334155;
+      padding: 7px;
+      border-radius: 20px;
+      box-shadow: 0 7px 0 #1e293b;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 5px;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+    }
+    .tile {
+      background: #f8fafc;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      position: relative;
+      cursor: pointer;
+      box-shadow: inset 0 3px 5px rgba(15, 23, 42, 0.08);
+      transition: transform 0.14s, background 0.15s;
+    }
+    .tile.wall { background: linear-gradient(145deg, #94a3b8, #64748b); }
+    .tile.goal { background: #fef9c3; }
+    .tile.visited { background: #dcfce7; }
+    .tile.dad-editable:hover { outline: 3px dashed #f59e0b; background: #fef3c7; }
+
+    .robot-sprite {
+      font-size: 2.3rem;
+      display: inline-block;
+      transition: transform 0.25s;
+    }
+    .robot-slip { animation: slipSpin 0.75s ease forwards; }
+    @keyframes slipSpin {
+      0% { transform: scale(1) rotate(0); }
+      40% { transform: scale(1.3) rotate(360deg) translateY(-12px); }
+      100% { transform: scale(0.3) rotate(900deg) translate(60px, -60px); opacity: 0; }
+    }
+    .robot-bonk { animation: bonkAnim 0.45s ease; }
+    @keyframes bonkAnim {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-14deg); }
+      55% { transform: translateX(8px) rotate(14deg); }
+    }
+
+    /* Code Sequence Slot */
+    .code-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #64748b;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .code-tray {
+      min-height: 58px;
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.45);
+    }
+    .code-empty {
+      color: #94a3b8;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin: auto;
+    }
+    .code-chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      border: 2px solid rgba(255,255,255,0.65);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+      transition: transform 0.15s;
+    }
+    .code-chip.running {
+      transform: scale(1.2);
+      outline: 3px solid #fde047;
+      box-shadow: 0 0 12px #fde047;
+    }
+    .d-U { background: #3b82f6; }
+    .d-D { background: #8b5cf6; }
+    .d-L { background: #f97316; }
+    .d-R { background: #10b981; }
+
+    /* Magnetic Command Buttons */
+    .cmd-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .cmd-btn {
+      border: 3px solid rgba(255,255,255,0.85);
+      border-radius: 14px;
+      padding: 10px 4px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.25);
+    }
+    .cmd-btn:active { transform: translateY(3px); }
+    .cmd-btn span.ico { font-size: 1.35rem; line-height: 1; }
+    .btn-loop { background: linear-gradient(145deg, #f59e0b, #d97706); }
+
+    .go-btn {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 900;
+      padding: 13px;
+      border-radius: 18px;
+      box-shadow: 0 5px 0 #15803d;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .go-btn:active { transform: translateY(3px); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 10px 6px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-hint { background: #fef3c7; color: #92400e; box-shadow: 0 3px 0 #f59e0b; }
+    .btn-new { background: #dbeafe; color: #1e40af; box-shadow: 0 3px 0 #3b82f6; }
+    .btn-clear { background: #f1f5f9; color: #334155; box-shadow: 0 3px 0 #94a3b8; }
+
+    .stats {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <main class="app">
+    <header>
+      <div class="nav-left">
+        <a class="home-link" href="./index.html">🏠 游乐场</a>
+        <h1>🤖 迷糊机器人编程</h1>
+      </div>
+      <button id="soundToggle" class="sound-btn" type="button">🔊 音效开</button>
+    </header>
+
+    <div class="top-tools">
+      <button id="dadModeBtn" class="pill-toggle" type="button">🍌 爸爸偷放香蕉皮：关</button>
+      <button id="levelBtn" class="pill-toggle" type="button">🗺️ 随机换一张新地图</button>
+    </div>
+
+    <div id="speech" class="speech">
+      <span id="speechIcon" class="speech-icon">🤖</span>
+      <span id="speechText">按顺序吸上箭头指令，帮机器人绕开便便陷阱💩，吃到大披萨🍕！</span>
+    </div>
+
+    <div class="grid-shell">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div class="code-label">
+      <span>🧲 我的磁力程序槽（点击指令可删掉）</span>
+      <span id="stepCount">共 0 步</span>
+    </div>
+    <div id="codeTray" class="code-tray"></div>
+
+    <div class="cmd-bar">
+      <button class="cmd-btn d-U" data-dir="U" type="button"><span class="ico">⬆️</span><span>向上</span></button>
+      <button class="cmd-btn d-D" data-dir="D" type="button"><span class="ico">⬇️</span><span>向下</span></button>
+      <button class="cmd-btn d-L" data-dir="L" type="button"><span class="ico">⬅️</span><span>向左</span></button>
+      <button class="cmd-btn d-R" data-dir="R" type="button"><span class="ico">➡️</span><span>向右</span></button>
+      <button id="loopBtn" class="cmd-btn btn-loop" type="button"><span class="ico">🔁</span><span>×2重复</span></button>
+    </div>
+
+    <button id="goBtn" class="go-btn" type="button">▶️ 启动小机器人！GO！</button>
+
+    <div class="controls">
+      <button id="hintBtn" class="ctrl-btn btn-hint" type="button">🔍 提示下一步</button>
+      <button id="undoBtn" class="ctrl-btn btn-new" type="button">⌫ 删最后一步</button>
+      <button id="clearBtn" class="ctrl-btn btn-clear" type="button">🧹 清空程序</button>
+    </div>
+
+    <div class="stats">
+      <span id="winLabel">🍕 吃到披萨：0 次</span>
+      <span id="slipLabel">💩 踩陷阱滑倒：0 次</span>
+    </div>
+  </main>
+
+  <script>
+    const N = 5;
+    const DIR_INFO = {
+      U: { dr: -1, dc: 0, icon: "⬆️", name: "上", cls: "d-U" },
+      D: { dr: 1, dc: 0, icon: "⬇️", name: "下", cls: "d-D" },
+      L: { dr: 0, dc: -1, icon: "⬅️", name: "左", cls: "d-L" },
+      R: { dr: 0, dc: 1, icon: "➡️", name: "右", cls: "d-R" }
+    };
+
+    // Cell types: 0 empty, 1 wall, 2 poop, 3 banana (dad trap)
+    let map = [];
+    let startPos = { r: 0, c: 0 };
+    let goalPos = { r: 4, c: 4 };
+    let robotPos = { r: 0, c: 0 };
+    let visited = new Set();
+    let program = []; // array of 'U'|'D'|'L'|'R'
+    let running = false;
+    let dadMode = false;
+    let soundOn = true;
+    let wins = 0;
+    let slips = 0;
+    let robotAnim = "";
+    let runningIdx = -1;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function playBeep(freq = 500, dur = 0.09, type = "triangle") {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    }
+    function playSlipSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+      osc.frequency.linearRampToValueAtTime(420, now + 0.42);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.65);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.7);
+    }
+    function playWinFanfare() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playBeep(f, 0.16, "triangle"), i * 110));
+    }
+
+    function setSpeech(icon, text, state = "normal") {
+      const box = document.getElementById("speech");
+      document.getElementById("speechIcon").textContent = icon;
+      document.getElementById("speechText").textContent = text;
+      box.className = "speech";
+      if (state === "error") { void box.offsetWidth; box.classList.add("error"); }
+      if (state === "happy") box.classList.add("happy");
+    }
+
+    // BFS shortest path to guarantee solvability and power Hint
+    function findShortestPath(fromPos) {
+      const q = [{ r: fromPos.r, c: fromPos.c, path: [] }];
+      const seen = new Set([`${fromPos.r},${fromPos.c}`]);
+      while (q.length) {
+        const cur = q.shift();
+        if (cur.r === goalPos.r && cur.c === goalPos.c) return cur.path;
+        for (const key of ["R", "D", "L", "U"]) {
+          const d = DIR_INFO[key];
+          const nr = cur.r + d.dr, nc = cur.c + d.dc;
+          const id = `${nr},${nc}`;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && !seen.has(id) && map[nr][nc] === 0) {
+            seen.add(id);
+            q.push({ r: nr, c: nc, path: cur.path.concat(key) });
+          }
+        }
+      }
+      return null;
+    }
+
+    function generateMap() {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        map = Array.from({ length: N }, () => Array(N).fill(0));
+        startPos = { r: Math.floor(Math.random() * 2), c: 0 };
+        goalPos = { r: N - 1 - Math.floor(Math.random() * 2), c: N - 1 };
+        let obsCount = 6 + Math.floor(Math.random() * 3);
+        while (obsCount > 0) {
+          const r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N);
+          if ((r === startPos.r && c === startPos.c) || (r === goalPos.r && c === goalPos.c) || map[r][c] !== 0) continue;
+          map[r][c] = Math.random() < 0.55 ? 2 : 1; // 2=poop, 1=wall
+          obsCount--;
+        }
+        const path = findShortestPath(startPos);
+        if (path && path.length >= 5 && path.length <= 10) break;
+      }
+      robotPos = { ...startPos };
+      visited = new Set([`${startPos.r},${startPos.c}`]);
+      program = [];
+      robotAnim = "";
+      runningIdx = -1;
+      renderGrid();
+      renderCode();
+      setSpeech("🤖", "新迷宫来啦！用磁力方向块帮小机器人绕开大便💩，吃到大披萨🍕！");
+    }
+
+    function renderGrid() {
+      const el = document.getElementById("grid");
+      el.innerHTML = "";
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement("div");
+          cell.className = "tile";
+          if (map[r][c] === 1) cell.classList.add("wall");
+          if (r === goalPos.r && c === goalPos.c) cell.classList.add("goal");
+          if (visited.has(`${r},${c}`) && map[r][c] === 0) cell.classList.add("visited");
+
+          const isStartOrGoal = (r === startPos.r && c === startPos.c) || (r === goalPos.r && c === goalPos.c);
+          if (dadMode && !isStartOrGoal && map[r][c] !== 1) cell.classList.add("dad-editable");
+
+          if (robotPos.r === r && robotPos.c === c) {
+            cell.innerHTML = `<span class="robot-sprite ${robotAnim}">🤖</span>`;
+          } else if (r === goalPos.r && c === goalPos.c) {
+            cell.textContent = "🍕";
+          } else if (map[r][c] === 1) {
+            cell.textContent = "🧱";
+          } else if (map[r][c] === 2) {
+            cell.textContent = "💩";
+          } else if (map[r][c] === 3) {
+            cell.textContent = "🍌";
+          }
+
+          cell.addEventListener("click", () => {
+            if (!dadMode || running || isStartOrGoal || map[r][c] === 1) return;
+            map[r][c] = map[r][c] === 3 ? 0 : 3;
+            playBeep(map[r][c] === 3 ? 340 : 520);
+            renderGrid();
+            if (!findShortestPath(startPos)) {
+              setSpeech("😈", "哈哈！爸爸把路全堵死啦，点掉一根香蕉皮给儿子留一条通路吧！", "error");
+            } else {
+              setSpeech("🍌", map[r][c] === 3 ? "嘿嘿，爸爸偷偷丢了一根香蕉皮！小程序员快来改代码绕过去！" : "香蕉皮拿走啦！");
+            }
+          });
+
+          el.appendChild(cell);
+        }
+      }
+    }
+
+    function renderCode() {
+      const tray = document.getElementById("codeTray");
+      document.getElementById("stepCount").textContent = `共 ${program.length} 步`;
+      tray.innerHTML = "";
+      if (program.length === 0) {
+        tray.innerHTML = `<span class="code-empty">点下面磁力箭头，像搭积木一样拼出路线！</span>`;
+        return;
+      }
+      program.forEach((dir, idx) => {
+        const info = DIR_INFO[dir];
+        const chip = document.createElement("div");
+        chip.className = `code-chip ${info.cls} ${idx === runningIdx ? "running" : ""}`;
+        chip.innerHTML = `<span>${idx + 1}.${info.icon}</span>`;
+        chip.addEventListener("click", () => {
+          if (running) return;
+          program.splice(idx, 1);
+          playBeep(300);
+          renderCode();
+        });
+        tray.appendChild(chip);
+      });
+    }
+
+    async function runProgram() {
+      if (running) return;
+      if (program.length === 0) {
+        setSpeech("🤖", "程序槽还是空的呢！先点下面的箭头告诉我往哪走吧！", "error");
+        return;
+      }
+      running = true;
+      robotPos = { ...startPos };
+      visited = new Set([`${startPos.r},${startPos.c}`]);
+      robotAnim = "";
+      renderGrid();
+
+      for (let i = 0; i < program.length; i++) {
+        runningIdx = i;
+        renderCode();
+        const d = DIR_INFO[program[i]];
+        const nr = robotPos.r + d.dr, nc = robotPos.c + d.dc;
+
+        await new Promise(res => setTimeout(res, 380));
+
+        // Out of bounds or brick wall
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || map[nr][nc] === 1) {
+          playBeep(140, 0.25, "sawtooth");
+          robotAnim = "robot-bonk";
+          renderGrid();
+          setSpeech("🧱", `咣当！第 ${i + 1} 步撞墙起大包啦！改一下第 ${i + 1} 步的方向再试试！`, "error");
+          await new Promise(res => setTimeout(res, 900));
+          resetRobotPosition();
+          return;
+        }
+
+        robotPos = { r: nr, c: nc };
+        visited.add(`${nr},${nc}`);
+
+        // Poop or Dad banana trap!
+        if (map[nr][nc] === 2 || map[nr][nc] === 3) {
+          slips++;
+          document.getElementById("slipLabel").textContent = `💩 踩陷阱滑倒：${slips} 次`;
+          playSlipSound();
+          robotAnim = "robot-slip";
+          renderGrid();
+          const trapWord = map[nr][nc] === 2 ? "踩到大便💩滑倒转了三圈飞上天啦！" : "踩到爸爸放的香蕉皮🍌劈叉飞出去啦！";
+          setSpeech("😂", `哇呀呀呀——！第 ${i + 1} 步${trapWord}快改程序躲开它！`, "error");
+          await new Promise(res => setTimeout(res, 1100));
+          resetRobotPosition();
+          return;
+        }
+
+        playBeep(460 + i * 25, 0.08);
+        renderGrid();
+
+        if (nr === goalPos.r && nc === goalPos.c) {
+          wins++;
+          document.getElementById("winLabel").textContent = `🍕 吃到披萨：${wins} 次`;
+          try {
+            const prev = parseInt(localStorage.getItem("kids_arcade_wins_robot") || "0", 10);
+            localStorage.setItem("kids_arcade_wins_robot", String(prev + 1));
+          } catch (e) {}
+          playWinFanfare();
+          setSpeech("🎉", `耶！！小程序员写的代码 100% 通关！机器人大口吃掉大披萨！`, "happy");
+          launchConfetti();
+          await new Promise(res => setTimeout(res, 2200));
+          running = false;
+          runningIdx = -1;
+          generateMap();
+          return;
+        }
+      }
+
+      playBeep(240, 0.22, "triangle");
+      setSpeech("🤔", "哎呀，代码跑完啦，还差一点点就吃到披萨了！再多加几步试试！", "error");
+      await new Promise(res => setTimeout(res, 850));
+      resetRobotPosition();
+    }
+
+    function resetRobotPosition() {
+      running = false;
+      runningIdx = -1;
+      robotAnim = "";
+      robotPos = { ...startPos };
+      visited = new Set([`${startPos.r},${startPos.c}`]);
+      renderGrid();
+      renderCode();
+    }
+
+    function giveHint() {
+      if (running) return;
+      // Simulate current program to see where robot currently ends up cleanly
+      let cur = { ...startPos };
+      for (let i = 0; i < program.length; i++) {
+        const d = DIR_INFO[program[i]];
+        const nr = cur.r + d.dr, nc = cur.c + d.dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || map[nr][nc] !== 0) {
+          setSpeech("🔍", `魔法放大镜发现：你的第 ${i + 1} 步会撞到障碍哦，点掉它换个方向吧！`, "error");
+          return;
+        }
+        cur = { r: nr, c: nc };
+        if (cur.r === goalPos.r && cur.c === goalPos.c) {
+          setSpeech("🔍", "你的代码已经能吃到披萨啦！快按绿色大按钮启动机器人！", "happy");
+          return;
+        }
+      }
+      const path = findShortestPath(cur);
+      if (!path) {
+        setSpeech("🔍", "路被香蕉皮完全堵住啦，让爸爸点掉一根香蕉皮吧！", "error");
+      } else {
+        const nextDir = DIR_INFO[path[0]];
+        setSpeech("🔍", `小提示：接下来点一下「${nextDir.icon} 向${nextDir.name}」就离披萨更近一步哦！`, "happy");
+      }
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const colors = ["#4ade80", "#60a5fa", "#fb923c", "#c084fc", "#facc15", "#f472b6"];
+      const parts = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 100,
+        r: 5 + Math.random() * 6, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let f = 0;
+      (function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.r, p.r * 1.4); });
+        if (++f < 105) requestAnimationFrame(tick); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      })();
+    }
+
+    document.querySelectorAll(".cmd-btn[data-dir]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (running) return;
+        if (program.length >= 16) { setSpeech("🤖", "指令槽装满啦，按启动试试吧！"); return; }
+        program.push(btn.dataset.dir);
+        playBeep(520);
+        renderCode();
+      });
+    });
+
+    document.getElementById("loopBtn").addEventListener("click", () => {
+      if (running) return;
+      if (program.length === 0) { setSpeech("🔁", "先放一个方向箭头，再点 ×2 重复，就会自动多走一步哦！"); return; }
+      if (program.length >= 16) return;
+      program.push(program[program.length - 1]);
+      playBeep(680);
+      renderCode();
+      setSpeech("🔁", "咔哒！使用循环魔法，把上一步自动重复了一遍！");
+    });
+
+    document.getElementById("dadModeBtn").addEventListener("click", (e) => {
+      dadMode = !dadMode;
+      e.target.textContent = dadMode ? "🍌 爸爸偷放香蕉皮：开（点空格放）" : "🍌 爸爸偷放香蕉皮：关";
+      e.target.classList.toggle("dad-on", dadMode);
+      renderGrid();
+      if (dadMode) setSpeech("😈", "爸爸捣乱模式已开启！点击地图里的空白格放/拿走香蕉皮🍌！");
+    });
+
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊 音效开" : "🔇 已静音";
+    });
+    document.getElementById("goBtn").addEventListener("click", runProgram);
+    document.getElementById("hintBtn").addEventListener("click", giveHint);
+    document.getElementById("levelBtn").addEventListener("click", () => { if (!running) generateMap(); });
+    document.getElementById("undoBtn").addEventListener("click", () => { if (!running && program.length) { program.pop(); playBeep(320); renderCode(); } });
+    document.getElementById("clearBtn").addEventListener("click", () => { if (!running) { program = []; renderCode(); setSpeech("🧹", "程序槽清空啦，重新排兵布阵吧！"); } });
+
+    generateMap();
+  </script>
+</body>
+</html>
