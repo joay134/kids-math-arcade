@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大炮英雄·迷宫大逃亡（5级挑战）</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(160deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 10px 10px 24px;
+      overflow-x: hidden;
+    }
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+    .app {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid rgba(129, 140, 248, 0.45);
+      border-radius: 26px;
+      padding: 14px 13px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .home-link, .sound-btn {
+      text-decoration: none;
+      border: none;
+      background: #334155;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1e293b;
+      white-space: nowrap;
+    }
+    h1 { margin: 0; font-size: 1.15rem; font-weight: 900; color: #fde047; }
+
+    /* 5 Difficulty Level Pills */
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .lvl-btn {
+      border: 2px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      border-radius: 12px;
+      padding: 7px 2px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .lvl-btn span { display: block; font-size: 0.68rem; color: #94a3b8; margin-top: 2px; }
+    .lvl-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde047;
+      color: #fff;
+      box-shadow: 0 3px 0 #9a3412;
+    }
+    .lvl-btn.active span { color: #fef9c3; }
+
+    /* HUD Bar */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .hud-item { display: flex; align-items: center; gap: 4px; }
+    .hearts { letter-spacing: 1px; font-size: 0.95rem; }
+
+    .banner-msg {
+      background: rgba(56, 189, 248, 0.14);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 8px 12px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+    .banner-msg.danger { background: rgba(239, 68, 68, 0.2); border-color: #f87171; color: #fecaca; }
+    .banner-msg.win { background: rgba(34, 197, 94, 0.22); border-color: #4ade80; color: #dcfce7; }
+
+    /* Game Canvas */
+    .stage-box {
+      position: relative;
+      background: #0b1120;
+      border: 3px solid #475569;
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #gameCanvas {
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay for Win / Retry */
+    .overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(4px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .overlay.show { display: flex; }
+    .overlay h2 { margin: 0 0 8px; font-size: 1.55rem; color: #fde047; }
+    .overlay p { margin: 0 0 16px; font-size: 0.96rem; font-weight: 700; color: #e2e8f0; }
+    .overlay-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .ov-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 22px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+    }
+    .ov-next { background: #22c55e; box-shadow: 0 4px 0 #15803d; }
+    .ov-retry { background: #3b82f6; box-shadow: 0 4px 0 #1d4ed8; }
+
+    /* Touch Gamepad Controls */
+    .gamepad {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 48px);
+      gap: 6px;
+      max-width: 190px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .pad-btn {
+      border: 2px solid rgba(255,255,255,0.25);
+      background: linear-gradient(145deg, #334155, #1e293b);
+      color: #fff;
+      font-size: 1.35rem;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pad-btn:active { transform: translateY(2px); background: #475569; }
+    .d-up { grid-column: 2; grid-row: 1; }
+    .d-left { grid-column: 1; grid-row: 2; }
+    .d-center { grid-column: 2; grid-row: 2; background: #0f172a; border-color: #334155; font-size: 1rem; cursor: default; box-shadow: none; }
+    .d-right { grid-column: 3; grid-row: 2; }
+    .d-down { grid-column: 2; grid-row: 3; }
+
+    .action-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .fire-btn, .bomb-btn {
+      border: 3px solid rgba(255,255,255,0.45);
+      border-radius: 18px;
+      padding: 13px 10px;
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .fire-btn {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 5px 0 #991b1b;
+    }
+    .fire-btn:active { transform: translateY(3px); }
+    .bomb-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 5px 0 #92400e;
+    }
+    .bomb-btn:active { transform: translateY(3px); }
+
+    .foot-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      padding-top: 6px;
+      border-top: 1px solid #334155;
+    }
+    .mini-reset {
+      border: none;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <main class="app">
+    <header>
+      <div class="nav-left">
+        <a class="home-link" href="./index.html">🏠 游乐场</a>
+        <h1>💥 大炮英雄·迷宫大逃亡</h1>
+      </div>
+      <button id="soundToggle" class="sound-btn" type="button">🔊 音效开</button>
+    </header>
+
+    <div class="levels" id="levelBar">
+      <button class="lvl-btn active" data-lvl="1" type="button">🌟 1级<span>小花园</span></button>
+      <button class="lvl-btn" data-lvl="2" type="button">🚀 2级<span>炸弹洞</span></button>
+      <button class="lvl-btn" data-lvl="3" type="button">🔥 3级<span>怪兽堡</span></button>
+      <button class="lvl-btn" data-lvl="4" type="button">⚡ 4级<span>熔岩阵</span></button>
+      <button class="lvl-btn" data-lvl="5" type="button">👑 5级<span>魔王殿</span></button>
+    </div>
+
+    <div class="hud">
+      <div class="hud-item">生命：<span id="heartsHud" class="hearts">❤️❤️❤️❤️❤️</span></div>
+      <div class="hud-item">💣 炸弹：<span id="bombsHud">3</span></div>
+      <div class="hud-item">👾 剩余妖怪：<span id="monstersHud">1</span></div>
+    </div>
+
+    <div id="bannerMsg" class="banner-msg">
+      <span id="bannerIco">🦸</span>
+      <span id="bannerTxt">开大炮轰飞妖怪👾，躲开地刺陷阱⚡，逃到金色出口大门🚪就胜利啦！</span>
+    </div>
+
+    <div class="stage-box">
+      <canvas id="gameCanvas" width="540" height="540"></canvas>
+      <div id="overlay" class="overlay">
+        <h2 id="ovTitle">🎉 太帅啦！成功逃出迷宫！</h2>
+        <p id="ovSub">你用大炮把妖怪轰得落花流水！</p>
+        <div class="overlay-btns">
+          <button id="ovNextBtn" class="ov-btn ov-next" type="button">🚀 挑战下一级！</button>
+          <button id="ovRetryBtn" class="ov-btn ov-retry" type="button">🎲 同级再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="gamepad">
+      <div class="dpad">
+        <button class="pad-btn d-up" data-move="U" type="button" aria-label="向上">⬆️</button>
+        <button class="pad-btn d-left" data-move="L" type="button" aria-label="向左">⬅️</button>
+        <div class="pad-btn d-center">🧭</div>
+        <button class="pad-btn d-right" data-move="R" type="button" aria-label="向右">➡️</button>
+        <button class="pad-btn d-down" data-move="D" type="button" aria-label="向下">⬇️</button>
+      </div>
+      <div class="action-col">
+        <button id="fireBtn" class="fire-btn" type="button">💥 发射大炮！(空格)</button>
+        <button id="bombBtn" class="bomb-btn" type="button">💣 放超级炸弹！(B键)</button>
+      </div>
+    </div>
+
+    <div class="foot-bar">
+      <span>⌨️ 键盘支持：方向键/WASD 移动 · 空格发射大炮 · B 放炸弹</span>
+      <button id="restartBtn" class="mini-reset" type="button">🎲 重建新迷宫</button>
+    </div>
+  </main>
+
+  <script>
+    // 5 Progressive Difficulty Levels!
+    const LEVELS = {
+      1: { name: "1级·新手小花园", grid: 7,  monsters: 1, traps: 2, cracks: 2, bombs: 3, monsterSpeed: 1050, boss: false, chase: false },
+      2: { name: "2级·炸弹石洞",   grid: 9,  monsters: 2, traps: 3, cracks: 4, bombs: 3, monsterSpeed: 900,  boss: false, chase: false },
+      3: { name: "3级·怪兽城堡",   grid: 11, monsters: 3, traps: 5, cracks: 6, bombs: 4, monsterSpeed: 760,  boss: false, chase: true  },
+      4: { name: "4级·熔岩大迷宫", grid: 13, monsters: 4, traps: 7, cracks: 8, bombs: 4, monsterSpeed: 640,  boss: false, chase: true  },
+      5: { name: "5级·终极魔王殿", grid: 15, monsters: 5, traps: 9, cracks: 10, bombs: 5, monsterSpeed: 560, boss: true,  chase: true  }
+    };
+
+    // Tiles: 0 floor, 1 solid wall, 2 cracked breakable wall, 3 spike/spring trap, 4 exit
+    let currentLvl = 1;
+    let N = 7;
+    let maze = [];
+    let player = { r: 1, c: 1, dir: "R", hp: 5, maxHp: 5, bombs: 3, invulnUntil: 0 };
+    let exitPos = { r: 5, c: 5 };
+    let monsters = []; // { r, c, hp, maxHp, isBoss, emoji, stunnedUntil }
+    let pickups = [];  // { r, c, type: 'bomb' | 'heart' }
+    let bullets = [];  // { x, y, vx, vy, color }
+    let placedBombs = []; // { r, c, explodeAt }
+    let particles = []; // { x, y, vx, vy, color, life, size }
+    let screenShake = 0;
+    let gameOver = false;
+    let soundOn = true;
+    let lastMonsterMove = 0;
+    let lastFireTime = 0;
+    let audioCtx = null;
+
+    const DIRS = {
+      U: { dr: -1, dc: 0, angle: -Math.PI / 2 },
+      D: { dr: 1, dc: 0, angle: Math.PI / 2 },
+      L: { dr: 0, dc: -1, angle: Math.PI },
+      R: { dr: 0, dc: 1, angle: 0 }
+    };
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playCannonSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.19);
+    }
+
+    function playBoomSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.42);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.46);
+    }
+
+    function playBoingHurtSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.linearRampToValueAtTime(120, now + 0.15);
+      osc.frequency.linearRampToValueAtTime(360, now + 0.3);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.35);
+    }
+
+    function playPopSound(f = 620) {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.09);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+
+    function playWinFanfare() {
+      if (!soundOn) return;
+      [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => playPopSound(f), i * 105));
+    }
+
+    function setBanner(ico, txt, state = "") {
+      const b = document.getElementById("bannerMsg");
+      document.getElementById("bannerIco").textContent = ico;
+      document.getElementById("bannerTxt").textContent = txt;
+      b.className = "banner-msg" + (state ? " " + state : "");
+    }
+
+    function updateHud() {
+      document.getElementById("heartsHud").textContent = "❤️".repeat(Math.max(0, player.hp)) + "🖤".repeat(Math.max(0, player.maxHp - player.hp));
+      document.getElementById("bombsHud").textContent = String(player.bombs);
+      document.getElementById("monstersHud").textContent = String(monsters.length);
+    }
+
+    // Generate guaranteed solvable odd-size maze + extra fun loops + cracked shortcut walls
+    function generateLevel(lvl) {
+      const cfg = LEVELS[lvl];
+      currentLvl = lvl;
+      N = cfg.grid;
+      gameOver = false;
+      bullets = [];
+      placedBombs = [];
+      particles = [];
+      pickups = [];
+      monsters = [];
+      screenShake = 0;
+
+      document.getElementById("overlay").classList.remove("show");
+
+      // Init solid walls
+      maze = Array.from({ length: N }, () => Array(N).fill(1));
+
+      // Recursive backtracker on odd cells
+      function carve(r, c) {
+        maze[r][c] = 0;
+        const dirs = [[-2, 0], [2, 0], [0, -2], [0, 2]].sort(() => Math.random() - 0.5);
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr > 0 && nr < N - 1 && nc > 0 && nc < N - 1 && maze[nr][nc] === 1) {
+            maze[r + dr / 2][c + dc / 2] = 0;
+            carve(nr, nc);
+          }
+        }
+      }
+      carve(1, 1);
+
+      // Open extra rooms/loops so shooting cannons feels super fun & kids aren't trapped in 1-tile dead ends
+      let extraOpen = Math.floor(N * 0.9);
+      for (let t = 0; t < extraOpen * 4 && extraOpen > 0; t++) {
+        const r = 1 + Math.floor(Math.random() * (N - 2));
+        const c = 1 + Math.floor(Math.random() * (N - 2));
+        if (maze[r][c] === 1) {
+          const openH = maze[r][c - 1] === 0 && maze[r][c + 1] === 0;
+          const openV = maze[r - 1][c] === 0 && maze[r + 1][c] === 0;
+          if (openH || openV) {
+            maze[r][c] = 0;
+            extraOpen--;
+          }
+        }
+      }
+
+      // Convert some inner walls to Cracked Breakable Bricks (tile 2) for cannon/bomb blasting!
+      let cracksLeft = cfg.cracks;
+      for (let t = 0; t < 120 && cracksLeft > 0; t++) {
+        const r = 1 + Math.floor(Math.random() * (N - 2));
+        const c = 1 + Math.floor(Math.random() * (N - 2));
+        if (maze[r][c] === 1) {
+          const adjOpen = (maze[r-1][c] === 0) + (maze[r+1][c] === 0) + (maze[r][c-1] === 0) + (maze[r][c+1] === 0);
+          if (adjOpen >= 2) {
+            maze[r][c] = 2;
+            cracksLeft--;
+          }
+        }
+      }
+
+      player = { r: 1, c: 1, dir: "R", hp: 5, maxHp: 5, bombs: cfg.bombs, invulnUntil: 0 };
+      exitPos = { r: N - 2, c: N - 2 };
+      maze[exitPos.r][exitPos.c] = 4;
+
+      // Collect safe floor cells away from start & exit
+      const floorCells = [];
+      for (let r = 1; r < N - 1; r++) {
+        for (let c = 1; c < N - 1; c++) {
+          const distStart = Math.abs(r - 1) + Math.abs(c - 1);
+          const distExit = Math.abs(r - exitPos.r) + Math.abs(c - exitPos.c);
+          if (maze[r][c] === 0 && distStart >= 3 && distExit >= 1) {
+            floorCells.push({ r, c, distStart, distExit });
+          }
+        }
+      }
+      floorCells.sort(() => Math.random() - 0.5);
+
+      // Place Traps (tile 3) — never block start
+      let trapsPlaced = 0;
+      for (let i = 0; i < floorCells.length && trapsPlaced < cfg.traps; i++) {
+        const cell = floorCells[i];
+        if (cell.distExit >= 2) {
+          maze[cell.r][cell.c] = 3;
+          floorCells.splice(i, 1);
+          i--;
+          trapsPlaced++;
+        }
+      }
+
+      // Place Monsters
+      const monEmojis = ["👾", "👻", "🦖", "🐙", "🤖"];
+      for (let i = 0; i < cfg.monsters && floorCells.length > 0; i++) {
+        const cell = floorCells.pop();
+        monsters.push({
+          r: cell.r, c: cell.c, hp: 1, maxHp: 1, isBoss: false,
+          emoji: monEmojis[i % monEmojis.length],
+          chaser: cfg.chase && i % 2 === 1
+        });
+      }
+
+      // Level 5 Special Boss guarding near the exit!
+      if (cfg.boss) {
+        const nearExit = [
+          { r: exitPos.r - 1, c: exitPos.c },
+          { r: exitPos.r, c: exitPos.c - 1 }
+        ].find(p => maze[p.r][p.c] === 0) || floorCells.pop();
+        if (nearExit) {
+          monsters.push({
+            r: nearExit.r, c: nearExit.c, hp: 3, maxHp: 3, isBoss: true,
+            emoji: "👹", chaser: true
+          });
+        }
+      }
+
+      // Place Pickups (extra bombs + hearts)
+      const pickupCount = 2 + Math.floor(lvl / 2);
+      for (let i = 0; i < pickupCount && floorCells.length > 0; i++) {
+        const cell = floorCells.pop();
+        pickups.push({ r: cell.r, c: cell.c, type: i % 2 === 0 ? "bomb" : "heart" });
+      }
+
+      lastMonsterMove = performance.now();
+      updateHud();
+      if (cfg.boss) {
+        setBanner("👑", "终极 5 级魔王殿！大魔王👹有 3 格血，轰飞他或用炸弹开路逃进金门🚪！");
+      } else {
+        setBanner("🦸", `${cfg.name}开始啦！开大炮💥打妖怪、炸开裂纹砖🧱、躲开陷阱⚡冲向出口🚪！`);
+      }
+    }
+
+    function spawnParticles(cx, cy, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          color, life: 22 + Math.floor(Math.random() * 14),
+          size: 3 + Math.random() * 5
+        });
+      }
+    }
+
+    function movePlayer(dirKey) {
+      if (gameOver) return;
+      player.dir = dirKey;
+      const d = DIRS[dirKey];
+      const nr = player.r + d.dr, nc = player.c + d.dc;
+      if (nr < 0 || nr >= N || nc < 0 || nc >= N) return;
+
+      const tile = maze[nr][nc];
+      if (tile === 1) {
+        playPopSound(180);
+        return;
+      }
+      if (tile === 2) {
+        playPopSound(220);
+        setBanner("🧱", "前面是裂纹脆砖墙！按【💥发射大炮】或【💣超级炸弹】就能把它轰碎开近路！");
+        return;
+      }
+
+      player.r = nr;
+      player.c = nc;
+      playPopSound(380);
+
+      // Check Pickups
+      const pIdx = pickups.findIndex(p => p.r === nr && p.c === nc);
+      if (pIdx !== -1) {
+        const item = pickups.splice(pIdx, 1)[0];
+        if (item.type === "bomb") {
+          player.bombs += 2;
+          playPopSound(740);
+          setBanner("💣", "捡到超级炸弹包！炸弹 +2 颗！");
+        } else {
+          player.hp = Math.min(player.maxHp, player.hp + 1);
+          playPopSound(820);
+          setBanner("❤️", "吃到魔法能量果！恢复 1 颗爱心！");
+        }
+        updateHud();
+      }
+
+      // Check Trap
+      if (tile === 3) {
+        hurtPlayer("⚡ 哎哟！踩到弹簧电击陷阱，屁股弹起来啦！小心绕开闪光陷阱哦！");
+      }
+
+      // Check Monster collision
+      checkMonsterHitPlayer();
+
+      // Check Exit Win!
+      if (tile === 4) {
+        const bossAlive = monsters.some(m => m.isBoss);
+        if (bossAlive) {
+          setBanner("👹", "大魔王👹锁住了出口大门！先用大炮连轰 3 炮把大魔王打飞吧！", "danger");
+          playBoingHurtSound();
+          return;
+        }
+        winLevel();
+      }
+    }
+
+    function hurtPlayer(msg) {
+      const now = performance.now();
+      if (now < player.invulnUntil || gameOver) return;
+      player.hp--;
+      player.invulnUntil = now + 1300;
+      screenShake = 10;
+      playBoingHurtSound();
+      updateHud();
+      setBanner("💥", msg, "danger");
+
+      if (player.hp <= 0) {
+        gameOver = true;
+        document.getElementById("ovTitle").textContent = "😂 哎呀！英雄摔了个大跟头！";
+        document.getElementById("ovSub").textContent = "别灰心！重新装满 5 颗爱心和大炮，回去把妖怪轰上天！";
+        document.getElementById("ovNextBtn").style.display = "none";
+        document.getElementById("overlay").classList.add("show");
+      }
+    }
+
+    function checkMonsterHitPlayer() {
+      const hit = monsters.find(m => m.r === player.r && m.c === player.c);
+      if (hit) {
+        hurtPlayer(`👾 噗通！和「${hit.isBoss ? "大魔王" : "调皮妖怪"}」撞了个满怀！快开大炮轰飞它！`);
+      }
+    }
+
+    function fireCannon() {
+      if (gameOver) return;
+      const now = performance.now();
+      if (now - lastFireTime < 220) return;
+      lastFireTime = now;
+
+      const d = DIRS[player.dir];
+      const cellPx = 540 / N;
+      const sx = (player.c + 0.5) * cellPx;
+      const sy = (player.r + 0.5) * cellPx;
+      const speed = Math.max(7, cellPx * 0.24);
+      bullets.push({
+        x: sx + d.dc * cellPx * 0.35,
+        y: sy + d.dr * cellPx * 0.35,
+        vx: d.dc * speed,
+        vy: d.dr * speed,
+        color: "#fde047"
+      });
+      playCannonSound();
+      spawnParticles(sx + d.dc * cellPx * 0.4, sy + d.dr * cellPx * 0.4, "#fb923c", 7);
+    }
+
+    function dropSuperBomb() {
+      if (gameOver) return;
+      if (player.bombs <= 0) {
+        setBanner("💣", "超级炸弹用完啦！地图里可以捡炸弹，大炮永远无限发射哦！");
+        playPopSound(200);
+        return;
+      }
+      if (placedBombs.some(b => b.r === player.r && b.c === player.c)) return;
+      player.bombs--;
+      updateHud();
+      placedBombs.push({ r: player.r, c: player.c, explodeAt: performance.now() + 1400 });
+      playPopSound(520);
+      setBanner("💣", "嘶嘶嘶——超级炸弹已放下！快走开两步，马上轰开周围脆砖和妖怪！");
+    }
+
+    function detonateBomb(b) {
+      playBoomSound();
+      screenShake = 14;
+      const cellPx = 540 / N;
+      spawnParticles((b.c + 0.5) * cellPx, (b.r + 0.5) * cellPx, "#fb923c", 28);
+      spawnParticles((b.c + 0.5) * cellPx, (b.r + 0.5) * cellPx, "#fde047", 18);
+
+      let blasted = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const rr = b.r + dr, cc = b.c + dc;
+          if (rr > 0 && rr < N - 1 && cc > 0 && cc < N - 1) {
+            if (maze[rr][cc] === 2) { maze[rr][cc] = 0; blasted++; }
+            if (maze[rr][cc] === 3) { maze[rr][cc] = 0; blasted++; } // Bomb also clears nearby traps!
+          }
+        }
+      }
+
+      // Blast monsters in 3x3 area!
+      let monHit = 0;
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        if (Math.abs(m.r - b.r) <= 1 && Math.abs(m.c - b.c) <= 1) {
+          m.hp -= 2;
+          monHit++;
+          spawnParticles((m.c + 0.5) * cellPx, (m.r + 0.5) * cellPx, "#c084fc", 22);
+          if (m.hp <= 0) monsters.splice(i, 1);
+        }
+      }
+      updateHud();
+      if (monHit > 0) setBanner("💥", `轰隆！！超级炸弹把妖怪直接炸飞上天啦！太帅了！`, "win");
+      else if (blasted > 0) setBanner("💥", `轰隆！！炸开了 ${blasted} 块脆砖/陷阱，秘密通道打开啦！`, "win");
+    }
+
+    function winLevel() {
+      gameOver = true;
+      playWinFanfare();
+      launchConfetti();
+      try {
+        const prev = parseInt(localStorage.getItem("kids_arcade_wins_maze") || "0", 10);
+        localStorage.setItem("kids_arcade_wins_maze", String(prev + 1));
+      } catch (e) {}
+
+      setBanner("🏆", `太牛啦！成功通关 ${LEVELS[currentLvl].name}！`, "win");
+      document.getElementById("ovTitle").textContent = currentLvl === 5
+        ? "👑 宇宙级大炮迷宫总冠军！"
+        : `🎉 恭喜闯过 ${LEVELS[currentLvl].name}！`;
+      document.getElementById("ovSub").textContent = currentLvl === 5
+        ? "你打败了终极魔王，通关了全部 5 个难度！快跟爸爸击掌庆祝！"
+        : "所有妖怪都被你打服啦！准备好挑战更刺激的下一级了吗？";
+      const nextBtn = document.getElementById("ovNextBtn");
+      nextBtn.style.display = currentLvl < 5 ? "inline-block" : "none";
+      document.getElementById("overlay").classList.add("show");
+    }
+
+    function updateMonsters(now) {
+      const cfg = LEVELS[currentLvl];
+      if (now - lastMonsterMove < cfg.monsterSpeed || gameOver) return;
+      lastMonsterMove = now;
+
+      monsters.forEach(m => {
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dr, dc]) => {
+          const nr = m.r + dr, nc = m.c + dc;
+          if (nr <= 0 || nr >= N - 1 || nc <= 0 || nc >= N - 1) return false;
+          return maze[nr][nc] === 0;
+        });
+        if (!dirs.length) return;
+
+        let chosen;
+        if (m.chaser && Math.random() < 0.65) {
+          dirs.sort((a, b) => {
+            const da = Math.abs((m.r + a[0]) - player.r) + Math.abs((m.c + a[1]) - player.c);
+            const db = Math.abs((m.r + b[0]) - player.r) + Math.abs((m.c + b[1]) - player.c);
+            return da - db;
+          });
+          chosen = dirs[0];
+        } else {
+          chosen = dirs[Math.floor(Math.random() * dirs.length)];
+        }
+        m.r += chosen[0];
+        m.c += chosen[1];
+      });
+      checkMonsterHitPlayer();
+    }
+
+    function updateBullets() {
+      const cellPx = 540 / N;
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        const c = Math.floor(b.x / cellPx);
+        const r = Math.floor(b.y / cellPx);
+
+        if (r < 0 || r >= N || c < 0 || c >= N) { bullets.splice(i, 1); continue; }
+
+        // Hit solid wall
+        if (maze[r][c] === 1) {
+          spawnParticles(b.x, b.y, "#94a3b8", 8);
+          bullets.splice(i, 1);
+          continue;
+        }
+        // Blast cracked brick wall!
+        if (maze[r][c] === 2) {
+          maze[r][c] = 0;
+          screenShake = 6;
+          playBoomSound();
+          spawnParticles((c + 0.5) * cellPx, (r + 0.5) * cellPx, "#fb923c", 18);
+          setBanner("💥", "咔嚓！大炮一发轰碎了脆砖墙，新路通啦！");
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        // Hit Monster!
+        const mIdx = monsters.findIndex(m => m.r === r && m.c === c);
+        if (mIdx !== -1) {
+          const m = monsters[mIdx];
+          m.hp--;
+          screenShake = 8;
+          playBoomSound();
+          spawnParticles((c + 0.5) * cellPx, (r + 0.5) * cellPx, "#fde047", 24);
+          bullets.splice(i, 1);
+          if (m.hp <= 0) {
+            const wasBoss = m.isBoss;
+            monsters.splice(mIdx, 1);
+            updateHud();
+            setBanner("🌟", wasBoss ? "👑 轰飞大魔王啦！！出口金色大门彻底打开，快逃出去！" : "😂 噗呲！大炮正中靶心，小妖怪转着圈飞上天啦！", "win");
+          } else {
+            setBanner("👹", `大魔王被大炮轰得冒烟啦！还剩 ${m.hp} 格血，再轰它！`);
+          }
+        }
+      }
+    }
+
+    // Main Render Loop
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function frame(now) {
+      updateMonsters(now);
+      updateBullets();
+
+      // Check ticking bombs
+      for (let i = placedBombs.length - 1; i >= 0; i--) {
+        if (now >= placedBombs[i].explodeAt) {
+          const b = placedBombs.splice(i, 1)[0];
+          detonateBomb(b);
+        }
+      }
+
+      // Draw
+      const cellPx = 540 / N;
+      ctx.save();
+      ctx.clearRect(0, 0, 540, 540);
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        screenShake *= 0.85;
+        if (screenShake < 0.5) screenShake = 0;
+      }
+
+      // Draw maze tiles
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const x = c * cellPx, y = r * cellPx;
+          const t = maze[r][c];
+
+          // Floor base
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#1e293b" : "#172033";
+          ctx.fillRect(x, y, cellPx, cellPx);
+
+          if (t === 1) {
+            // Solid magnetic-style wall
+            ctx.fillStyle = "#475569";
+            ctx.fillRect(x + 1, y + 1, cellPx - 2, cellPx - 2);
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(x + 3, y + 3, cellPx - 6, cellPx * 0.25);
+          } else if (t === 2) {
+            // Breakable cracked brick wall
+            ctx.fillStyle = "#c2410c";
+            ctx.fillRect(x + 1, y + 1, cellPx - 2, cellPx - 2);
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + cellPx * 0.2, y + cellPx * 0.2);
+            ctx.lineTo(x + cellPx * 0.55, y + cellPx * 0.5);
+            ctx.lineTo(x + cellPx * 0.35, y + cellPx * 0.8);
+            ctx.stroke();
+          } else if (t === 3) {
+            // Trap with pulsing glow
+            const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+            ctx.fillStyle = `rgba(239, 68, 68, ${0.18 + pulse * 0.22})`;
+            ctx.fillRect(x + 2, y + 2, cellPx - 4, cellPx - 4);
+            ctx.font = `${Math.round(cellPx * 0.62)}px sans-serif`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("⚡", x + cellPx / 2, y + cellPx / 2);
+          } else if (t === 4) {
+            // Exit Golden Door
+            const bossAlive = monsters.some(m => m.isBoss);
+            ctx.fillStyle = bossAlive ? "rgba(239, 68, 68, 0.3)" : "rgba(34, 197, 94, 0.35)";
+            ctx.fillRect(x + 2, y + 2, cellPx - 4, cellPx - 4);
+            ctx.font = `${Math.round(cellPx * 0.72)}px sans-serif`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(bossAlive ? "🔒" : "🚪", x + cellPx / 2, y + cellPx / 2);
+          }
+        }
+      }
+
+      // Draw pickups
+      pickups.forEach(p => {
+        const cx = (p.c + 0.5) * cellPx, cy = (p.r + 0.5) * cellPx + Math.sin(now * 0.007) * 3;
+        ctx.font = `${Math.round(cellPx * 0.62)}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(p.type === "bomb" ? "💣" : "❤️", cx, cy);
+      });
+
+      // Draw placed ticking bombs
+      placedBombs.forEach(b => {
+        const cx = (b.c + 0.5) * cellPx, cy = (b.r + 0.5) * cellPx;
+        const scale = 1 + 0.2 * Math.sin(now * 0.028);
+        ctx.save();
+        ctx.translate(cx, cy); ctx.scale(scale, scale);
+        ctx.fillStyle = "rgba(249, 115, 22, 0.35)";
+        ctx.beginPath(); ctx.arc(0, 0, cellPx * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.round(cellPx * 0.68)}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("💣", 0, 0);
+        ctx.restore();
+      });
+
+      // Draw Monsters
+      monsters.forEach(m => {
+        const cx = (m.c + 0.5) * cellPx, cy = (m.r + 0.5) * cellPx;
+        const wobble = Math.sin(now * 0.01 + m.r) * 2.5;
+        ctx.font = `${Math.round(cellPx * (m.isBoss ? 0.85 : 0.72))}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(m.emoji, cx, cy + wobble);
+        if (m.isBoss) {
+          // Boss HP bar
+          const bw = cellPx * 0.85;
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(cx - bw / 2, m.r * cellPx + 2, bw, 6);
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(cx - bw / 2, m.r * cellPx + 2, bw * (m.hp / m.maxHp), 6);
+        }
+      });
+
+      // Draw Hero + Visible Rotating Cannon Barrel!
+      const px = (player.c + 0.5) * cellPx, py = (player.r + 0.5) * cellPx;
+      const blinking = now < player.invulnUntil && Math.floor(now / 100) % 2 === 0;
+      if (!blinking) {
+        // Cannon barrel pointing in facing direction
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(DIRS[player.dir].angle);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(cellPx * 0.05, -cellPx * 0.14, cellPx * 0.48, cellPx * 0.28);
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(cellPx * 0.42, -cellPx * 0.18, cellPx * 0.14, cellPx * 0.36);
+        ctx.restore();
+
+        // Hero badge
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(px, py, cellPx * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = `${Math.round(cellPx * 0.56)}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("🦸", px, py + 1);
+      }
+
+      // Draw Cannonballs
+      bullets.forEach(b => {
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(5, cellPx * 0.16), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // Draw Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life--;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / 35);
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        ctx.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(frame);
+    }
+
+    function launchConfetti() {
+      const cv = document.getElementById("confetti-canvas");
+      const c2 = cv.getContext("2d");
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      const cols = ["#fde047", "#4ade80", "#38bdf8", "#fb923c", "#f472b6"];
+      const parts = Array.from({ length: 100 }, () => ({
+        x: Math.random() * cv.width, y: -20 - Math.random() * 100,
+        r: 5 + Math.random() * 6, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5,
+        color: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      let f = 0;
+      (function tick() {
+        c2.clearRect(0, 0, cv.width, cv.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; c2.fillStyle = p.color; c2.fillRect(p.x, p.y, p.r, p.r * 1.4); });
+        if (++f < 115) requestAnimationFrame(tick); else c2.clearRect(0, 0, cv.width, cv.height);
+      })();
+    }
+
+    // Level switching
+    document.querySelectorAll(".lvl-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lvl-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        generateLevel(parseInt(btn.dataset.lvl, 10));
+      });
+    });
+
+    // Fast touch + click binding for kids on iPad/phone
+    function bindPress(el, fn) {
+      let touched = false;
+      el.addEventListener("touchstart", (e) => { e.preventDefault(); touched = true; fn(); }, { passive: false });
+      el.addEventListener("click", () => { if (touched) { touched = false; return; } fn(); });
+    }
+
+    document.querySelectorAll(".pad-btn[data-move]").forEach(btn => {
+      bindPress(btn, () => movePlayer(btn.dataset.move));
+    });
+    bindPress(document.getElementById("fireBtn"), fireCannon);
+    bindPress(document.getElementById("bombBtn"), dropSuperBomb);
+
+    // Keyboard controls
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+      if (k === "arrowup" || k === "w") movePlayer("U");
+      else if (k === "arrowdown" || k === "s") movePlayer("D");
+      else if (k === "arrowleft" || k === "a") movePlayer("L");
+      else if (k === "arrowright" || k === "d") movePlayer("R");
+      else if (k === " ") fireCannon();
+      else if (k === "b" || k === "enter") dropSuperBomb();
+    });
+
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊 音效开" : "🔇 已静音";
+    });
+    document.getElementById("restartBtn").addEventListener("click", () => generateLevel(currentLvl));
+    document.getElementById("ovRetryBtn").addEventListener("click", () => generateLevel(currentLvl));
+    document.getElementById("ovNextBtn").addEventListener("click", () => {
+      const next = Math.min(5, currentLvl + 1);
+      document.querySelectorAll(".lvl-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.lvl, 10) === next));
+      generateLevel(next);
+    });
+
+    generateLevel(1);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
