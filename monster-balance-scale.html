@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>怪兽大天平·神秘盒子里有多重？</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(160deg, #fef3c7 0%, #fde68a 45%, #e0f2fe 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 12px 10px 28px;
+      overflow-x: hidden;
+    }
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+    .app {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 16px 15px 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 0 4px rgba(255,255,255,0.75);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .home-link, .sound-btn {
+      text-decoration: none;
+      border: none;
+      background: #f1f5f9;
+      border-radius: 14px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #cbd5e1;
+      white-space: nowrap;
+    }
+    h1 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .mode-btn {
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 8px 4px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 3px 0 #f59e0b;
+    }
+
+    .speech {
+      background: #eff6ff;
+      border: 2.5px solid #93c5fd;
+      border-radius: 18px;
+      padding: 10px 13px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .speech.error { background: #fef2f2; border-color: #f87171; color: #991b1b; animation: shake 0.4s ease; }
+    .speech.happy { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .speech-icon { font-size: 1.65rem; flex-shrink: 0; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 50%{transform:translateX(7px)} 75%{transform:translateX(-4px)} }
+
+    /* Balance Scale Stage */
+    .scale-stage {
+      position: relative;
+      height: 230px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 75%, #dcfce7 100%);
+      border: 3px solid #93c5fd;
+      border-radius: 22px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 18px;
+    }
+
+    .status-tag {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 99px;
+      padding: 4px 14px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #334155;
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .status-tag.balanced {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    .beam-wrap {
+      position: relative;
+      width: 84%;
+      max-width: 440px;
+      height: 110px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .beam {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      border-radius: 99px;
+      transform-origin: center center;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 10px rgba(15, 23, 42, 0.18);
+      z-index: 3;
+    }
+
+    .pan {
+      position: absolute;
+      bottom: 14px;
+      width: 44%;
+      min-height: 76px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px;
+      border-bottom: 5px solid #475569;
+      border-radius: 0 0 14px 14px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .pan.left { left: 2%; }
+    .pan.right { right: 2%; }
+
+    .fulcrum {
+      width: 0;
+      height: 0;
+      border-left: 26px solid transparent;
+      border-right: 26px solid transparent;
+      border-bottom: 46px solid #475569;
+      margin-top: -4px;
+      z-index: 2;
+    }
+
+    .mystery-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #c084fc, #7e22ce);
+      border: 3px solid #fff;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #581c87;
+      transition: transform 0.3s;
+    }
+    .mystery-box.opened {
+      background: linear-gradient(145deg, #fde047, #f59e0b);
+      color: #0f172a;
+      transform: scale(1.15) rotate(-5deg);
+    }
+    .mystery-box span.sub { font-size: 0.72rem; line-height: 1; }
+
+    .weight-brick {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 8px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #60a5fa, #2563eb);
+      border: 2.5px solid #fff;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 #1d4ed8;
+    }
+    .weight-brick.right-brick {
+      background: linear-gradient(145deg, #fb923c, #ea580c);
+      box-shadow: 0 4px 0 #c2410c;
+    }
+
+    .flying-emoji {
+      position: absolute;
+      font-size: 2.2rem;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 10;
+    }
+    .flying-emoji.launch {
+      animation: catapult 0.9s ease-out forwards;
+    }
+    @keyframes catapult {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+      100% { opacity: 0; transform: translate(40px, -170px) rotate(540deg) scale(1.4); }
+    }
+
+    .prompt-title {
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .num-pad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .num-btn {
+      border: 3px solid rgba(255,255,255,0.9);
+      background: linear-gradient(145deg, #4ade80, #16a34a);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 900;
+      padding: 12px 4px;
+      border-radius: 15px;
+      box-shadow: 0 5px 0 #15803d;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .num-btn:active { transform: translateY(3px); }
+    .num-btn.wrong { background: linear-gradient(145deg, #f87171, #dc2626); box-shadow: 0 5px 0 #991b1b; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-hint { background: #fef3c7; color: #92400e; box-shadow: 0 3px 0 #f59e0b; }
+    .btn-new { background: #dbeafe; color: #1e40af; box-shadow: 0 3px 0 #3b82f6; }
+
+    .stats {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <main class="app">
+    <header>
+      <div class="nav-left">
+        <a class="home-link" href="./index.html">🏠 游乐场</a>
+        <h1>⚖️ 怪兽大天平</h1>
+      </div>
+      <button id="soundToggle" class="sound-btn" type="button">🔊 音效开</button>
+    </header>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="single" type="button">🌟 神秘单箱</button>
+      <button class="mode-btn" data-mode="twin" type="button">🚀 双胞胎箱</button>
+      <button class="mode-btn" data-mode="algebra" type="button">🏆 父子烧脑方程</button>
+    </div>
+
+    <div id="speech" class="speech">
+      <span id="speechIcon" class="speech-icon">🎁</span>
+      <span id="speechText">天平两边一样重才能打开紫色神秘盒！猜猜 1 个神秘盒子有几斤重？</span>
+    </div>
+
+    <div class="scale-stage">
+      <div id="statusTag" class="status-tag">⚖️ 正在保持平衡：左边 = 右边</div>
+      <div id="flyingEmoji" class="flying-emoji" style="right: 22%; bottom: 100px;">🍉</div>
+      <div class="beam-wrap">
+        <div id="beam" class="beam">
+          <div id="leftPan" class="pan left"></div>
+          <div id="rightPan" class="pan right"></div>
+        </div>
+      </div>
+      <div class="fulcrum"></div>
+    </div>
+
+    <div id="promptTitle" class="prompt-title">👇 点击猜一猜：1 个紫色神秘盒 🎁 重几斤？</div>
+    <div id="numPad" class="num-pad"></div>
+
+    <div class="controls">
+      <button id="hintBtn" class="ctrl-btn btn-hint" type="button">🔍 魔法提示</button>
+      <button id="newBtn" class="ctrl-btn btn-new" type="button">🎲 换一个新谜题</button>
+    </div>
+
+    <div class="stats">
+      <span id="winLabel">🎁 打开神秘盒：0 个</span>
+      <span id="launchLabel">🚀 弹飞瓜果笑场：0 次</span>
+    </div>
+  </main>
+
+  <script>
+    const SURPRISES = [
+      { emoji: "🐹", name: "偷吃蛋糕的小仓鼠" },
+      { emoji: "🐸", name: "戴皇冠的大青蛙" },
+      { emoji: "🦖", name: "迷你小恐龙" },
+      { emoji: "🦄", name: "彩虹独角兽" },
+      { emoji: "🐼", name: "功夫小熊猫" }
+    ];
+
+    let mode = "single"; // single | twin | algebra
+    let boxCount = 1;
+    let secretVal = 5;
+    let leftExtra = 3;
+    let rightTotal = 8;
+    let locked = false;
+    let soundOn = true;
+    let wins = 0;
+    let launches = 0;
+    let surprise = SURPRISES[0];
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function playBoing(high = true) {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(high ? 220 : 340, now);
+      osc.frequency.exponentialRampToValueAtTime(high ? 880 : 90, now + 0.35);
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.4);
+    }
+    function playWin() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523, 659, 784, 1046].forEach((f, i) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, now + i * 0.1);
+        g.gain.setValueAtTime(0.2, now + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.22);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.24);
+      });
+    }
+
+    function setSpeech(icon, text, state = "normal") {
+      const box = document.getElementById("speech");
+      document.getElementById("speechIcon").textContent = icon;
+      document.getElementById("speechText").textContent = text;
+      box.className = "speech";
+      if (state === "error") { void box.offsetWidth; box.classList.add("error"); }
+      if (state === "happy") box.classList.add("happy");
+    }
+
+    function newPuzzle() {
+      locked = false;
+      surprise = SURPRISES[Math.floor(Math.random() * SURPRISES.length)];
+      if (mode === "single") {
+        boxCount = 1;
+        secretVal = 1 + Math.floor(Math.random() * 8); // 1..8
+        leftExtra = 1 + Math.floor(Math.random() * 6); // 1..6
+      } else if (mode === "twin") {
+        boxCount = 2;
+        secretVal = 1 + Math.floor(Math.random() * 6); // 1..6 (total 2..12)
+        leftExtra = 0;
+      } else {
+        boxCount = 2;
+        secretVal = 1 + Math.floor(Math.random() * 6); // 1..6
+        leftExtra = 1 + Math.floor(Math.random() * 5); // 1..5
+      }
+      rightTotal = boxCount * secretVal + leftExtra;
+
+      const beam = document.getElementById("beam");
+      beam.style.transform = "rotate(0deg)";
+      const tag = document.getElementById("statusTag");
+      tag.className = "status-tag balanced";
+      tag.textContent = "⚖️ 神奇平衡中：左边重量 = 右边重量";
+
+      renderPans(false);
+      renderNumPad();
+
+      if (mode === "single") {
+        setSpeech("🎁", `左边是「1 个神秘盒 + ${leftExtra} 斤砖」，右边是「${rightTotal} 斤大西瓜」，猜猜神秘盒重几斤？`);
+      } else if (mode === "twin") {
+        setSpeech("🎁", `两只一模一样的双胞胎神秘盒合起来正好等于 ${rightTotal} 斤！那 1 只盒子重几斤？`);
+      } else {
+        setSpeech("🏆", `烧脑题！左边「2 只一样的神秘盒 + ${leftExtra} 斤」= 右边「${rightTotal} 斤」，1 只盒子重几斤？`);
+      }
+    }
+
+    function renderPans(opened = false) {
+      const lp = document.getElementById("leftPan");
+      const rp = document.getElementById("rightPan");
+      lp.innerHTML = "";
+      rp.innerHTML = "";
+
+      for (let i = 0; i < boxCount; i++) {
+        const b = document.createElement("div");
+        b.className = `mystery-box ${opened ? "opened" : ""}`;
+        b.innerHTML = opened
+          ? `<span>${surprise.emoji}</span><span class="sub">${secretVal}斤</span>`
+          : `<span>🎁</span><span class="sub">?斤</span>`;
+        lp.appendChild(b);
+      }
+      if (leftExtra > 0) {
+        const w = document.createElement("div");
+        w.className = "weight-brick";
+        w.textContent = `🧲 ${leftExtra}斤`;
+        lp.appendChild(w);
+      }
+
+      const rw = document.createElement("div");
+      rw.className = "weight-brick right-brick";
+      rw.style.minWidth = "78px";
+      rw.style.height = "50px";
+      rw.style.fontSize = "1.15rem";
+      rw.textContent = `🍉 ${rightTotal}斤`;
+      rp.appendChild(rw);
+    }
+
+    function renderNumPad() {
+      const pad = document.getElementById("numPad");
+      pad.innerHTML = "";
+      for (let n = 1; n <= 10; n++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "num-btn";
+        btn.textContent = `${n}斤`;
+        btn.addEventListener("click", () => guess(n, btn));
+        pad.appendChild(btn);
+      }
+    }
+
+    function guess(val, btn) {
+      if (locked) return;
+      const guessLeft = boxCount * val + leftExtra;
+      const beam = document.getElementById("beam");
+      const tag = document.getElementById("statusTag");
+      const fly = document.getElementById("flyingEmoji");
+
+      if (guessLeft > rightTotal) {
+        launches++;
+        document.getElementById("launchLabel").textContent = `🚀 弹飞瓜果笑场：${launches} 次`;
+        btn.classList.add("wrong");
+        playBoing(true);
+        beam.style.transform = "rotate(-16deg)";
+        tag.className = "status-tag";
+        tag.textContent = `💥 左边 ${guessLeft} 斤太重啦！大西瓜飞上天啦！`;
+        fly.className = "flying-emoji";
+        void fly.offsetWidth;
+        fly.classList.add("launch");
+        setSpeech("🍉", `嗖——咚！如果盒子是 ${val} 斤，左边就有 ${guessLeft} 斤，把右边 ${rightTotal} 斤大西瓜直接弹飞到火星啦！猜轻一点！`, "error");
+        setTimeout(() => { beam.style.transform = "rotate(0deg)"; }, 1050);
+      } else if (guessLeft < rightTotal) {
+        btn.classList.add("wrong");
+        playBoing(false);
+        beam.style.transform = "rotate(16deg)";
+        tag.className = "status-tag";
+        tag.textContent = `💨 左边只有 ${guessLeft} 斤，太轻翘起来啦！`;
+        setSpeech("💨", `哎哟！如果盒子是 ${val} 斤，左边才 ${guessLeft} 斤，比右边 ${rightTotal} 斤轻，神秘盒翘上天啦！猜重一点！`, "error");
+        setTimeout(() => { beam.style.transform = "rotate(0deg)"; }, 1050);
+      } else {
+        locked = true;
+        wins++;
+        document.getElementById("winLabel").textContent = `🎁 打开神秘盒：${wins} 个`;
+        try {
+          const prev = parseInt(localStorage.getItem("kids_arcade_wins_balance") || "0", 10);
+          localStorage.setItem("kids_arcade_wins_balance", String(prev + 1));
+        } catch (e) {}
+        beam.style.transform = "rotate(0deg)";
+        tag.className = "status-tag balanced";
+        tag.textContent = "✨ 完美平衡！咔嚓打开神秘盒！";
+        playWin();
+        renderPans(true);
+        launchConfetti();
+        const eqStr = boxCount === 1
+          ? `${val} + ${leftExtra} = ${rightTotal}`
+          : (leftExtra === 0 ? `${val} + ${val} = ${rightTotal}` : `${val} + ${val} + ${leftExtra} = ${rightTotal}`);
+        setSpeech(surprise.emoji, `嘭！盒子里蹦出「${surprise.name}」！太神啦，${eqStr}，完全平衡！`, "happy");
+        setTimeout(newPuzzle, 2600);
+      }
+    }
+
+    function giveHint() {
+      if (locked) return;
+      if (mode === "single") {
+        setSpeech("🔍", `小妙招：从右边的 ${rightTotal} 斤里，减掉左边的 ${leftExtra} 斤，剩下的就是神秘盒子的重量哦！`, "happy");
+      } else if (mode === "twin") {
+        setSpeech("🔍", `小妙招：把 ${rightTotal} 斤平均分成一模一样的 2 份，每份是几斤呢？`, "happy");
+      } else {
+        setSpeech("🔍", `超酷两步法：先把两边同时拿走 ${leftExtra} 斤，右边还剩 ${rightTotal - leftExtra} 斤，再把 ${rightTotal - leftExtra} 斤平分给 2 只盒子！`, "happy");
+      }
+    }
+
+    function launchConfetti() {
+      const cv = document.getElementById("confetti-canvas");
+      const c2 = cv.getContext("2d");
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      const cols = ["#4ade80", "#60a5fa", "#fb923c", "#c084fc", "#facc15"];
+      const parts = Array.from({ length: 85 }, () => ({
+        x: Math.random() * cv.width, y: -20 - Math.random() * 100,
+        r: 5 + Math.random() * 6, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5,
+        color: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      let f = 0;
+      (function tick() {
+        c2.clearRect(0, 0, cv.width, cv.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; c2.fillStyle = p.color; c2.fillRect(p.x, p.y, p.r, p.r * 1.4); });
+        if (++f < 105) requestAnimationFrame(tick); else c2.clearRect(0, 0, cv.width, cv.height);
+      })();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        newPuzzle();
+      });
+    });
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊 音效开" : "🔇 已静音";
+    });
+    document.getElementById("hintBtn").addEventListener("click", giveHint);
+    document.getElementById("newBtn").addEventListener("click", newPuzzle);
+
+    newPuzzle();
+  </script>
+</body>
+</html>

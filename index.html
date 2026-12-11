@@ -101,6 +101,8 @@
     .g-2 { background: linear-gradient(145deg, #60a5fa, #2563eb); }
     .g-3 { background: linear-gradient(145deg, #c084fc, #7e22ce); }
     .g-4 { background: linear-gradient(145deg, #fb923c, #ea580c); }
+    .g-5 { background: linear-gradient(145deg, #2dd4bf, #0d9488); }
+    .g-6 { background: linear-gradient(145deg, #f472b6, #db2777); }
 
     .card h2 {
       margin: 0 0 4px;
@@ -244,6 +246,48 @@
           <span class="play-pill">开始玩 →</span>
         </div>
       </a>
+
+      <a class="card" href="./cube-3d-magnet.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-5">🧊</div>
+            <div>
+              <h2>3D 磁力积木大侦探</h2>
+              <div class="tags">
+                <span class="tag">🔥 进阶空间</span>
+                <span class="tag">X光掀屋顶</span>
+                <span class="tag">照蓝图搭3D</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">找出躲在高楼底下的隐藏磁力方块！点“掀开屋顶”看底下的方块吐舌头，还能照数字蓝图亲手搭 3D 城堡！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-cube3d">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
+
+      <a class="card" href="./monster-balance-scale.html">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-6">⚖️</div>
+            <div>
+              <h2>怪兽大天平·方程启蒙</h2>
+              <div class="tags">
+                <span class="tag">🔥 进阶烧脑</span>
+                <span class="tag">代数启蒙</span>
+                <span class="tag">弹飞大西瓜</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">猜猜紫色神秘盒重几斤！猜太重把大西瓜直接弹飞火星，猜对盒子里会蹦出跳舞小动物！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-balance">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
     </section>
 
     <footer>✨ 随时可以在手机/平板浏览器点「添加到主屏幕」，变成专属游乐场 App！</footer>
@@ -255,11 +299,15 @@
       const b = parseInt(localStorage.getItem("kids_arcade_wins_bridge") || "0", 10);
       const r = parseInt(localStorage.getItem("kids_arcade_wins_robot") || "0", 10);
       const p = parseInt(localStorage.getItem("kids_arcade_wins_pizza") || "0", 10);
+      const c = parseInt(localStorage.getItem("kids_arcade_wins_cube3d") || "0", 10);
+      const m = parseInt(localStorage.getItem("kids_arcade_wins_balance") || "0", 10);
       document.getElementById("w-sudoku").textContent = `⭐ 通关 ${s} 次`;
       document.getElementById("w-bridge").textContent = `⭐ 通关 ${b} 次`;
       document.getElementById("w-robot").textContent = `⭐ 通关 ${r} 次`;
       document.getElementById("w-pizza").textContent = `⭐ 通关 ${p} 次`;
-      document.getElementById("totalStars").textContent = String(s + b + r + p);
+      document.getElementById("w-cube3d").textContent = `⭐ 通关 ${c} 次`;
+      document.getElementById("w-balance").textContent = `⭐ 通关 ${m} 次`;
+      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m);
     } catch (e) {}
   </script>
 </body>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D磁力积木大侦探·隐藏方块在哪里</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(160deg, #dcfce7 0%, #e0f2fe 50%, #ede9fe 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 12px 10px 28px;
+      overflow-x: hidden;
+    }
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+    .app {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 16px 15px 22px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 0 4px rgba(255,255,255,0.75);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .home-link, .sound-btn {
+      text-decoration: none;
+      border: none;
+      background: #f1f5f9;
+      border-radius: 14px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #cbd5e1;
+      white-space: nowrap;
+    }
+    h1 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+
+    .mode-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .mode-btn {
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 9px 6px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 3px 0 #f59e0b;
+    }
+
+    .speech {
+      background: #eff6ff;
+      border: 2.5px solid #93c5fd;
+      border-radius: 18px;
+      padding: 10px 13px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .speech.error { background: #fef2f2; border-color: #f87171; color: #991b1b; animation: shake 0.4s ease; }
+    .speech.happy { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .speech-icon { font-size: 1.65rem; flex-shrink: 0; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 50%{transform:translateX(7px)} 75%{transform:translateX(-4px)} }
+
+    /* 3D Isometric Stage */
+    .stage-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 30%, #ffffff 0%, #e0f2fe 100%);
+      border: 3px solid #7dd3fc;
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #isoCanvas {
+      width: 100%;
+      max-width: 520px;
+      height: 270px;
+      display: block;
+    }
+    .xray-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      border: 2px solid #8b5cf6;
+      background: rgba(245, 243, 255, 0.94);
+      color: #5b21b6;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 7px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #7c3aed;
+    }
+    .xray-btn.active {
+      background: #7c3aed;
+      color: #fff;
+    }
+
+    /* Count Mode Answer Choices */
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .choice-btn {
+      border: 3px solid rgba(255,255,255,0.85);
+      background: linear-gradient(145deg, #38bdf8, #0284c7);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 900;
+      padding: 13px 6px;
+      border-radius: 16px;
+      box-shadow: 0 5px 0 #0369a1;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .choice-btn:active { transform: translateY(3px); }
+    .choice-btn.wrong { background: linear-gradient(145deg, #f87171, #dc2626); box-shadow: 0 5px 0 #991b1b; }
+    .choice-btn.right { background: linear-gradient(145deg, #4ade80, #16a34a); box-shadow: 0 5px 0 #15803d; }
+
+    /* Blueprint Builder Mode Controls */
+    .builder-panel {
+      display: none;
+      margin-bottom: 12px;
+    }
+    .builder-panel.show { display: block; }
+    .bp-flex {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .mini-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+    }
+    .mini-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      max-width: 150px;
+      margin: 0 auto;
+    }
+    .bp-cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .bp-cell.h1 { background: #bbf7d0; color: #166534; }
+    .bp-cell.h2 { background: #bfdbfe; color: #1e40af; }
+    .bp-cell.h3 { background: #fed7aa; color: #9a3412; }
+
+    .pad-btn {
+      aspect-ratio: 1;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      cursor: pointer;
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+    .pad-btn:active { transform: translateY(2px); }
+    .pad-btn.match { border-color: #22c55e; background: #dcfce7; color: #166534; }
+    .pad-btn.diff-warn { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+
+    .check-btn {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 1.08rem;
+      font-weight: 900;
+      padding: 12px;
+      border-radius: 16px;
+      box-shadow: 0 5px 0 #15803d;
+      cursor: pointer;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-new { background: #dbeafe; color: #1e40af; box-shadow: 0 3px 0 #3b82f6; }
+    .btn-diff { background: #fef3c7; color: #92400e; box-shadow: 0 3px 0 #f59e0b; }
+
+    .stats {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <main class="app">
+    <header>
+      <div class="nav-left">
+        <a class="home-link" href="./index.html">🏠 游乐场</a>
+        <h1>🧊 3D 磁力积木大侦探</h1>
+      </div>
+      <button id="soundToggle" class="sound-btn" type="button">🔊 音效开</button>
+    </header>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="count" type="button">🔎 透视数一数（找隐藏砖）</button>
+      <button class="mode-btn" data-mode="build" type="button">🏗️ 照蓝图搭 3D 城堡</button>
+    </div>
+
+    <div id="speech" class="speech">
+      <span id="speechIcon" class="speech-icon">🧊</span>
+      <span id="speechText">仔细看这座 3D 磁力城堡！一共有几块方块？小心高楼底下藏着看不见的底座砖哦！</span>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="isoCanvas" width="520" height="270"></canvas>
+      <button id="xrayBtn" class="xray-btn" type="button">👻 掀开屋顶看隐藏砖</button>
+    </div>
+
+    <!-- Mode A: Count Choices -->
+    <div id="countPanel">
+      <div id="choices" class="choices"></div>
+    </div>
+
+    <!-- Mode B: Blueprint Builder -->
+    <div id="builderPanel" class="builder-panel">
+      <div class="bp-flex">
+        <div class="mini-box">
+          <div class="mini-title">📋 目标俯视蓝图（每格层数）</div>
+          <div id="bpGrid" class="mini-grid"></div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-title">👆 点击叠高（0→1→2→3→0）</div>
+          <div id="padGrid" class="mini-grid"></div>
+        </div>
+      </div>
+      <button id="checkBuildBtn" class="check-btn" type="button">👑 验收我的 3D 磁力城堡！</button>
+    </div>
+
+    <div class="controls">
+      <button id="newBtn" class="ctrl-btn btn-new" type="button">🎲 换一座新积木塔</button>
+      <button id="hardToggle" class="ctrl-btn btn-diff" type="button">🌟 难度：普通（最高2层）</button>
+    </div>
+
+    <div class="stats">
+      <span id="winLabel">🏅 空间大师通关：0 关</span>
+      <span id="xrayLabel">👻 偷看隐藏方块：0 次</span>
+    </div>
+  </main>
+
+  <script>
+    const COLORS = [
+      { top: "#4ade80", left: "#22c55e", right: "#15803d" }, // z=0 green
+      { top: "#60a5fa", left: "#3b82f6", right: "#1d4ed8" }, // z=1 blue
+      { top: "#fb923c", left: "#f97316", right: "#c2410c" }  // z=2 orange
+    ];
+
+    let mode = "count"; // count | build
+    let maxHeight = 2; // 2 or 3
+    let targetHeights = [[0,0,0],[0,0,0],[0,0,0]];
+    let buildHeights = [[0,0,0],[0,0,0],[0,0,0]];
+    let xrayOpen = false;
+    let currentGap = 0;
+    let targetGap = 0;
+    let showCrown = false;
+    let soundOn = true;
+    let wins = 0;
+    let xrayCount = 0;
+    let locked = false;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function playSnap(freq = 480) {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq * 0.7, now);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.08);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+    function playGiggleSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      [420, 560, 480, 680].forEach((f, i) => setTimeout(() => playSnap(f), i * 70));
+    }
+    function playWrongSound() {
+      if (!soundOn) return;
+      const ctx = getAudio(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.32);
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.35);
+    }
+    function playWin() {
+      if (!soundOn) return;
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playSnap(f), i * 100));
+    }
+
+    function setSpeech(icon, text, state = "normal") {
+      const box = document.getElementById("speech");
+      document.getElementById("speechIcon").textContent = icon;
+      document.getElementById("speechText").textContent = text;
+      box.className = "speech";
+      if (state === "error") { void box.offsetWidth; box.classList.add("error"); }
+      if (state === "happy") box.classList.add("happy");
+    }
+
+    // Generate interesting 3x3 heightmap with hidden base cubes!
+    function generateSculpture() {
+      for (let tries = 0; tries < 40; tries++) {
+        const g = [[0,0,0],[0,0,0],[0,0,0]];
+        let total = 0;
+        let hasTall = false;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            // Back corner more likely to be taller so front cubes hide bottom cubes naturally!
+            const backBias = (r === 0 || c === 0) ? 0.35 : 0;
+            const roll = Math.random() + backBias;
+            let h = 0;
+            if (roll > 0.92 && maxHeight >= 3) { h = 3; hasTall = true; }
+            else if (roll > 0.62) { h = 2; hasTall = true; }
+            else if (roll > 0.28) { h = 1; }
+            g[r][c] = h;
+            total += h;
+          }
+        }
+        const minTot = maxHeight === 2 ? 5 : 8;
+        const maxTot = maxHeight === 2 ? 11 : 16;
+        if (total >= minTot && total <= maxTot && hasTall) return g;
+      }
+      return [[2,1,0],[1,2,1],[0,1,1]];
+    }
+
+    function sumGrid(g) {
+      let s = 0;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) s += g[r][c];
+      return s;
+    }
+
+    function isHiddenCube(g, r, c, z) {
+      // A cube is partially/fully hidden underneath if there's a cube above it OR cubes in front blocking it
+      return z < g[r][c] - 1;
+    }
+
+    // Canvas Isometric Renderer
+    const canvas = document.getElementById("isoCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function drawCube(cx, cy, w, h, d, colorSet, showFaceEmoji = false) {
+      // Top diamond
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - d);
+      ctx.lineTo(cx + w, cy + h - d);
+      ctx.lineTo(cx, cy + 2 * h - d);
+      ctx.lineTo(cx - w, cy + h - d);
+      ctx.closePath();
+      ctx.fillStyle = colorSet.top;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Magnetic tile inner square accent on top
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - d + 5);
+      ctx.lineTo(cx + w - 9, cy + h - d);
+      ctx.lineTo(cx, cy + 2 * h - d - 5);
+      ctx.lineTo(cx - w + 9, cy + h - d);
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(cx - w, cy + h - d);
+      ctx.lineTo(cx, cy + 2 * h - d);
+      ctx.lineTo(cx, cy + 2 * h);
+      ctx.lineTo(cx - w, cy + h);
+      ctx.closePath();
+      ctx.fillStyle = colorSet.left;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(cx + w, cy + h - d);
+      ctx.lineTo(cx, cy + 2 * h - d);
+      ctx.lineTo(cx, cy + 2 * h);
+      ctx.lineTo(cx + w, cy + h);
+      ctx.closePath();
+      ctx.fillStyle = colorSet.right;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      if (showFaceEmoji) {
+        ctx.font = "18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("😜", cx, cy + h - d);
+      }
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const grid = mode === "count" ? targetHeights : buildHeights;
+      const w = 44, h = 23, d = 34;
+      const originX = canvas.width / 2;
+      const originY = 122 + (currentGap > 0 ? 18 : 0);
+
+      // Draw 3x3 magnetic baseplate tiles
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const sx = originX + (c - r) * w;
+          const sy = originY + (c + r) * h;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + w, sy + h);
+          ctx.lineTo(sx, sy + 2 * h);
+          ctx.lineTo(sx - w, sy + h);
+          ctx.closePath();
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#cbd5e1" : "#94a3b8";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Draw cubes in back-to-front painter's order
+      let crownPos = null;
+      let maxZSeen = -1;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const stackH = grid[r][c];
+          for (let z = 0; z < stackH; z++) {
+            const sx = originX + (c - r) * w;
+            const sy = originY + (c + r) * h - z * (d + currentGap);
+            const showCheeky = currentGap > 10 && isHiddenCube(grid, r, c, z);
+            drawCube(sx, sy, w, h, d, COLORS[z % COLORS.length], showCheeky);
+            if (z >= maxZSeen) {
+              maxZSeen = z;
+              crownPos = { x: sx, y: sy - d - 14 };
+            }
+          }
+        }
+      }
+
+      if (showCrown && crownPos) {
+        ctx.font = "34px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("👑", crownPos.x, crownPos.y);
+      }
+
+      // Smooth gap animation
+      if (Math.abs(currentGap - targetGap) > 0.4) {
+        currentGap += (targetGap - currentGap) * 0.16;
+        requestAnimationFrame(drawScene);
+      } else {
+        currentGap = targetGap;
+      }
+    }
+
+    function setupCountUI() {
+      const total = sumGrid(targetHeights);
+      const opts = new Set([total]);
+      const candidates = [total - 2, total - 1, total + 1, total + 2, total + 3];
+      for (const c of candidates.sort(() => Math.random() - 0.5)) {
+        if (opts.size >= 4) break;
+        if (c >= 2) opts.add(c);
+      }
+      const sorted = Array.from(opts).sort((a, b) => a - b);
+      const el = document.getElementById("choices");
+      el.innerHTML = "";
+      sorted.forEach(num => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = `${num} 块`;
+        btn.addEventListener("click", () => {
+          if (locked) return;
+          if (num === total) {
+            locked = true;
+            btn.classList.add("right");
+            showCrown = true;
+            wins++;
+            document.getElementById("winLabel").textContent = `🏅 空间大师通关：${wins} 关`;
+            saveWin();
+            playWin();
+            drawScene();
+            launchConfetti();
+            setSpeech("🎉", `哇塞！火眼金睛！连躲在底下的隐藏砖都数清了，正好 ${total} 块磁力砖！`, "happy");
+            setTimeout(() => startRound(), 2200);
+          } else {
+            btn.classList.add("wrong");
+            playWrongSound();
+            if (!xrayOpen) {
+              toggleXray(true);
+              setSpeech("😜", `差一点点哦！快看我掀开屋顶啦——吐舌头😜的小方块藏在底下呢，再数一遍吧！`, "error");
+            } else {
+              setSpeech("🤔", `再仔细一层一层数一数：绿砖 + 蓝砖 + 橙砖一共几块？`, "error");
+            }
+          }
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function setupBuilderUI(highlightDiff = false) {
+      const bp = document.getElementById("bpGrid");
+      const pad = document.getElementById("padGrid");
+      bp.innerHTML = "";
+      pad.innerHTML = "";
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const th = targetHeights[r][c];
+          const cell = document.createElement("div");
+          cell.className = `bp-cell ${th > 0 ? "h" + th : ""}`;
+          cell.textContent = th;
+          bp.appendChild(cell);
+
+          const bh = buildHeights[r][c];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pad-btn";
+          if (highlightDiff) {
+            btn.classList.add(bh === th ? "match" : "diff-warn");
+          }
+          btn.textContent = bh;
+          btn.addEventListener("click", () => {
+            if (locked) return;
+            buildHeights[r][c] = (buildHeights[r][c] + 1) % (maxHeight + 1);
+            playSnap(360 + buildHeights[r][c] * 110);
+            setupBuilderUI(false);
+            drawScene();
+          });
+          pad.appendChild(btn);
+        }
+      }
+    }
+
+    function checkBuild() {
+      if (locked) return;
+      let wrongSpot = null;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (buildHeights[r][c] !== targetHeights[r][c]) {
+            wrongSpot = { r, c, want: targetHeights[r][c], got: buildHeights[r][c] };
+            break;
+          }
+        }
+        if (wrongSpot) break;
+      }
+      if (!wrongSpot) {
+        locked = true;
+        showCrown = true;
+        wins++;
+        document.getElementById("winLabel").textContent = `🏅 空间大师通关：${wins} 关`;
+        saveWin();
+        playWin();
+        setupBuilderUI(true);
+        drawScene();
+        launchConfetti();
+        setSpeech("👑", "太厉害啦！3D 磁力城堡跟蓝图一模一样，戴上国王皇冠👑！", "happy");
+        setTimeout(() => startRound(), 2300);
+      } else {
+        playWrongSound();
+        setupBuilderUI(true);
+        const dir = wrongSpot.got < wrongSpot.want ? `还差 ${wrongSpot.want - wrongSpot.got} 层` : `多叠了 ${wrongSpot.got - wrongSpot.want} 层`;
+        setSpeech("🏗️", `看红框格子！第 ${wrongSpot.r + 1} 排第 ${wrongSpot.c + 1} 个位置${dir}，点它调一下！`, "error");
+      }
+    }
+
+    function toggleXray(forceState = null) {
+      xrayOpen = forceState !== null ? forceState : !xrayOpen;
+      if (xrayOpen) {
+        xrayCount++;
+        document.getElementById("xrayLabel").textContent = `👻 偷看隐藏方块：${xrayCount} 次`;
+        playGiggleSound();
+      } else {
+        playSnap(400);
+      }
+      targetGap = xrayOpen ? 26 : 0;
+      const btn = document.getElementById("xrayBtn");
+      btn.classList.toggle("active", xrayOpen);
+      btn.textContent = xrayOpen ? "🧲 合回原样" : "👻 掀开屋顶看隐藏砖";
+      drawScene();
+    }
+
+    function saveWin() {
+      try {
+        const prev = parseInt(localStorage.getItem("kids_arcade_wins_cube3d") || "0", 10);
+        localStorage.setItem("kids_arcade_wins_cube3d", String(prev + 1));
+      } catch (e) {}
+    }
+
+    function startRound() {
+      locked = false;
+      showCrown = false;
+      xrayOpen = false;
+      currentGap = 0;
+      targetGap = 0;
+      const xBtn = document.getElementById("xrayBtn");
+      xBtn.classList.remove("active");
+      xBtn.textContent = "👻 掀开屋顶看隐藏砖";
+
+      targetHeights = generateSculpture();
+      buildHeights = [[0,0,0],[0,0,0],[0,0,0]];
+
+      if (mode === "count") {
+        document.getElementById("countPanel").style.display = "block";
+        document.getElementById("builderPanel").classList.remove("show");
+        xBtn.style.display = "block";
+        setupCountUI();
+        setSpeech("🧊", "新积木塔来啦！算一算一共用了几块 3D 磁力砖？（别忘了藏在底下的隐藏砖哦！）");
+      } else {
+        document.getElementById("countPanel").style.display = "none";
+        document.getElementById("builderPanel").classList.add("show");
+        xBtn.style.display = "none";
+        setupBuilderUI(false);
+        setSpeech("🏗️", "看左边的数字蓝图，点右边的按钮一层层叠出你的 3D 磁力城堡吧！");
+      }
+      drawScene();
+    }
+
+    function launchConfetti() {
+      const cv = document.getElementById("confetti-canvas");
+      const c2 = cv.getContext("2d");
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      const cols = ["#4ade80", "#60a5fa", "#fb923c", "#c084fc", "#facc15"];
+      const parts = Array.from({ length: 85 }, () => ({
+        x: Math.random() * cv.width, y: -20 - Math.random() * 100,
+        r: 5 + Math.random() * 6, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5,
+        color: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      let f = 0;
+      (function tick() {
+        c2.clearRect(0, 0, cv.width, cv.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; c2.fillStyle = p.color; c2.fillRect(p.x, p.y, p.r, p.r * 1.4); });
+        if (++f < 105) requestAnimationFrame(tick); else c2.clearRect(0, 0, cv.width, cv.height);
+      })();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        startRound();
+      });
+    });
+    document.getElementById("xrayBtn").addEventListener("click", () => toggleXray());
+    document.getElementById("checkBuildBtn").addEventListener("click", checkBuild);
+    document.getElementById("newBtn").addEventListener("click", startRound);
+    document.getElementById("hardToggle").addEventListener("click", (e) => {
+      maxHeight = maxHeight === 2 ? 3 : 2;
+      e.target.textContent = maxHeight === 2 ? "🌟 难度：普通（最高2层）" : "🏆 难度：高楼（最高3层）";
+      startRound();
+    });
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊 音效开" : "🔇 已静音";
+    });
+
+    startRound();
+  </script>
+</body>
+</html>
