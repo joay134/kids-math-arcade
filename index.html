@@ -104,6 +104,7 @@
     .g-5 { background: linear-gradient(145deg, #2dd4bf, #0d9488); }
     .g-6 { background: linear-gradient(145deg, #f472b6, #db2777); }
     .g-7 { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+    .g-8 { background: linear-gradient(145deg, #facc15, #f97316); }
 
     .card h2 {
       margin: 0 0 4px;
@@ -167,6 +168,27 @@
     </section>
 
     <section class="cards">
+      <a class="card" href="./numberblocks-house-builder.html" style="border-color:#22c55e;">
+        <div>
+          <div class="card-top">
+            <div class="icon-box g-8">🧱</div>
+            <div>
+              <h2>数字方块小小建筑师</h2>
+              <div class="tags">
+                <span class="tag" style="background:#dcfce7;color:#166534;">🔥 最新上线</span>
+                <span class="tag">Numberblocks 1–10</span>
+                <span class="tag">变形+合体+大风测试</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">用会眨眼变形的 1–10 数字方块磁吸盖房子！搭门洞自动长圆拱门、切夜晚全屋亮灯，还能放火箭和大灰狼吹风质检！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-house">⭐ 通关 0 次</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
+
       <a class="card" href="./cannon-maze-escape.html" style="border-color:#f59e0b;">
         <div>
           <div class="card-top">
@@ -324,6 +346,8 @@
       const c = parseInt(localStorage.getItem("kids_arcade_wins_cube3d") || "0", 10);
       const m = parseInt(localStorage.getItem("kids_arcade_wins_balance") || "0", 10);
       const z = parseInt(localStorage.getItem("kids_arcade_wins_maze") || "0", 10);
+      const h = parseInt(localStorage.getItem("kids_arcade_wins_house") || "0", 10);
+      document.getElementById("w-house").textContent = `⭐ 通关 ${h} 次`;
       document.getElementById("w-maze").textContent = `⭐ 通关 ${z} 次`;
       document.getElementById("w-sudoku").textContent = `⭐ 通关 ${s} 次`;
       document.getElementById("w-bridge").textContent = `⭐ 通关 ${b} 次`;
@@ -331,7 +355,7 @@
       document.getElementById("w-pizza").textContent = `⭐ 通关 ${p} 次`;
       document.getElementById("w-cube3d").textContent = `⭐ 通关 ${c} 次`;
       document.getElementById("w-balance").textContent = `⭐ 通关 ${m} 次`;
-      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z);
+      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z + h);
     } catch (e) {}
   </script>
 </body>
