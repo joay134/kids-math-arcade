@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>数字小屋奇妙生活 · 乐高造房 + Numberblocks 过家家</title>
+  <title>数字小屋奇妙生活 v4 · 乐高造房 + Numberblocks 过家家</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     body {
@@ -14,37 +14,36 @@
       color: #0f172a;
       display: flex;
       justify-content: center;
-      padding: 10px 10px 24px;
+      padding: 8px 8px 20px;
       overflow-x: hidden;
     }
     .app {
       width: 100%;
-      max-width: 920px;
+      max-width: 960px;
       background: rgba(255, 255, 255, 0.96);
-      border-radius: 28px;
-      padding: 12px 14px 16px;
+      border-radius: 26px;
+      padding: 10px 12px 14px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 0 4px rgba(255,255,255,0.85);
     }
 
-    /* Clean Top Bar (0 extra buttons added!) */
+    /* Ultra-clean Top Bar */
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
-    .nav-left { display: flex; align-items: center; gap: 8px; }
-    .nav-right { display: flex; align-items: center; gap: 6px; }
-    h1 { margin: 0; font-size: 1.18rem; font-weight: 900; color: #0f172a; }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.12rem; font-weight: 900; color: #0f172a; }
     .mini-btn {
       text-decoration: none;
       border: 2px solid #cbd5e1;
       background: #f8fafc;
-      border-radius: 13px;
-      padding: 6px 11px;
-      font-size: 0.84rem;
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
       font-weight: 800;
       color: #334155;
       cursor: pointer;
@@ -55,157 +54,125 @@
     }
     .mini-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1; }
     .mini-btn.night-on {
-      background: #1e1b4b;
-      border-color: #6366f1;
-      color: #fde68a;
-      box-shadow: 0 3px 0 #4338ca;
+      background: #1e1b4b; border-color: #6366f1; color: #fde68a; box-shadow: 0 3px 0 #4338ca;
     }
 
-    /* 4 LEGO Booklets + Free Build */
+    /* 4 LEGO Booklets + Free Mode */
     .booklet-bar {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 7px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
-    @media (max-width: 680px) { .booklet-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .booklet-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .book-btn {
       position: relative;
       border: 2.5px solid #e2e8f0;
       background: #f8fafc;
-      border-radius: 15px;
-      padding: 7px 6px;
+      border-radius: 14px;
+      padding: 6px 4px;
       cursor: pointer;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 900;
       color: #475569;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
       box-shadow: 0 3px 0 #e2e8f0;
     }
-    .book-btn:active { transform: translateY(2px); }
-    .book-btn .b-ico { font-size: 1.25rem; line-height: 1.1; }
+    .book-btn .b-ico { font-size: 1.18rem; line-height: 1.1; }
     .book-btn.active {
       background: linear-gradient(135deg, #fef3c7, #fde68a);
-      border-color: #f59e0b;
-      color: #92400e;
-      box-shadow: 0 4px 0 #d97706;
+      border-color: #f59e0b; color: #92400e; box-shadow: 0 4px 0 #d97706;
     }
     .book-btn.active-free {
       background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-      border-color: #22c55e;
-      color: #166534;
-      box-shadow: 0 4px 0 #16a34a;
+      border-color: #22c55e; color: #166534; box-shadow: 0 4px 0 #16a34a;
     }
-    .book-btn.done::after {
-      content: "⭐";
-      position: absolute;
-      top: 3px;
-      right: 5px;
-      font-size: 0.72rem;
-    }
+    .book-btn.done::after { content: "⭐"; position: absolute; top: 2px; right: 4px; font-size: 0.7rem; }
 
-    /* LEGO Step / Living Story Banner */
+    /* Compact LEGO Step / Dollhouse Strip */
     .lego-card {
       background: linear-gradient(135deg, #eff6ff, #f0fdfa);
-      border: 3px solid #38bdf8;
-      border-radius: 20px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
+      border: 2.5px solid #38bdf8;
+      border-radius: 18px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .lego-card.finished {
       background: linear-gradient(135deg, #ecfdf5, #fef9c3);
       border-color: #22c55e;
+      padding: 6px 12px;
     }
-    .lego-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex: 1;
-      min-width: 240px;
-    }
+    .lego-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
     .lego-step-badge {
-      background: #0f172a;
-      color: #fde047;
-      border-radius: 14px;
-      padding: 8px 12px;
-      text-align: center;
-      flex-shrink: 0;
-      min-width: 72px;
+      background: #0f172a; color: #fde047; border-radius: 12px; padding: 6px 10px; text-align: center; flex-shrink: 0; min-width: 62px;
     }
-    .lego-step-badge .s-num { font-size: 1.15rem; font-weight: 950; line-height: 1.1; }
-    .lego-step-badge .s-lbl { font-size: 0.68rem; font-weight: 800; color: #cbd5e1; }
+    .lego-step-badge .s-num { font-size: 1.05rem; font-weight: 950; line-height: 1.1; }
+    .lego-step-badge .s-lbl { font-size: 0.65rem; font-weight: 800; color: #cbd5e1; }
     .lego-piece-preview {
-      width: 58px;
-      height: 58px;
-      background: #ffffff;
-      border: 2.5px dashed #38bdf8;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 54px; height: 54px; background: #fff; border: 2.5px dashed #38bdf8; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative;
     }
-    .lego-text h2 { margin: 0 0 3px; font-size: 1.02rem; font-weight: 900; color: #0f172a; }
-    .lego-text p { margin: 0; font-size: 0.84rem; font-weight: 700; color: #334155; }
-    .step-dots { display: flex; gap: 5px; margin-top: 5px; }
-    .s-dot { width: 22px; height: 8px; border-radius: 99px; background: #cbd5e1; }
+    .lego-text h2 { margin: 0 0 2px; font-size: 0.96rem; font-weight: 900; color: #0f172a; }
+    .lego-text p { margin: 0; font-size: 0.8rem; font-weight: 700; color: #334155; }
+    .step-dots { display: flex; gap: 4px; margin-top: 4px; }
+    .s-dot { width: 20px; height: 7px; border-radius: 99px; background: #cbd5e1; }
     .s-dot.done { background: #22c55e; }
-    .s-dot.now { background: #f59e0b; width: 32px; }
+    .s-dot.now { background: #f59e0b; width: 30px; }
 
-    .lego-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lego-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .big-btn {
-      border: 2.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
-      border-radius: 15px;
-      padding: 9px 14px;
-      font-size: 0.92rem;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #cbd5e1;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      position: relative;
+      border: 2.5px solid #cbd5e1; background: #ffffff; color: #0f172a;
+      border-radius: 14px; padding: 7px 12px; font-size: 0.88rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 3px 0 #cbd5e1;
+      display: inline-flex; align-items: center; gap: 4px;
     }
-    .big-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #cbd5e1; }
-    .big-btn.rotate-btn {
+    .big-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1; }
+    .big-btn.morph-btn {
       background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
-      border-color: #6366f1;
-      color: #312e81;
-      box-shadow: 0 4px 0 #4f46e5;
+      border-color: #6366f1; color: #312e81; box-shadow: 0 3px 0 #4f46e5;
     }
-    .big-btn.pulse { animation: pulseGlow 1.1s infinite ease-in-out; }
+    .big-btn.pulse { animation: pulseGlow 1s infinite ease-in-out; }
+    .big-btn.pulse::after {
+      content: "👆";
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.1rem;
+      pointer-events: none;
+      animation: fingerTap 0.8s infinite ease-in-out;
+    }
     @keyframes pulseGlow {
       0%,100% { transform: scale(1); }
-      50% { transform: scale(1.06); box-shadow: 0 4px 16px rgba(99, 102, 241, 0.55); }
+      50% { transform: scale(1.07); box-shadow: 0 4px 16px rgba(99, 102, 241, 0.55); }
+    }
+    @keyframes fingerTap {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-5px); }
     }
     .big-btn.party-btn {
       background: linear-gradient(135deg, #34d399, #10b981);
-      border-color: #059669;
-      color: #ffffff;
-      box-shadow: 0 4px 0 #047857;
+      border-color: #059669; color: #fff; box-shadow: 0 3px 0 #047857;
     }
     .big-btn.erase-on {
-      background: #fee2e2;
-      border-color: #ef4444;
-      color: #b91c1c;
-      box-shadow: 0 4px 0 #dc2626;
+      background: #fee2e2; border-color: #ef4444; color: #b91c1c; box-shadow: 0 3px 0 #dc2626;
     }
 
-    /* Interactive House & Dollhouse Stage */
+    /* Big Center Stage */
     .stage-wrap {
       position: relative;
-      max-width: 820px;
-      margin: 0 auto 10px;
-      border-radius: 22px;
+      max-width: 880px;
+      margin: 0 auto 8px;
+      border-radius: 20px;
       overflow: hidden;
       border: 3.5px solid #38bdf8;
       background: #bae6fd;
@@ -219,15 +186,15 @@
     }
     .toast {
       position: absolute;
-      top: 10px;
+      top: 8px;
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.9);
       color: #fef08a;
       border: 2px solid #facc15;
       border-radius: 99px;
-      padding: 7px 18px;
-      font-size: 0.9rem;
+      padding: 6px 16px;
+      font-size: 0.86rem;
       font-weight: 900;
       opacity: 0;
       pointer-events: none;
@@ -244,65 +211,46 @@
     .room-picker {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 7px;
-      margin-bottom: 9px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     @media (max-width: 640px) { .room-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .room-btn {
-      border: 2.5px solid #e2e8f0;
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 7px 6px;
-      cursor: pointer;
-      font-size: 0.82rem;
-      font-weight: 900;
-      color: #334155;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      box-shadow: 0 3px 0 #cbd5e1;
+      border: 2.5px solid #e2e8f0; background: #fff; border-radius: 13px; padding: 6px 5px;
+      cursor: pointer; font-size: 0.8rem; font-weight: 900; color: #334155;
+      display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 3px 0 #cbd5e1;
     }
     .room-btn.selected {
-      background: #fef9c3;
-      border-color: #f59e0b;
-      color: #92400e;
-      box-shadow: 0 4px 0 #d97706;
-      transform: translateY(-2px);
+      background: #fef9c3; border-color: #f59e0b; color: #92400e; box-shadow: 0 4px 0 #d97706; transform: translateY(-2px);
     }
 
-    /* Clean Numberblocks 1-7 Tray */
+    /* Bottom Dock: Automatically switches between Building Blocks (1-7) & Dollhouse Residents (1-5 + Cat)! */
     .tray-box {
       background: #f8fafc;
       border: 2.5px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 10px 12px;
+      border-radius: 18px;
+      padding: 8px 10px;
     }
     .nb-tray {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 8px;
+      gap: 7px;
     }
-    @media (max-width: 640px) { .nb-tray { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .nb-tray.resident-dock {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    @media (max-width: 640px) {
+      .nb-tray { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .nb-tray.resident-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     .nb-card {
-      border: 3px solid #e2e8f0;
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 7px 4px 6px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      box-shadow: 0 4px 0 #cbd5e1;
-      transition: transform 0.12s;
+      border: 3px solid #e2e8f0; background: #fff; border-radius: 15px; padding: 6px 4px 5px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      box-shadow: 0 4px 0 #cbd5e1; transition: transform 0.12s; position: relative;
     }
     .nb-card:hover { transform: translateY(-2px); }
     .nb-card.selected {
-      border-color: #0f172a;
-      background: #fef9c3;
-      transform: translateY(-4px) scale(1.04);
-      box-shadow: 0 6px 0 #f59e0b;
+      border-color: #0f172a; background: #fef9c3; transform: translateY(-3px) scale(1.04); box-shadow: 0 5px 0 #f59e0b;
     }
     .nb-card.guided {
       border-color: #22c55e;
@@ -313,10 +261,16 @@
       0%,100% { transform: translateY(0); }
       50% { transform: translateY(-5px); }
     }
-    .nb-num { font-size: 1.05rem; font-weight: 950; line-height: 1; color: #0f172a; }
-    .nb-mini { width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; }
-    .nb-lbl { font-size: 0.7rem; font-weight: 800; color: #64748b; }
-
+    .nb-num { font-size: 1rem; font-weight: 950; line-height: 1; color: #0f172a; }
+    .nb-mini { width: 46px; height: 42px; display: flex; align-items: center; justify-content: center; }
+    .nb-lbl { font-size: 0.68rem; font-weight: 800; color: #64748b; white-space: nowrap; }
+    .res-loc {
+      font-size: 0.68rem; font-weight: 900; padding: 2px 7px; border-radius: 99px;
+      background: #e0f2fe; color: #0369a1;
+    }
+    .res-prop {
+      position: absolute; top: 3px; right: 5px; font-size: 0.85rem;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -328,7 +282,7 @@
         <h1>🏡 数字小屋奇妙生活</h1>
       </div>
       <div class="nav-right">
-        <span id="blockCounter" style="font-size:0.84rem;font-weight:900;color:#0369a1;background:#e0f2fe;padding:5px 10px;border-radius:10px;">🔢 已用 0 块</span>
+        <span id="blockCounter" style="font-size:0.8rem;font-weight:900;color:#0369a1;background:#e0f2fe;padding:5px 9px;border-radius:10px;">🔢 0 块</span>
         <button id="nightBtn" class="mini-btn" type="button">🌙 夜晚</button>
         <button id="soundBtn" class="mini-btn" type="button">🔊 音效</button>
       </div>
@@ -350,7 +304,7 @@
         </div>
       </div>
       <div class="lego-actions">
-        <button id="rotateBtn" class="big-btn rotate-btn" type="button">🔄 旋转</button>
+        <button id="morphBtn" class="big-btn morph-btn" type="button">🔄 变形</button>
         <button id="undoBtn" class="big-btn" type="button">↩️ 撤回</button>
         <button id="eraseBtn" class="big-btn hidden" type="button">🧹 擦掉</button>
         <button id="resetBtn" class="big-btn" type="button">🔄 重搭</button>
@@ -374,16 +328,17 @@
   (function () {
     "use strict";
 
-    // ==================== GRID & LAYOUT ====================
+    // ==================== WORLD GEOMETRY ====================
     const COLS = 10;
     const ROWS = 7;
     const CELL = 62;
-    const GRID_X = 130;   // 130..750 building zone
-    const GROUND_Y = 466; // 32..466 = 7 rows; 466..548 = cozy front lawn + road where 6 residents wait!
-    const YARD_Y = 516;   // Front yard waiting promenade for residents!
+    const GRID_X = 130;
+    const GROUND_Y = 466;
+    const YARD_Y = 516;
 
     const WIN_KEY = "kids_arcade_wins_house";
     const DONE_KEY = "kids_arcade_house_v2_done";
+    const SAVE_KEY = "kids_arcade_house_v4_saves";
 
     // ==================== NUMBERBLOCKS 1-7 ====================
     const NB = {
@@ -404,123 +359,73 @@
     const ROOM_TYPES = [
       { id: "garage", icon: "🚗", name: "车库" },
       { id: "elevator", icon: "⬆️", name: "电梯" },
-      { id: "pool", icon: "🏊", name: "游泳池" },
+      { id: "pool", icon: "🏊", name: "泳池" },
       { id: "kitchen", icon: "🍳", name: "厨房" },
       { id: "living", icon: "🛋️", name: "客厅" },
-      { id: "roof", icon: "⛺", name: "彩瓦屋顶" }
+      { id: "roof", icon: "⛺", name: "屋顶" }
     ];
 
-    // ==================== 6 LIVING DOLLHOUSE RESIDENTS (1-5 + KITTY) ====================
+    const PROP_ICONS = { cake: "🎂", cream: "🍦", duck: "🐥", glasses: "🕶️", blanket: "🛏️", pinwheel: "🌀", milk: "🥛" };
+
+    // ==================== 6 LIVING RESIDENTS ====================
     const RESIDENT_DEFS = [
-      { key: "r1", num: 1, name: "1 号好奇宝宝", color: "#ef4444", border: "#b91c1c", homeX: 165, note: 261.63 },
-      { key: "r2", num: 2, name: "2 号眼镜朋友", color: "#fb923c", border: "#c2410c", homeX: 280, note: 293.66 },
-      { key: "r3", num: 3, name: "3 号淘气鬼",   color: "#facc15", border: "#ca8a04", homeX: 395, note: 329.63 },
-      { key: "r4", num: 4, name: "4 号小管家",   color: "#22c55e", border: "#15803d", homeX: 510, note: 349.23 },
-      { key: "r5", num: 5, name: "5 号表演家",   color: "#38bdf8", border: "#0284c7", homeX: 625, note: 392.00 },
-      { key: "cat", num: 0, name: "捣蛋小橘猫",  color: "#fb923c", border: "#9a3412", homeX: 740, note: 587.33 }
+      { key: "r1", num: 1, name: "1 号", shortName: "1 号宝宝", color: "#ef4444", border: "#b91c1c", homeX: 220, note: 261.63 },
+      { key: "r2", num: 2, name: "2 号", shortName: "2 号眼镜", color: "#fb923c", border: "#c2410c", homeX: 308, note: 293.66 },
+      { key: "r3", num: 3, name: "3 号", shortName: "3 号淘气", color: "#facc15", border: "#ca8a04", homeX: 396, note: 329.63 },
+      { key: "r4", num: 4, name: "4 号", shortName: "4 号管家", color: "#22c55e", border: "#15803d", homeX: 484, note: 349.23 },
+      { key: "r5", num: 5, name: "5 号", shortName: "5 号摇滚", color: "#38bdf8", border: "#0284c7", homeX: 572, note: 392.00 },
+      { key: "cat", num: 0, name: "小橘猫", shortName: "捣蛋小猫", color: "#fb923c", border: "#9a3412", homeX: 660, note: 587.33 }
     ];
 
-    const ROOM_QUIPS = {
-      garage: {
-        1: "1 号偷偷垫了个红坐垫才看到方向盘！🚗",
-        2: "2 号戴上酷墨镜，按了 2 下喇叭、闪了 2 下车灯！",
-        3: "3 号猛踩油门，墨镜咻地飞到头顶上啦！",
-        4: "4 号把车擦得闪闪发亮，结果自己满脸黑灰！",
-        5: "5 号帅气摆拍，雨刷器不小心刮了自己一脸水！",
-        0: "🐱 小猫一屁股坐到方向盘上：嘟嘟——！"
-      },
-      elevator: {
-        1: "1 号踮脚跳起来才按到电梯按钮！叮！",
-        2: "2 号对着玻璃里的倒影挥手：嗨，新朋友！",
-        3: "3 号在电梯里蹲下又弹起来，好失重呀！",
-        4: "4 号排成方方正正 2×2，站得最稳当！",
-        5: "5 号太高啦，乖乖弯腰钻进电梯轿厢！",
-        0: "🐱 小猫伸爪子抓来抓去，追着楼层灯玩！"
-      },
-      pool: {
-        1: "1 号套了个超大泳圈，只露出圆圆小脑袋！",
-        2: "2 号戴上蓝泳镜，两只脚扑通扑通踢水！",
-        3: "3 号炸弹跳水溅起 3 朵水花，把小黄鸭冲到头顶！",
-        4: "4 号平躺在水面，变成小黄鸭的超级浮床！",
-        5: "5 号躺泳圈耍帅，噗通翻了个大跟头！",
-        0: "🐱 小猫伸爪试水温，被水花吓得炸毛啦！"
-      },
-      kitchen: {
-        1: "1 号戴上超大厨师帽，滑下来挡住眼睛啦！",
-        2: "2 号拿两把勺子敲锅当打鼓，叮叮咚咚！",
-        3: "3 号抛起 3 颗草莓，最后一颗掉在鼻子上！",
-        4: "4 号把 4 块曲奇整整齐齐摆成 2×2！",
-        5: "5 号做了 5 层巨型蛋糕，啪叽糊了自己一脸奶油！",
-        0: "🐱 小猫趁大家转身偷舔奶油，沾了一圈白胡子！"
-      },
-      living: {
-        1: "1 号整个人陷进大沙发缝里，只剩两只眼睛！",
-        2: "2 号抱着 2 个软抱枕左右来回扔着玩！",
-        3: "3 号把沙发当蹦床，一二三连弹三下！",
-        4: "4 号把 4 个抱枕摆得像军训一样整齐！",
-        5: "5 号戴墨镜抢遥控器，被弹起的抱枕盖住啦！",
-        0: "🐱 小猫扑进毛线球里打滚，缠成毛线团！"
-      },
-      roof: {
-        1: "1 号举着小风车，风一吹双脚飘离地面啦！",
-        2: "2 号两只手各挥一面彩虹小旗，呼呼响！",
-        3: "3 号在屋顶吹出 3 个彩色泡泡绕着风车转！",
-        4: "4 号扎稳马步，拼命扶住被风吹歪的小帽子！",
-        5: "5 号披上英雄披风耍帅，风把披风吹蒙脸啦！",
-        0: "🐱 小猫追着风车影子转圈，一口咬住自己尾巴！"
-      }
-    };
-
-    // ==================== 4 LEGO BOOKLETS ====================
     const BOOKLETS = [
       {
         id: "villa", icon: "🏡", short: "车库小别墅", name: "阳光车库泳池别墅",
         steps: [
-          { num: 4, shapeIdx: 0, col: 2, row: 0, room: "garage",   title: "搭 1 楼：🚗 酷炫车库", desc: "选绿色 4 号（正方形 2×2），点进发光虚线框！" },
-          { num: 4, shapeIdx: 0, col: 4, row: 0, room: "living",   title: "搭 1 楼：🛋️ 暖暖大客厅", desc: "再选绿色 4 号放车库右边，变出大沙发客厅！" },
-          { num: 4, shapeIdx: 2, col: 6, row: 0, room: "elevator", title: "搭右侧：⬆️ 4 层观光电梯", desc: "点「🔄 旋转」把 4 号变高柱子（1×4），吸到最右边！" },
-          { num: 4, shapeIdx: 1, col: 2, row: 2, room: "kitchen",  title: "搭 2 楼：🍳 香喷喷大厨房", desc: "点「🔄 旋转」把 4 号变横梁（4×1），架在 2 楼！" },
-          { num: 3, shapeIdx: 1, col: 2, row: 3, room: "pool",     title: "搭顶楼：🏊 阳光空中泳池", desc: "选黄色 3 号旋转成横条（3×1），造屋顶泳池！" },
-          { num: 1, shapeIdx: 0, col: 5, row: 3, room: "roof",     title: "最后封顶：⛺ 童话彩瓦屋顶", desc: "选红色 1 号放进最后 1 格，门铃就要响啦！" }
+          { num: 4, shapeIdx: 0, col: 2, row: 0, room: "garage",   title: "🚗 搭车库", desc: "放绿色的 4 号（2×2）" },
+          { num: 4, shapeIdx: 0, col: 4, row: 0, room: "living",   title: "🛋️ 搭客厅", desc: "再放一块绿色 4 号" },
+          { num: 4, shapeIdx: 2, col: 6, row: 0, room: "elevator", title: "⬆️ 搭 4 层电梯", desc: "点「🔄 变形」把 4 号变高柱子" },
+          { num: 4, shapeIdx: 1, col: 2, row: 2, room: "kitchen",  title: "🍳 搭 2 楼厨房", desc: "点「🔄 变形」把 4 号变长横梁" },
+          { num: 3, shapeIdx: 1, col: 2, row: 3, room: "pool",     title: "🏊 搭空中泳池", desc: "选 3 号点「🔄 变形」成横条" },
+          { num: 1, shapeIdx: 0, col: 5, row: 3, room: "roof",     title: "⛺ 盖上彩瓦顶", desc: "放 1 号红方块封顶，门铃响啦！" }
         ]
       },
       {
         id: "resort", icon: "🏖️", short: "海滨泳池屋", name: "海滨大泳池度假屋",
         steps: [
-          { num: 3, shapeIdx: 1, col: 1, row: 0, room: "pool",     title: "先造院子：🏊 露天大游泳池", desc: "选 3 号旋转成横条（3×1），放进左边草地！" },
-          { num: 4, shapeIdx: 0, col: 4, row: 0, room: "garage",   title: "搭 1 楼左：🚗 度假车库", desc: "选绿色 4 号（2×2），放在泳池右边停小红车！" },
-          { num: 4, shapeIdx: 0, col: 6, row: 0, room: "kitchen",  title: "搭 1 楼右：🍳 海景大厨房", desc: "再放一块绿色 4 号，建一个烤蛋糕的大厨房！" },
-          { num: 4, shapeIdx: 2, col: 8, row: 0, room: "elevator", title: "搭最右边：⬆️ 玻璃观光电梯", desc: "把 4 号旋转成竖高柱（1×4），吸在最右边！" },
-          { num: 6, shapeIdx: 0, col: 5, row: 2, room: "living",   title: "搭 2 楼：🛋️ 紫色 6 号观景大厅", desc: "选紫色 6 号（3×2），架在 2 楼看大海！" },
-          { num: 4, shapeIdx: 1, col: 5, row: 4, room: "roof",     title: "盖上屋顶：⛺ 宽阔童话彩瓦顶", desc: "把 4 号旋转成横条（4×1）盖顶，准备迎接居民！" }
+          { num: 3, shapeIdx: 1, col: 1, row: 0, room: "pool",     title: "🏊 造露天泳池", desc: "选 3 号变形为横条" },
+          { num: 4, shapeIdx: 0, col: 4, row: 0, room: "garage",   title: "🚗 搭度假车库", desc: "放绿色 4 号正方形" },
+          { num: 4, shapeIdx: 0, col: 6, row: 0, room: "kitchen",  title: "🍳 搭海景厨房", desc: "再放一块 4 号正方形" },
+          { num: 4, shapeIdx: 2, col: 8, row: 0, room: "elevator", title: "⬆️ 搭玻璃电梯", desc: "4 号变形为 1×4 高柱" },
+          { num: 6, shapeIdx: 0, col: 5, row: 2, room: "living",   title: "🛋️ 搭观景大厅", desc: "选紫色 6 号宽大房" },
+          { num: 4, shapeIdx: 1, col: 5, row: 4, room: "roof",     title: "⛺ 盖童话彩顶", desc: "4 号变形为横条封顶" }
         ]
       },
       {
         id: "tower", icon: "🏙️", short: "电梯摩天楼", name: "5 层电梯摩天美食塔",
         steps: [
-          { num: 6, shapeIdx: 0, col: 3, row: 0, room: "garage",   title: "打好地基：🚗 紫色 6 号大车库", desc: "选紫色 6 号（3×2）放草地中间，建豪华车库！" },
-          { num: 5, shapeIdx: 1, col: 6, row: 0, room: "elevator", title: "装超高电梯：⬆️ 5 层星星电梯", desc: "选蓝色 5 号旋转成竖高柱（1×5），5 层电梯来啦！" },
-          { num: 3, shapeIdx: 1, col: 3, row: 2, room: "kitchen",  title: "盖 3 楼：🍳 空中甜品厨房", desc: "选黄色 3 号旋转成横条（3×1），放 3 楼做蛋糕！" },
-          { num: 3, shapeIdx: 1, col: 3, row: 3, room: "living",   title: "盖 4 楼：🛋️ 云端游戏客厅", desc: "再放一块横条 3 号到 4 楼，变出温暖客厅！" },
-          { num: 3, shapeIdx: 1, col: 3, row: 4, room: "pool",     title: "盖 5 楼：🏊 摩天楼顶无边泳池", desc: "放第三块横条 3 号到顶楼，在云朵边游泳！" },
-          { num: 2, shapeIdx: 0, col: 6, row: 5, room: "roof",     title: "塔尖封顶：⛺ 橙色 2 号瞭望尖顶", desc: "选站立的橙色 2 号（1×2）装在电梯顶！" }
+          { num: 6, shapeIdx: 0, col: 3, row: 0, room: "garage",   title: "🚗 搭双车位车库", desc: "放紫色 6 号宽大房" },
+          { num: 5, shapeIdx: 1, col: 6, row: 0, room: "elevator", title: "⬆️ 装 5 层大电梯", desc: "选 5 号变形为 1×5 高柱" },
+          { num: 3, shapeIdx: 1, col: 3, row: 2, room: "kitchen",  title: "🍳 搭 3 楼厨房", desc: "3 号变形为横条" },
+          { num: 3, shapeIdx: 1, col: 3, row: 3, room: "living",   title: "🛋️ 搭 4 楼客厅", desc: "再放一块横条 3 号" },
+          { num: 3, shapeIdx: 1, col: 3, row: 4, room: "pool",     title: "🏊 搭顶楼无边泳池", desc: "再放横条 3 号到顶楼" },
+          { num: 2, shapeIdx: 0, col: 6, row: 5, room: "roof",     title: "⛺ 装 2 号瞭望尖顶", desc: "选站立的 2 号封顶" }
         ]
       },
       {
         id: "castle", icon: "🏰", short: "彩虹大城堡", name: "七彩 7 号梦幻大城堡",
         steps: [
-          { num: 7, shapeIdx: 0, col: 0, row: 0, room: "elevator", title: "先立彩虹塔：⬆️ 7 层彩虹电梯", desc: "选七彩 7 号（1×7 彩虹高塔）放在最左边！" },
-          { num: 4, shapeIdx: 0, col: 1, row: 0, room: "garage",   title: "搭 1 楼左：🚗 皇家车库", desc: "选绿色 4 号（2×2）紧贴彩虹塔放下！" },
-          { num: 6, shapeIdx: 0, col: 3, row: 0, room: "kitchen",  title: "搭 1 楼中：🍳 城堡大厨房", desc: "选紫色 6 号（3×2）放中间建大厨房！" },
-          { num: 3, shapeIdx: 1, col: 6, row: 0, room: "pool",     title: "搭右花园：🏊 皇家露天泳池", desc: "选黄色 3 号旋转成横条（3×1）放右边草地！" },
-          { num: 4, shapeIdx: 0, col: 1, row: 2, room: "living",   title: "搭 2 楼左：🛋️ 温馨小客厅", desc: "选绿色 4 号（2×2）放在车库上面！" },
-          { num: 6, shapeIdx: 0, col: 3, row: 2, room: "living",   title: "搭 2 楼中：🛋️ 星空落地窗大厅", desc: "选紫色 6 号（3×2）放厨房上面！" },
-          { num: 5, shapeIdx: 0, col: 1, row: 4, room: "roof",     title: "终极封顶：⛺ 蓝色 5 号城堡大顶", desc: "选蓝色 5 号（5×1）盖顶，准备迎接大家搬进来！" }
+          { num: 7, shapeIdx: 0, col: 0, row: 0, room: "elevator", title: "⬆️ 立 7 层彩虹电梯", desc: "放七彩 7 号彩虹塔" },
+          { num: 4, shapeIdx: 0, col: 1, row: 0, room: "garage",   title: "🚗 搭皇家车库", desc: "放绿色 4 号正方形" },
+          { num: 6, shapeIdx: 0, col: 3, row: 0, room: "kitchen",  title: "🍳 搭城堡厨房", desc: "放紫色 6 号宽大房" },
+          { num: 3, shapeIdx: 1, col: 6, row: 0, room: "pool",     title: "🏊 搭花园泳池", desc: "3 号变形为横条" },
+          { num: 4, shapeIdx: 0, col: 1, row: 2, room: "living",   title: "🛋️ 搭 2 楼客厅", desc: "放绿色 4 号正方形" },
+          { num: 6, shapeIdx: 0, col: 3, row: 2, room: "living",   title: "🛋️ 搭星空大厅", desc: "放紫色 6 号宽大房" },
+          { num: 5, shapeIdx: 0, col: 1, row: 4, room: "roof",     title: "⛺ 盖城堡大红顶", desc: "放 5 号横条完工！" }
         ]
       }
     ];
 
-    // ==================== CORE STATE ====================
+    // ==================== STATE ====================
     let activeMode = "villa";
     let currentStepIdx = 0;
     let doneBooklets = new Set();
@@ -536,36 +441,52 @@
     let shapeIndices = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 };
     let selectedRoom = "garage";
 
-    // Pieces (rooms): { id, num, shapeIdx, col, row, cells, room, bounce, activeAnim, gagTimer, elev: { floor, targetFloor, y, state, stateT, destRoomId } }
+    // Smooth Auto-Zoom Camera (P0-2!)
+    const cam = { zoom: 1, panX: 0, panY: 0, tZoom: 1, tPanX: 0, tPanY: 0 };
+
+    // Pieces: { id, num, shapeIdx, col, row, cells, room, bounce, activeAnim, gagTimer, kitchen:{stage,stirs,berries,flourOnFace,ovenPop}, elev:{...} }
     let pieces = [];
     let undoStack = [];
     let nextId = 1;
-
-    // Dollhouse Residents!
-    // { key, num, name, color, border, homeX, x, y, tx, ty, visible, arrived, suitcase, roomId, slotIdx, state, expr, prop, actionT, sleepT, bubblePhase, hatSwap }
     let residents = [];
     let selectedResidentKey = null;
-    let ceremonyTimer = 0;
 
-    // Unified Pointer Gesture State (per Codex Pitfall #1!)
+    // P1 Interactive Drivable Red Sports Car + Road Puddles!
+    const car = {
+      out: false,       // true when driven out onto road!
+      pieceId: null,    // home garage id
+      x: 240,
+      vx: 0,
+      wheelRot: 0,
+      hasDuck: false,
+      lightsOn: false
+    };
+    const roadPuddles = [{ x: 165, r: 22 }, { x: 520, r: 24 }, { x: 735, r: 20 }];
+
+    // P2 Gentle Ambient Weather (clear | rain | rainbow)
+    let weather = { type: "clear", timer: 75, drops: [], rainbowAlpha: 0 };
+
+    // Unified Pointer Drag State (P0-1 WYSIWYG Fix!)
     const drag = {
       active: false,
       pointerId: null,
-      kind: null, // "resident" | "canvas"
+      kind: null, // "resident" | "car" | "elevator"
       resKey: null,
-      startX: 0, startY: 0,
-      curX: 0, curY: 0,
+      elevPieceId: null,
+      startW: { x: 0, y: 0 },
+      pointerW: { x: 0, y: 0 }, // EXACT real pointer world coordinate (NEVER offset!)
+      hoverRoomId: null,        // EXACT highlighted room -> drop GUARANTEES entering this room!
       moved: false,
       isTouch: false
     };
     let hoverCell = null;
 
-    // Interactive world effects
+    // Effects
     let particles = [];
     let fireworks = [];
-    let clickableBubbles = []; // Pool bubbles kids can pop! { x, y, r, color, life }
-    let goldenNumberPop = { active: false, x: 0, y: 0, text: "", t: 0 };
-    let drivingCar = { active: false, pieceId: null, x: 0, t: 0, driverKey: null, hasDuck: false };
+    let clickableBubbles = [];
+    let flyingBerries = []; // P1 visual strawberry-fly-to-cake animation!
+    let goldenPop = { active: false, x: 0, y: 0, text: "", t: 0 };
     let clouds = [
       { x: 80, y: 40, s: 0.9, v: 12 },
       { x: 420, y: 28, s: 1.1, v: 9 },
@@ -577,90 +498,151 @@
     let shootingStar = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0 };
 
     try {
-      const saved = JSON.parse(localStorage.getItem(DONE_KEY) || "[]");
-      if (Array.isArray(saved)) doneBooklets = new Set(saved);
+      const savedDone = JSON.parse(localStorage.getItem(DONE_KEY) || "[]");
+      if (Array.isArray(savedDone)) doneBooklets = new Set(savedDone);
     } catch {}
+
+    // ==================== PERSISTENCE: PER-HOUSE AUTO-SAVE (P0-6!) ====================
+    function loadAllSaves() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+      } catch { return {}; }
+    }
+    function saveCurrentHouse() {
+      try {
+        const all = loadAllSaves();
+        all._nightMode = nightMode;
+        all[activeMode] = {
+          step: currentStepIdx,
+          pieces: pieces.map((p) => ({
+            id: p.id, num: p.num, shapeIdx: p.shapeIdx, col: p.col, row: p.row,
+            cells: p.cells, room: p.room,
+            kitchen: p.kitchen ? { ...p.kitchen } : undefined
+          })),
+          residents: residents.map((r) => ({
+            key: r.key, visible: r.visible, arrived: r.arrived, roomId: r.roomId, slotIdx: r.slotIdx, prop: r.prop
+          })),
+          carOut: car.out,
+          carX: car.x
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(all));
+      } catch {}
+    }
 
     function initResidents(visibleCount = 0) {
       residents = RESIDENT_DEFS.map((d, idx) => ({
         ...d,
-        x: idx < visibleCount ? d.homeX : (d.key === "cat" ? 930 : -60 - idx * 55),
+        x: idx < visibleCount ? d.homeX : (d.key === "cat" ? 900 : -50 - idx * 52),
         y: YARD_Y,
-        tx: d.homeX,
-        ty: YARD_Y,
+        tx: d.homeX, ty: YARD_Y,
         visible: idx < visibleCount,
         arrived: idx < visibleCount,
         suitcase: false,
         roomId: null,
         slotIdx: idx,
-        state: "idle", // "idle" | "entering" | "dragging" | "performing" | "riding" | "sleeping" | "startled"
-        expr: "happy",
-        prop: null, // "cake" | "cream" | "duck" | "glasses" | "blanket" | "pinwheel"
-        actionT: 0,
-        sleepT: 0,
-        hatSwap: 0
+        state: "idle",
+        prop: null,
+        diveT: 0,
+        sleepT: 0
       }));
       selectedResidentKey = null;
     }
 
-    // ==================== WEB AUDIO (iPad-Safe + Concurrency Guard) ====================
+    function restoreHouse(modeId) {
+      activeMode = modeId;
+      const all = loadAllSaves();
+      const saved = all[modeId];
+      undoStack = [];
+      clickableBubbles = [];
+      flyingBerries = [];
+      freeEraseMode = false;
+      car.out = false; car.vx = 0; car.pieceId = null;
+
+      if (saved && Array.isArray(saved.pieces)) {
+        currentStepIdx = saved.step || 0;
+        pieces = saved.pieces.map((p) => ({
+          ...p,
+          cells: p.cells.map((x) => [...x]),
+          bounce: 0, activeAnim: 0, gagTimer: 0,
+          kitchen: p.kitchen || (p.room === "kitchen" ? { stage: 0, stirs: 0, berries: 0, flourOnFace: false } : undefined)
+        }));
+        nextId = Math.max(1, ...pieces.map((p) => p.id)) + 1;
+        initResidents(0);
+        if (Array.isArray(saved.residents)) {
+          for (const sr of saved.residents) {
+            const r = residents.find((x) => x.key === sr.key);
+            if (!r) continue;
+            r.visible = Boolean(sr.visible);
+            r.arrived = Boolean(sr.arrived);
+            r.roomId = pieces.some((p) => p.id === sr.roomId) ? sr.roomId : null;
+            r.slotIdx = sr.slotIdx || 0;
+            r.prop = sr.prop || null;
+            r.state = r.roomId ? "performing" : "idle";
+            if (r.roomId) {
+              const p = pieces.find((x) => x.id === r.roomId);
+              if (p) {
+                if (p.room === "elevator") ensureElevState(p);
+                const pos = getRoomSlotPos(p, r.slotIdx, r.key === "cat");
+                r.x = r.tx = pos.x; r.y = r.ty = pos.y;
+              }
+            } else if (r.visible) {
+              r.x = r.tx = r.homeX; r.y = r.ty = YARD_Y;
+            }
+          }
+        }
+        const gp = pieces.find((p) => p.room === "garage");
+        if (gp && saved.carOut) { car.out = true; car.pieceId = gp.id; car.x = saved.carX || getPieceRect(gp).x; }
+      } else {
+        currentStepIdx = 0;
+        pieces = [];
+        initResidents(0);
+      }
+
+      const book = getBooklet();
+      if (book && currentStepIdx < book.steps.length) selectedNum = book.steps[currentStepIdx].num;
+      updateCameraTarget();
+      updateUI();
+    }
+
+    // ==================== AUDIO ====================
     let audioCtx = null;
     let lastSnoreAt = 0;
     function unlockAudio() {
       if (!soundOn) return null;
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
     }
-    function playTone(freq, dur = 0.13, type = "triangle", vol = 0.16, slideTo = null) {
-      const ac = unlockAudio();
-      if (!ac) return;
+    function playTone(freq, dur = 0.13, type = "triangle", vol = 0.15, slideTo = null) {
+      const ac = unlockAudio(); if (!ac) return;
       const now = ac.currentTime;
-      const osc = ac.createOscillator();
-      const g = ac.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
       if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
-      g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(g); g.connect(ac.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
+      g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.02);
     }
-    function sfxSnap(num) {
-      playTone(180, 0.05, "square", 0.09, 95);
-      const n = NB[num]?.note || 330;
-      setTimeout(() => playTone(n, 0.15, "triangle", 0.18, n * 1.12), 25);
-    }
-    function sfxDoorbell() {
-      playTone(659.25, 0.22, "sine", 0.2);
-      setTimeout(() => playTone(523.25, 0.38, "sine", 0.2), 200);
-    }
-    function sfxRotate() { playTone(360, 0.1, "sine", 0.14, 540); }
-    function sfxHonk() { playTone(440, 0.09, "sawtooth", 0.11); setTimeout(() => playTone(554, 0.15, "sawtooth", 0.11), 110); }
-    function sfxSplash() { playTone(520, 0.14, "sine", 0.15, 210); setTimeout(() => playTone(700, 0.09, "sine", 0.12, 340), 65); }
+    function sfxSnap(num) { playTone(180, 0.05, "square", 0.08, 95); const n = NB[num]?.note || 330; setTimeout(() => playTone(n, 0.14, "triangle", 0.18, n * 1.12), 25); }
+    function sfxDoorbell() { playTone(659.25, 0.2, "sine", 0.18); setTimeout(() => playTone(523.25, 0.35, "sine", 0.18), 190); }
+    function sfxMorph() { playTone(360, 0.1, "sine", 0.14, 540); }
+    function sfxHonk() { playTone(440, 0.08, "sawtooth", 0.1); setTimeout(() => playTone(554, 0.14, "sawtooth", 0.1), 100); }
+    function sfxSplash() { playTone(520, 0.14, "sine", 0.14, 210); setTimeout(() => playTone(700, 0.09, "sine", 0.12, 340), 65); }
     function sfxPop() { playTone(540, 0.07, "sine", 0.14, 880); }
-    function sfxMeow() { playTone(620, 0.16, "triangle", 0.13, 820); setTimeout(() => playTone(820, 0.14, "triangle", 0.11, 520), 120); }
-    function sfxDing() { playTone(880, 0.26, "sine", 0.15); }
-    function sfxElevMove(up) { playTone(up ? 320 : 520, 0.35, "sine", 0.09, up ? 540 : 300); }
-    function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.18, "triangle", 0.18), i * 100)); }
-    function sfxSnore() {
-      const now = performance.now();
-      if (now - lastSnoreAt < 2800) return;
-      lastSnoreAt = now;
-      playTone(150, 0.24, "sine", 0.06, 120);
-    }
-    function sfxGentle() { playTone(250, 0.12, "sine", 0.12, 195); }
+    function sfxMeow() { playTone(620, 0.14, "triangle", 0.12, 820); setTimeout(() => playTone(820, 0.12, "triangle", 0.1, 520), 110); }
+    function sfxDing() { playTone(880, 0.24, "sine", 0.15); }
+    function sfxElevChime(floor) { playTone(261.63 * Math.pow(1.122, floor * 2), 0.12, "triangle", 0.14); }
+    function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.18, "triangle", 0.18), i * 95)); }
+    function sfxSnore() { const n = performance.now(); if (n - lastSnoreAt < 2800) return; lastSnoreAt = n; playTone(148, 0.24, "sine", 0.055, 118); }
+    function sfxGentle() { playTone(250, 0.11, "sine", 0.11, 195); }
 
-    // ==================== HELPERS & ROOM GEOMETRY ====================
+    // ==================== CAMERA AUTO-ZOOM (P0-2!) ====================
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
 
-    function showToast(msg, ms = 2500) {
+    function showToast(msg, ms = 2400) {
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
@@ -668,6 +650,46 @@
     }
 
     function getBooklet() { return BOOKLETS.find((b) => b.id === activeMode) || null; }
+    function isDollhouseMode() {
+      const b = getBooklet();
+      return Boolean(b && currentStepIdx >= b.steps.length);
+    }
+
+    function updateCameraTarget() {
+      if (!isDollhouseMode() || pieces.length === 0) {
+        cam.tZoom = 1; cam.tPanX = 0; cam.tPanY = 0;
+        return;
+      }
+      // Compute tight house bounding box (+ roof peak + driveway below!)
+      let minX = 999, maxX = 0, minY = 999, maxY = GROUND_Y + 58;
+      for (const p of pieces) {
+        const r = getPieceRect(p);
+        minX = Math.min(minX, r.x - 42);
+        maxX = Math.max(maxX, r.x + r.w + 56); // room for elevator floor badges!
+        minY = Math.min(minY, r.y - (p.room === "roof" ? 42 : 24));
+      }
+      const boxW = Math.max(260, maxX - minX);
+      const boxH = Math.max(220, maxY - minY);
+      const z = Math.min(1.72, Math.max(1.22, Math.min((canvas.width - 36) / boxW, (canvas.height - 26) / boxH)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      cam.tZoom = z;
+      cam.tPanX = canvas.width / 2 - cx * z;
+      cam.tPanY = canvas.height / 2 - cy * z;
+      // Clamp so lawn bottom never leaves canvas
+      const bottomScreenY = canvas.height * z + cam.tPanY;
+      if (bottomScreenY < canvas.height) cam.tPanY += (canvas.height - bottomScreenY);
+    }
+
+    // Exact inverse camera transform: screen canvas px -> world px!
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - cam.panX) / cam.zoom,
+        y: (sy - cam.panY) / cam.zoom
+      };
+    }
+
+    // ==================== GEOMETRY & ROOM SLOTS (P0-4!) ====================
     function getAbsCells(num, shapeIdx, col, row) { return NB[num].shapes[shapeIdx].cells.map(([dc, dr]) => [col + dc, row + dr]); }
     function buildOcc() {
       const m = new Map();
@@ -675,127 +697,134 @@
       return m;
     }
     function cellColor(num, idx) { return num === 7 ? NB[7].rainbow[idx % 7] : NB[num].color; }
-
     function getPieceRect(p) {
-      const minC = Math.min(...p.cells.map((x) => x[0]));
-      const maxC = Math.max(...p.cells.map((x) => x[0]));
-      const minR = Math.min(...p.cells.map((x) => x[1]));
-      const maxR = Math.max(...p.cells.map((x) => x[1]));
+      const minC = Math.min(...p.cells.map((x) => x[0])), maxC = Math.max(...p.cells.map((x) => x[0]));
+      const minR = Math.min(...p.cells.map((x) => x[1])), maxR = Math.max(...p.cells.map((x) => x[1]));
       return {
         minC, maxC, minR, maxR,
-        x: GRID_X + minC * CELL,
-        y: GROUND_Y - (maxR + 1) * CELL,
-        w: (maxC - minC + 1) * CELL,
-        h: (maxR - minR + 1) * CELL
+        x: GRID_X + minC * CELL, y: GROUND_Y - (maxR + 1) * CELL,
+        w: (maxC - minC + 1) * CELL, h: (maxR - minR + 1) * CELL
       };
     }
 
-    // Slot coordinates inside any room so 5 residents + Kitty NEVER overlap awkwardly (Codex Pitfall #3!)
+    // Tiered Front-Row + Back-Row + Furniture Slots so 6 residents NEVER hide behind each other!
     function getRoomSlotPos(p, slotIdx, isCat) {
       const r = getPieceRect(p);
-      const baseY = r.y + r.h - 14;
       if (p.room === "elevator") {
-        // Parent-child relative to elevator cabin!
         const cabY = p.elev ? p.elev.y : (r.y + r.h - 46);
-        const offsetX = isCat ? 10 : (slotIdx === 0 ? -7 : 9);
-        return { x: r.x + r.w / 2 + offsetX, y: cabY + 34 };
+        return { x: r.x + r.w / 2 + (isCat ? 9 : (slotIdx % 2 === 0 ? -7 : 8)), y: cabY + 34 };
       }
       if (p.room === "pool") {
-        // Nighttime child-safety: climb onto poolside ledge with towel!
         if (nightMode || isCat) {
-          const ledgeX = isCat ? r.x + r.w - 22 : r.x + 28 + (slotIdx % 4) * Math.min(34, (r.w - 48) / 3);
-          return { x: Math.min(r.x + r.w - 18, ledgeX), y: r.y + 18 };
+          const slots = [0.28, 0.48, 0.68, 0.85, 0.18];
+          return { x: r.x + r.w * (isCat ? 0.88 : slots[slotIdx % slots.length]), y: r.y + 18 };
         }
-        const slots = [0.46, 0.68, 0.28, 0.82, 0.56];
-        return { x: r.x + r.w * (slots[slotIdx % slots.length]), y: r.y + r.h - 12 };
+        const slots = [[0.46, 0.84], [0.70, 0.84], [0.28, 0.84], [0.58, 0.62], [0.36, 0.62]];
+        const s = slots[slotIdx % slots.length];
+        return { x: r.x + r.w * s[0], y: r.y + r.h * s[1] };
       }
-      if (p.room === "roof") {
-        const slots = [0.5, 0.3, 0.7, 0.18, 0.82];
-        const rx = r.x + r.w * (slots[slotIdx % slots.length]);
-        return { x: rx, y: isCat ? r.y + 14 : r.y + r.h - 10 };
+      if (p.room === "living") {
+        // Kitty perched on sofa backrest/lamp (never blocks sofa kids!)
+        if (isCat) return { x: r.x + r.w - 22, y: r.y + r.h - 40 };
+        // Back row (on sofa) + Front row (on cozy rug)!
+        const slots = [
+          [0.50, r.y + r.h - 22], // 1: sofa center
+          [0.32, r.y + r.h - 22], // 2: sofa left
+          [0.70, r.y + r.h - 22], // 3: sofa right
+          [0.38, r.y + r.h - 7],  // 4: front rug left
+          [0.64, r.y + r.h - 7]   // 5: front rug right
+        ];
+        const s = slots[slotIdx % slots.length];
+        return { x: r.x + r.w * s[0], y: s[1] };
+      }
+      if (p.room === "kitchen") {
+        if (isCat) return { x: r.x + r.w - 18, y: r.y + r.h - 28 };
+        const slots = [0.28, 0.80, 0.44, 0.64, 0.54];
+        return { x: r.x + r.w * slots[slotIdx % slots.length], y: r.y + r.h - (slotIdx >= 3 ? 6 : 12) };
       }
       if (p.room === "garage") {
-        if (isCat) return { x: r.x + r.w * 0.52, y: baseY - 12 };
-        const slots = [0.48, 0.68, 0.28, 0.82, 0.18];
-        return { x: r.x + r.w * (slots[slotIdx % slots.length]), y: baseY - (slotIdx === 0 ? 12 : 4) };
+        if (isCat) return { x: r.x + r.w * 0.62, y: r.y + r.h - 28 };
+        const slots = [[0.48, 22], [0.26, 12], [0.74, 12], [0.38, 6], [0.64, 6]];
+        const s = slots[slotIdx % slots.length];
+        return { x: r.x + r.w * s[0], y: r.y + r.h - s[1] };
       }
-      // Kitchen & Living: clear spacious lineup along floor/sofa, cat perched slightly higher!
-      if (isCat) return { x: r.x + r.w - 22, y: r.y + r.h - 24 };
-      const count = Math.max(1, residents.filter((x) => x.roomId === p.id && x.key !== "cat").length);
-      const padL = 52;
-      const span = Math.max(24, r.w - padL - 22);
-      const frac = count === 1 ? 0.45 : (slotIdx / Math.max(1, count - 1));
-      return { x: Math.min(r.x + r.w - 20, r.x + padL + span * frac), y: baseY };
+      // Roof
+      const slots = [0.5, 0.25, 0.75, 0.14, 0.86];
+      return { x: r.x + r.w * (isCat ? 0.82 : slots[slotIdx % slots.length]), y: isCat ? r.y + 12 : r.y + r.h - 10 };
+    }
+
+    // P0-1 WYSIWYG Room Hit Detection: EXACT interior hit FIRST, nearest within 20px fallback!
+    function findBestRoomForPoint(wPt) {
+      // Pass 1: Strict interior check (zero bleed across floors!)
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        const r = getPieceRect(p);
+        if (wPt.x >= r.x && wPt.x <= r.x + r.w && wPt.y >= r.y && wPt.y <= r.y + r.h) {
+          return p;
+        }
+      }
+      // Pass 2: Small 20px magnetic snap margin — pick strictly CLOSEST room edge!
+      let best = null, bestDist = 20;
+      for (const p of pieces) {
+        const r = getPieceRect(p);
+        const dx = Math.max(r.x - wPt.x, 0, wPt.x - (r.x + r.w));
+        const dy = Math.max(r.y - wPt.y, 0, wPt.y - (r.y + r.h));
+        const d = Math.hypot(dx, dy);
+        if (d < bestDist) { bestDist = d; best = p; }
+      }
+      return best;
     }
 
     function spawnSparkles(x, y, color, count = 14) {
       for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = 55 + Math.random() * 140;
+        const a = Math.random() * Math.PI * 2, sp = 55 + Math.random() * 140;
         particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 50, life: 1, size: 4 + Math.random() * 5, color });
       }
     }
-
     function launchFireworks() {
       const cols = ["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#a855f7","#ec4899"];
       for (let b = 0; b < 5; b++) {
         setTimeout(() => {
-          const fx = 180 + Math.random() * 520;
-          const fy = 70 + Math.random() * 145;
+          const fx = 200 + Math.random() * 480, fy = 75 + Math.random() * 140;
           for (let i = 0; i < 18; i++) {
-            const a = (i / 18) * Math.PI * 2;
-            const sp = 70 + Math.random() * 140;
+            const a = (i / 18) * Math.PI * 2, sp = 65 + Math.random() * 135;
             fireworks.push({ x: fx, y: fy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: cols[i % cols.length] });
           }
         }, b * 220);
       }
     }
 
-    // ==================== DOLLHOUSE RESIDENT ENGINE ====================
+    // ==================== RESIDENTS, CAKE BAKING & ELEVATOR ====================
     function triggerMoveInCeremony() {
       sfxDoorbell();
-      ceremonyTimer = 3.0;
+      const baseHomeX = pieces.length > 0 ? Math.min(...pieces.map((p) => getPieceRect(p).x)) + 20 : 200;
       residents.forEach((res, idx) => {
-        res.visible = true;
-        res.arrived = false;
-        res.roomId = null;
-        res.state = "entering";
-        res.suitcase = true;
-        res.x = res.key === "cat" ? 930 : -45 - idx * 58;
-        res.y = YARD_Y;
-        res.tx = res.homeX;
-        res.ty = YARD_Y;
+        res.visible = true; res.arrived = false; res.roomId = null; res.state = "entering"; res.suitcase = true;
+        res.homeX = Math.min(720, Math.max(150, baseHomeX + idx * 54));
+        res.x = res.key === "cat" ? 860 : -40 - idx * 45;
+        res.y = YARD_Y; res.tx = res.homeX; res.ty = YARD_Y;
       });
+      saveCurrentHouse();
     }
 
     function maybeRevealFreeModeResidents() {
       if (activeMode !== "free" || pieces.length === 0) return;
-      // 1st room -> Number 1 + Kitty peek in! Each new room invites another resident!
       const targetVisible = Math.min(6, pieces.length + 1);
       const order = ["r1", "cat", "r2", "r3", "r4", "r5"];
-      let newlyArrived = false;
+      let newly = false;
       for (let i = 0; i < targetVisible; i++) {
-        const res = residents.find((x) => x.key === order[i]);
-        if (res && !res.visible) {
-          res.visible = true;
-          res.state = "entering";
-          res.suitcase = true;
-          res.x = res.key === "cat" ? 920 : -40;
-          res.y = YARD_Y;
-          res.tx = res.homeX;
-          res.ty = YARD_Y;
-          newlyArrived = true;
+        const r = residents.find((x) => x.key === order[i]);
+        if (r && !r.visible) {
+          r.visible = true; r.state = "entering"; r.suitcase = true;
+          r.x = r.key === "cat" ? 860 : -40; r.y = YARD_Y; r.tx = r.homeX; r.ty = YARD_Y;
+          newly = true;
         }
       }
-      if (newlyArrived && pieces.length === 1) {
-        sfxDoorbell();
-        showToast("🔔 叮咚！1 号和小橘猫来串门啦！把他们拖进房间过家家吧！", 3200);
-      }
+      if (newly && pieces.length === 1) { sfxDoorbell(); showToast("🔔 1 号和小橘猫来串门啦！拖进房间过家家吧！", 2800); }
     }
 
     function reassignRoomSlots(roomId) {
-      const inRoom = residents.filter((r) => r.roomId === roomId && r.key !== "cat");
-      inRoom.forEach((r, idx) => { r.slotIdx = idx; });
+      residents.filter((r) => r.roomId === roomId && r.key !== "cat").forEach((r, i) => { r.slotIdx = i; });
     }
 
     function grantCrossRoomProp(fromRoom, res) {
@@ -807,14 +836,57 @@
       else if (fromRoom === "roof") res.prop = "pinwheel";
     }
 
+    // P1 Interactive Cake Baking: Stir bowl -> Cake rises -> Strawberries fly in one-by-one!
+    function stirKitchenBowl(kitchenPiece) {
+      if (!kitchenPiece.kitchen) kitchenPiece.kitchen = { stage: 0, stirs: 0, berries: 0, flourOnFace: false };
+      const k = kitchenPiece.kitchen;
+      const cooks = residents.filter((r) => r.roomId === kitchenPiece.id && r.num > 0);
+      const totalBerries = Math.min(9, cooks.reduce((s, r) => s + r.num, 0) || 1);
+      k.stirs++;
+      kitchenPiece.gagTimer = 1.2;
+      sfxPop();
+      const r = getPieceRect(kitchenPiece);
+      spawnSparkles(r.x + r.w * 0.44, r.y + r.h - 22, "#fef08a", 10);
+
+      if (k.stirs === 1) {
+        k.stage = 1; // Mixing batter!
+        showToast("🥣 搅一搅面糊！再点一次烤出香甜蛋糕！", 2000);
+      } else if (k.stirs === 2) {
+        k.stage = 2; // Cake baked + strawberries fly in one-by-one!
+        k.berries = totalBerries;
+        const ckX = r.x + r.w * 0.66, ckY = r.y + r.h - 30;
+        for (let i = 0; i < totalBerries; i++) {
+          flyingBerries.push({
+            sx: r.x + r.w * 0.3, sy: r.y + 8,
+            tx: ckX - ((totalBerries - 1) * 5) / 2 + i * 5, ty: ckY - 3,
+            t: -i * 0.16, done: false
+          });
+        }
+        if (totalBerries === 5 && cooks.length >= 2) {
+          goldenPop = { active: true, x: ckX, y: r.y + 6, text: "✨ 5 ✨", t: 2.8 };
+          sfxWin();
+          showToast(`🎂 太棒啦！${cooks.map(c => c.num).join(" + ")} = 5 颗草莓大蛋糕出炉！拖小人带去客厅分享吧！`, 3400);
+        } else {
+          sfxWin();
+          showToast(`🎂 烤好啦！飞来了 ${totalBerries} 颗红草莓！数数看对不对？`, 2800);
+        }
+      } else {
+        // Stirred too fast -> Funny flour puff on face!
+        k.flourOnFace = true;
+        k.stirs = 0;
+        spawnSparkles(r.x + r.w * 0.35, r.y + r.h - 26, "#ffffff", 22);
+        sfxSplash();
+        showToast("💨 噗——搅太快啦！面粉喷了小厨师一脸白！哈哈！", 2800);
+      }
+      saveCurrentHouse();
+    }
+
     function placeResidentInRoom(res, targetPiece) {
       const prevPiece = pieces.find((p) => p.id === res.roomId);
-      const prevRoom = prevPiece ? prevPiece.room : null;
-      if (prevRoom && prevRoom !== targetPiece.room) {
-        grantCrossRoomProp(prevRoom, res);
+      if (prevPiece && prevPiece.room !== targetPiece.room) {
+        grantCrossRoomProp(prevPiece.room, res);
       }
 
-      // Shift existing residents in target room so newcomer becomes Hero (slot 0)!
       if (res.key !== "cat") {
         residents.filter((r) => r.roomId === targetPiece.id && r.key !== "cat" && r.key !== res.key)
           .forEach((r) => { r.slotIdx++; });
@@ -823,17 +895,39 @@
       res.roomId = targetPiece.id;
       if (prevPiece) reassignRoomSlots(prevPiece.id);
       res.state = targetPiece.room === "elevator" ? "riding" : "performing";
-      res.expr = "happy";
-      res.actionT = 0;
       res.sleepT = 0;
+      res.diveT = (targetPiece.room === "pool" && res.num === 3 && !nightMode) ? 1.1 : 0;
       targetPiece.activeAnim = 1.6;
-      targetPiece.bounce = 0.7;
+      targetPiece.bounce = 0.65;
+
+      // Ensure kitchen baking state resets nicely for fresh baking!
+      if (targetPiece.room === "kitchen") {
+        if (!targetPiece.kitchen) targetPiece.kitchen = { stage: 0, stirs: 0, berries: 0, flourOnFace: false };
+        const cooks = residents.filter((r) => r.roomId === targetPiece.id && r.num > 0);
+        const sum = cooks.reduce((s, r) => s + r.num, 0);
+        if (sum === 5 && cooks.length >= 2) {
+          targetPiece.kitchen.stage = 2;
+          targetPiece.kitchen.berries = 5;
+          const rr = getPieceRect(targetPiece);
+          goldenPop = { active: true, x: rr.x + rr.w * 0.66, y: rr.y + 6, text: "✨ 5 ✨", t: 2.8 };
+        }
+      }
+
+      // If resident enters Garage, roll out the drivable Red Car onto the driveway!
+      if (targetPiece.room === "garage") {
+        const gr = getPieceRect(targetPiece);
+        car.pieceId = targetPiece.id;
+        car.hasDuck = residents.some((r) => r.roomId === targetPiece.id && r.prop === "duck");
+        if (!car.out) {
+          car.out = true;
+          car.x = gr.x + gr.w / 2;
+        }
+        car.lightsOn = true;
+      }
 
       const pos = getRoomSlotPos(targetPiece, res.slotIdx, res.key === "cat");
-      res.tx = pos.x;
-      res.ty = pos.y;
+      res.tx = pos.x; res.ty = pos.y;
 
-      // Room sound & effects!
       if (res.key === "cat") sfxMeow();
       else if (targetPiece.room === "pool") sfxSplash();
       else if (targetPiece.room === "garage") sfxHonk();
@@ -842,57 +936,18 @@
 
       spawnSparkles(pos.x, pos.y - 16, res.color, 14);
 
-      // Spawn clickable math bubbles in pool!
       if (targetPiece.room === "pool" && !nightMode && res.num > 0) {
-        const rect = getPieceRect(targetPiece);
+        const rr = getPieceRect(targetPiece);
         for (let i = 0; i < res.num; i++) {
           clickableBubbles.push({
-            x: rect.x + 42 + Math.random() * Math.max(30, rect.w - 64),
-            y: rect.y + 18 + Math.random() * 14,
+            x: rr.x + 36 + Math.random() * Math.max(30, rr.w - 56),
+            y: rr.y + 18 + Math.random() * 14,
             r: 8 + Math.random() * 4,
-            color: res.color,
-            life: 9.0
+            color: res.color, life: 9.0
           });
         }
       }
 
-      // Check Cross-Room Prop Combos + Hidden Duo Stories!!
-      let storyMsg = null;
-      const mates = residents.filter((r) => r.roomId === targetPiece.id);
-      const hasNum = (n) => mates.some((r) => r.num === n);
-      const hasCat = mates.some((r) => r.key === "cat");
-
-      if (targetPiece.room === "kitchen" && hasNum(2) && hasNum(3)) {
-        const rect = getPieceRect(targetPiece);
-        goldenNumberPop = { active: true, x: rect.x + rect.w / 2, y: rect.y + 8, text: "✨ 5 ✨", t: 2.8 };
-        sfxWin();
-        storyMsg = "🎂 隐藏彩蛋！2 号的 2 颗草莓 + 3 号的 3 颗草莓 = 5 颗发光大蛋糕！";
-      } else if (hasNum(1) && hasNum(4)) {
-        storyMsg = "✨ 隐藏合体！1 号爬到 4 号肩膀上，变成 5 格大高个啦！";
-      } else if (targetPiece.room === "living" && mates.filter((r) => r.num > 0).length === 5) {
-        sfxWin(); launchFireworks();
-        storyMsg = "🎉 隐藏大派对！五个数字小人齐聚客厅开家庭派对啦！";
-      } else if (targetPiece.room === "pool" && hasNum(3) && hasCat) {
-        storyMsg = "💦 3 号大跳水溅了小猫一身水，小猫瞬间炸毛！";
-      } else if (targetPiece.room === "living" && hasNum(4) && hasCat) {
-        storyMsg = "😹 4 号刚摆整齐的 4 个抱枕，被小猫全部推倒啦！";
-      } else if (targetPiece.room === "garage" && hasNum(5) && hasCat) {
-        storyMsg = "🕶️ 小猫抢走了 5 号的酷墨镜！5 号一脸委屈！";
-      } else if (res.prop === "cake" && targetPiece.room === "living") {
-        storyMsg = `🎂 ${res.name}把厨房蛋糕端到客厅，大家开生日派对啦！`;
-      } else if (res.prop === "duck" && targetPiece.room === "garage") {
-        storyMsg = `🐥 ${res.name}带着小黄鸭坐进小红车副驾驶兜风去！`;
-      } else if (res.prop === "glasses" && targetPiece.room === "pool") {
-        storyMsg = `🕶️ ${res.name}戴着车库酷墨镜来泳池度假啦！`;
-      } else if (res.prop === "blanket" && targetPiece.room === "roof") {
-        storyMsg = `🛏️ ${res.name}裹着客厅小被子上屋顶看星星！`;
-      } else if (res.prop === "pinwheel" && targetPiece.room === "elevator") {
-        storyMsg = `🌀 电梯一开动，${res.name}手里的小风车呼呼转起来！`;
-      } else if (res.prop === "cream" && targetPiece.room === "living" && hasCat) {
-        storyMsg = "😹 小猫闻到 5 号脸上的奶油，追着满客厅舔！";
-      }
-
-      // If entered elevator, start gentle auto-ride timer!
       if (targetPiece.room === "elevator") {
         ensureElevState(targetPiece);
         targetPiece.elev.state = "waiting";
@@ -900,81 +955,89 @@
         targetPiece.elev.destRoomId = null;
       }
 
-      if (!storyMsg) {
-        if (nightMode && targetPiece.room === "pool") {
-          storyMsg = `🌙 ${res.name}爬上泳池边，裹着小浴巾看星星啦！`;
-        } else if (nightMode && targetPiece.room === "kitchen") {
-          storyMsg = `🌙 ${res.name}戴着睡帽偷偷开冰箱拿牛奶，吓了一跳！`;
-        } else {
-          storyMsg = ROOM_QUIPS[targetPiece.room]?.[res.num] || `${res.name}住进新房间啦！`;
-        }
+      // Concise fun story toast (graphics carry the story too!)
+      const mates = residents.filter((r) => r.roomId === targetPiece.id);
+      const hasNum = (n) => mates.some((r) => r.num === n);
+      const hasCat = mates.some((r) => r.key === "cat");
+
+      if (targetPiece.room === "kitchen" && ((hasNum(2) && hasNum(3)) || (hasNum(1) && hasNum(4)))) {
+        sfxWin();
+        showToast("🎂 哇！两块数字凑出 5 颗草莓大蛋糕！点面碗还能继续搅面糊！", 3200);
+      } else if (targetPiece.room === "kitchen") {
+        showToast(`🍳 ${res.name}进厨房啦！点一下厨房面碗，动手做草莓蛋糕！`, 2600);
+      } else if (targetPiece.room === "garage") {
+        showToast(`🚗 ${res.name}发动小红车开上马路啦！用手指左右拖动小红车去踩水坑吧！`, 3000);
+      } else if (targetPiece.room === "elevator") {
+        showToast(`⬆️ ${res.name}进电梯啦！直接上下拖动电梯，或点别的房间！`, 2600);
+      } else if (targetPiece.room === "living" && mates.filter((r) => r.num > 0).length === 5) {
+        sfxWin(); launchFireworks();
+        showToast("🎉 五个数字小伙伴齐聚客厅开派对！", 3000);
+      } else if (hasNum(1) && hasNum(4)) {
+        showToast("✨ 1 号爬上 4 号肩膀，变成 5 格大高个！", 2600);
+      } else if (res.prop === "cake" && targetPiece.room === "living") {
+        showToast(`🎂 ${res.name}端着蛋糕来客厅开生日会！`, 2600);
+      } else if (res.prop === "duck" && targetPiece.room === "garage") {
+        showToast(`🐥 小黄鸭坐上小红车副驾驶去兜风！`, 2600);
+      } else if (res.prop === "glasses" && targetPiece.room === "pool") {
+        showToast(`🕶️ ${res.name}戴着墨镜来泳池度假！`, 2400);
+      } else if (res.prop === "blanket" && targetPiece.room === "roof") {
+        showToast(`🛏️ ${res.name}裹着被子在屋顶看星星！`, 2400);
+      } else if (targetPiece.room === "pool" && hasNum(3) && hasCat) {
+        showToast("💦 3 号炸弹跳水！小猫吓得炸毛啦！", 2500);
+      } else if (targetPiece.room === "pool" && nightMode) {
+        showToast(`🌙 ${res.name}爬上池边披着浴巾看星星！`, 2400);
+      } else {
+        showToast(`✨ ${res.name}住进${ROOM_TYPES.find(x => x.id === targetPiece.room).name}啦！`, 1800);
       }
-      showToast(storyMsg, 3100);
+
+      saveCurrentHouse();
+      updateUI();
     }
 
     function sendResidentHome(res) {
       const prevId = res.roomId;
-      res.roomId = null;
-      res.state = "idle";
-      res.tx = res.homeX;
-      res.ty = YARD_Y;
+      res.roomId = null; res.state = "idle"; res.tx = res.homeX; res.ty = YARD_Y;
       if (prevId) reassignRoomSlots(prevId);
+      saveCurrentHouse();
+      updateUI();
     }
 
-    // ==================== ELEVATOR STATE MACHINE (Codex Pitfall #2!) ====================
+    // ==================== ELEVATOR + VISUAL FLOOR SIGNS (P1-3!) ====================
     function ensureElevState(p) {
       if (p.elev) return;
       const r = getPieceRect(p);
       p.elev = {
-        floor: r.minR,
-        targetFloor: r.minR,
+        floor: r.minR, targetFloor: r.minR,
         y: GROUND_Y - (r.minR + 1) * CELL + 12,
         startY: GROUND_Y - (r.minR + 1) * CELL + 12,
         endY: GROUND_Y - (r.minR + 1) * CELL + 12,
-        state: "idle", // "idle" | "waiting" | "closing" | "moving" | "opening"
-        stateT: 0,
-        moveDur: 0.7,
-        doorClose: 0,
-        destRoomId: null
+        state: "idle", stateT: 0, moveDur: 0.6, destRoomId: null
       };
     }
-
-    function getReachableRoomsForElevator(elevPiece) {
-      const er = getPieceRect(elevPiece);
-      return pieces.filter((p) => {
-        if (p.id === elevPiece.id || p.room === "elevator") return false;
-        const pr = getPieceRect(p);
-        // Shares a floor level within elevator's vertical span!
-        return pr.minR >= er.minR && pr.minR <= er.maxR;
-      });
+    function getReachableRooms(elevP) {
+      const er = getPieceRect(elevP);
+      return pieces.filter((p) => p.id !== elevP.id && p.room !== "elevator" && getPieceRect(p).minR >= er.minR && getPieceRect(p).minR <= er.maxR);
     }
-
-    function commandElevatorToRoom(elevPiece, destPiece) {
-      ensureElevState(elevPiece);
-      const dr = getPieceRect(destPiece);
-      const er = getPieceRect(elevPiece);
-      const targetFloor = Math.max(er.minR, Math.min(er.maxR, dr.minR));
-      elevPiece.elev.targetFloor = targetFloor;
-      elevPiece.elev.destRoomId = destPiece.id;
-      elevPiece.elev.startY = elevPiece.elev.y;
-      elevPiece.elev.endY = GROUND_Y - (targetFloor + 1) * CELL + 12;
-      const floorDiff = Math.max(1, Math.abs(targetFloor - elevPiece.elev.floor));
-      elevPiece.elev.moveDur = floorDiff * 0.55;
-      elevPiece.elev.state = "closing";
-      elevPiece.elev.stateT = 0;
-      sfxElevMove(targetFloor > elevPiece.elev.floor);
+    function commandElevator(elevP, destP) {
+      ensureElevState(elevP);
+      const er = getPieceRect(elevP), dr = getPieceRect(destP);
+      const tf = Math.max(er.minR, Math.min(er.maxR, dr.minR));
+      elevP.elev.targetFloor = tf; elevP.elev.destRoomId = destP.id;
+      elevP.elev.startY = elevP.elev.y; elevP.elev.endY = GROUND_Y - (tf + 1) * CELL + 12;
+      elevP.elev.moveDur = Math.max(1, Math.abs(tf - elevP.elev.floor)) * 0.5;
+      elevP.elev.state = "moving"; elevP.elev.stateT = 0;
+      sfxElevChime(tf);
     }
 
     function updateElevators(dt) {
       for (const p of pieces) {
         if (p.room !== "elevator") continue;
         ensureElevState(p);
-        const e = p.elev;
-        const er = getPieceRect(p);
+        const e = p.elev, er = getPieceRect(p);
+        if (drag.active && drag.kind === "elevator" && drag.elevPieceId === p.id) continue;
         const riders = residents.filter((r) => r.roomId === p.id && r.state !== "dragging");
 
         if (e.state === "idle") {
-          // Gentle scenic idle patrol when empty
           if (riders.length === 0) {
             const span = Math.max(0, er.h - 58);
             e.y = er.y + 8 + (Math.sin(performance.now() * 0.0014 + p.id) * 0.5 + 0.5) * span;
@@ -982,54 +1045,26 @@
           }
           continue;
         }
-
         e.stateT += dt;
         if (e.state === "waiting") {
-          // Wait 1.8s for child to tap a glowing target room; if none tapped, auto-ride to another floor!
           if (riders.length === 0) { e.state = "idle"; continue; }
-          if (e.stateT >= 1.8) {
-            const reach = getReachableRoomsForElevator(p);
-            const altFloor = e.floor < er.maxR ? er.maxR : er.minR;
+          if (e.stateT >= 2.2) {
+            const reach = getReachableRooms(p);
             if (reach.length > 0) {
               const pick = reach.find((x) => getPieceRect(x).minR !== e.floor) || reach[0];
-              commandElevatorToRoom(p, pick);
-            } else if (altFloor !== e.floor) {
-              e.targetFloor = altFloor;
-              e.destRoomId = null;
-              e.startY = e.y;
-              e.endY = GROUND_Y - (altFloor + 1) * CELL + 12;
-              e.moveDur = Math.max(1, Math.abs(altFloor - e.floor)) * 0.55;
-              e.state = "closing";
-              e.stateT = 0;
-              sfxElevMove(altFloor > e.floor);
-            } else {
-              e.state = "idle";
-            }
+              commandElevator(p, pick);
+            } else { e.state = "idle"; }
           }
-        } else if (e.state === "closing") {
-          e.doorClose = Math.min(1, e.stateT / 0.25);
-          if (e.stateT >= 0.25) { e.state = "moving"; e.stateT = 0; }
         } else if (e.state === "moving") {
           const u = Math.min(1, e.stateT / Math.max(0.25, e.moveDur));
           const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
           e.y = e.startY + (e.endY - e.startY) * ease;
-          e.floor = Math.max(er.minR, Math.min(er.maxR, Math.round((GROUND_Y - e.y - 30) / CELL)));
+          const curF = Math.max(er.minR, Math.min(er.maxR, Math.round((GROUND_Y - e.y - 30) / CELL)));
+          if (curF !== e.floor) { e.floor = curF; sfxElevChime(curF); }
           if (u >= 1) {
-            e.floor = e.targetFloor;
-            e.y = e.endY;
-            e.state = "opening";
-            e.stateT = 0;
-            sfxDing();
-          }
-        } else if (e.state === "opening") {
-          e.doorClose = Math.max(0, 1 - e.stateT / 0.25);
-          if (e.stateT >= 0.28) {
-            e.doorClose = 0;
-            e.state = "idle";
+            e.floor = e.targetFloor; e.y = e.endY; e.state = "idle"; sfxDing();
             const dest = pieces.find((x) => x.id === e.destRoomId);
-            if (dest && riders.length > 0) {
-              riders.forEach((r) => placeResidentInRoom(r, dest));
-            }
+            if (dest && riders.length > 0) riders.forEach((r) => placeResidentInRoom(r, dest));
             e.destRoomId = null;
           }
         }
@@ -1038,53 +1073,39 @@
 
     // ==================== DRAWING HELPERS ====================
     function rrect(c, x, y, w, h, r) {
-      c.beginPath();
-      c.moveTo(x + r, y);
-      c.arcTo(x + w, y, x + w, y + h, r);
-      c.arcTo(x + w, y + h, x, y + h, r);
-      c.arcTo(x, y + h, x, y, r);
-      c.arcTo(x, y, x + w, y, r);
-      c.closePath();
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr);
+      c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath();
     }
-
     function drawStar(c, cx, cy, outerR, innerR) {
-      let rot = (Math.PI / 2) * 3;
-      const step = Math.PI / 5;
-      c.beginPath();
-      c.moveTo(cx, cy - outerR);
+      let rot = (Math.PI / 2) * 3; const step = Math.PI / 5;
+      c.beginPath(); c.moveTo(cx, cy - outerR);
       for (let i = 0; i < 5; i++) {
-        c.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
-        rot += step;
-        c.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
-        rot += step;
+        c.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR); rot += step;
+        c.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR); rot += step;
       }
       c.closePath();
     }
 
-    function drawMiniCar(c, x, y, w, lightsOn, hasDuck) {
+    function drawMiniCar(c, x, y, w, lightsOn, hasDuck, wheelRot = 0) {
       c.save();
-      rrect(c, x, y + 10, w, 16, 6);
-      c.fillStyle = "#ef4444"; c.fill();
-      c.strokeStyle = "#991b1b"; c.lineWidth = 2; c.stroke();
+      rrect(c, x, y + 10, w, 17, 6);
+      c.fillStyle = "#ef4444"; c.fill(); c.strokeStyle = "#991b1b"; c.lineWidth = 2; c.stroke();
       rrect(c, x + w * 0.18, y, w * 0.56, 13, 6);
       c.fillStyle = "#f87171"; c.fill(); c.stroke();
       rrect(c, x + w * 0.26, y + 2, w * 0.4, 8, 3);
       c.fillStyle = "#bae6fd"; c.fill();
-      if (hasDuck) {
-        c.fillStyle = "#facc15";
-        c.beginPath(); c.arc(x + w * 0.58, y + 6, 4.5, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = "#0f172a";
-      c.beginPath(); c.arc(x + w * 0.24, y + 26, 6.2, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(x + w * 0.76, y + 26, 6.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#cbd5e1";
-      c.beginPath(); c.arc(x + w * 0.24, y + 26, 2.3, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(x + w * 0.76, y + 26, 2.3, 0, Math.PI * 2); c.fill();
+      if (hasDuck) { c.fillStyle = "#facc15"; c.beginPath(); c.arc(x + w * 0.58, y + 6, 4.5, 0, Math.PI * 2); c.fill(); }
+      [0.24, 0.76].forEach((wf) => {
+        const wx = x + w * wf, wy = y + 27;
+        c.fillStyle = "#0f172a"; c.beginPath(); c.arc(wx, wy, 6.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#cbd5e1"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(wx + Math.cos(wheelRot) * 4, wy + Math.sin(wheelRot) * 4);
+        c.lineTo(wx - Math.cos(wheelRot) * 4, wy - Math.sin(wheelRot) * 4); c.stroke();
+      });
       if (lightsOn) {
-        c.fillStyle = "rgba(253, 224, 71, 0.55)";
-        c.beginPath();
-        c.moveTo(x + w, y + 14); c.lineTo(x + w + 26, y + 6); c.lineTo(x + w + 26, y + 24);
-        c.closePath(); c.fill();
+        c.fillStyle = "rgba(253, 224, 71, 0.5)";
+        c.beginPath(); c.moveTo(x + w, y + 14); c.lineTo(x + w + 28, y + 5); c.lineTo(x + w + 28, y + 25); c.closePath(); c.fill();
       }
       c.restore();
     }
@@ -1094,81 +1115,64 @@
       c.save();
       c.fillStyle = "rgba(255,255,255,0.95)";
       c.beginPath(); c.arc(x + size * 0.82, y + size * 0.2, size * 0.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#0f172a";
-      c.font = `900 ${Math.round(size * 0.32)}px "Microsoft YaHei", sans-serif`;
+      c.fillStyle = "#0f172a"; c.font = `900 ${Math.round(size * 0.32)}px "Microsoft YaHei", sans-serif`;
       c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(String(num), x + size * 0.82, y + size * 0.21);
-
-      const eyeY = cy - size * 0.04;
-      const eyeR = size * (num === 1 ? 0.14 : 0.1);
+      const eyeY = cy - size * 0.04, eyeR = size * (num === 1 ? 0.14 : 0.1);
       const eyes = num === 1 ? [cx] : [cx - size * 0.17, cx + size * 0.17];
       for (const ex of eyes) {
-        if (blink) {
-          c.strokeStyle = "#0f172a"; c.lineWidth = 2.2;
-          c.beginPath(); c.moveTo(ex - eyeR, eyeY); c.lineTo(ex + eyeR, eyeY); c.stroke();
-        } else {
+        if (blink) { c.strokeStyle = "#0f172a"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(ex - eyeR, eyeY); c.lineTo(ex + eyeR, eyeY); c.stroke(); }
+        else {
           c.fillStyle = "#fff"; c.strokeStyle = "#0f172a"; c.lineWidth = 1.6;
           if (num === 4) { rrect(c, ex - eyeR, eyeY - eyeR, eyeR * 2, eyeR * 2, 2); c.fill(); c.stroke(); }
           else { c.beginPath(); c.arc(ex, eyeY, eyeR, 0, Math.PI * 2); c.fill(); c.stroke(); }
-          c.fillStyle = "#0f172a";
-          c.beginPath(); c.arc(ex + 0.8, eyeY, eyeR * 0.5, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#0f172a"; c.beginPath(); c.arc(ex + 0.8, eyeY, eyeR * 0.5, 0, Math.PI * 2); c.fill();
         }
       }
-      c.strokeStyle = "#0f172a"; c.lineWidth = 2.2; c.lineCap = "round";
+      c.strokeStyle = "#0f172a"; c.lineWidth = 2.1; c.lineCap = "round";
       c.beginPath(); c.arc(cx, cy + size * 0.15, size * 0.12, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
       c.restore();
     }
 
     // ==================== DRAW ROOM PIECE ====================
-    function drawRoomPiece(c, p, time, blink, highlightGold) {
+    function drawRoomPiece(c, p, time, blink, highlightStyle) {
       const r = getPieceRect(p);
       const rx = r.x, ry = r.y, rw = r.w, rh = r.h;
       const bump = p.bounce * 4;
 
       c.save();
       c.translate(rx + rw / 2, ry + rh / 2);
-      const sc = 1 + bump * 0.012;
-      c.scale(sc, sc);
+      c.scale(1 + bump * 0.012, 1 + bump * 0.012);
       c.translate(-(rx + rw / 2), -(ry + rh / 2));
 
-      // Outer Numberblock shell
       p.cells.forEach(([col, row], idx) => {
-        const bx = GRID_X + col * CELL;
-        const by = GROUND_Y - (row + 1) * CELL;
+        const bx = GRID_X + col * CELL, by = GROUND_Y - (row + 1) * CELL;
         rrect(c, bx + 1.5, by + 1.5, CELL - 3, CELL - 3, 10);
-        c.fillStyle = cellColor(p.num, idx);
-        c.fill();
-        c.lineWidth = 2.6;
-        c.strokeStyle = NB[p.num].border;
-        c.stroke();
-        rrect(c, bx + 6, by + 5, CELL - 12, 12, 5);
-        c.fillStyle = "rgba(255,255,255,0.28)";
-        c.fill();
+        c.fillStyle = cellColor(p.num, idx); c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = NB[p.num].border; c.stroke();
+        rrect(c, bx + 6, by + 5, CELL - 12, 11, 5);
+        c.fillStyle = "rgba(255,255,255,0.28)"; c.fill();
       });
 
-      const pad = 9;
-      const ix = rx + pad, iy = ry + pad, iw = rw - pad * 2, ih = rh - pad * 2;
+      const pad = 9, ix = rx + pad, iy = ry + pad, iw = rw - pad * 2, ih = rh - pad * 2;
       const roomRes = residents.filter((x) => x.roomId === p.id);
 
       if (p.room === "garage") {
         rrect(c, ix, iy + 8, iw, ih - 8, 10);
         c.fillStyle = nightMode ? "#334155" : "#475569"; c.fill();
         c.strokeStyle = "#f8fafc"; c.lineWidth = 3; c.stroke();
-        const doorLift = p.activeAnim > 0 || roomRes.length > 0 ? 0.84 : 0.72;
-        const shutterH = Math.max(9, (ih - 12) * (1 - doorLift));
+        const doorLift = car.out || roomRes.length > 0 ? 0.88 : 0.72;
+        const shutterH = Math.max(8, (ih - 12) * (1 - doorLift));
         rrect(c, ix + 3, iy + 10, iw - 6, shutterH, 6);
         c.fillStyle = "#e2e8f0"; c.fill();
-        if (!(drivingCar.active && drivingCar.pieceId === p.id)) {
-          const carW = Math.min(iw - 18, 76);
-          const carBounce = p.gagTimer > 0 ? -Math.abs(Math.sin(time * 0.03)) * 8 : 0;
-          const lightsOn = (!nightMode && roomRes.length > 0) || p.activeAnim > 0;
-          drawMiniCar(c, ix + (iw - carW) / 2, iy + ih - 32 + carBounce, carW, lightsOn, roomRes.some((x) => x.prop === "duck"));
+        // Parked car inside garage when NOT out on the road!
+        if (!(car.out && car.pieceId === p.id)) {
+          const carW = Math.min(iw - 16, 76);
+          drawMiniCar(c, ix + (iw - carW) / 2, iy + ih - 32, carW, nightMode || roomRes.length > 0, roomRes.some((x) => x.prop === "duck"));
         }
-        // Top-right blue "P" sign
-        c.fillStyle = "#3b82f6";
-        rrect(c, rx + rw - 30, ry + 6, 22, 22, 6); c.fill();
-        c.fillStyle = "#fff"; c.font = '900 14px sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText("P", rx + rw - 19, ry + 17);
+        c.fillStyle = "#3b82f6"; rrect(c, rx + rw - 29, ry + 6, 21, 21, 6); c.fill();
+        c.fillStyle = "#fff"; c.font = '900 13px sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("P", rx + rw - 18.5, ry + 16.5);
 
       } else if (p.room === "elevator") {
         ensureElevState(p);
@@ -1179,102 +1183,109 @@
         c.strokeStyle = "#94a3b8"; c.lineWidth = 2;
         c.beginPath(); c.moveTo(midX - 6, iy + 4); c.lineTo(midX - 6, iy + ih - 4);
         c.moveTo(midX + 6, iy + 4); c.lineTo(midX + 6, iy + ih - 4); c.stroke();
-        for (let f = 1; f <= (r.maxR - r.minR); f++) {
-          const fy = ry + f * CELL;
-          c.strokeStyle = "rgba(148,163,184,0.45)"; c.lineWidth = 1.5;
-          c.beginPath(); c.moveTo(ix + 6, fy); c.lineTo(ix + iw - 6, fy); c.stroke();
-        }
-        // Live floor indicator LED at top!
-        rrect(c, midX - 14, ry + 6, 28, 18, 5);
-        c.fillStyle = "#0f172a"; c.fill();
-        c.fillStyle = "#facc15"; c.font = '900 12px monospace'; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText((p.elev.floor + 1) + "F", midX, ry + 15);
 
-        // Cabin!
-        const cabW = Math.min(iw - 12, 42);
+        // P1 Visual Floor Signs right beside the elevator shaft!!
+        for (let fl = r.minR; fl <= r.maxR; fl++) {
+          const fy = GROUND_Y - (fl + 0.5) * CELL;
+          const isHere = p.elev.floor === fl;
+          // Find room on this floor to show matching icon!
+          const floorRoom = pieces.find((x) => x.id !== p.id && getPieceRect(x).minR === fl);
+          const fIcon = floorRoom ? ROOM_TYPES.find((rt) => rt.id === floorRoom.room)?.icon : "";
+          const signX = (r.maxC >= COLS - 2) ? (rx - 42) : (rx + rw + 6);
+          rrect(c, signX, fy - 12, 38, 24, 7);
+          c.fillStyle = isHere ? "#facc15" : "rgba(15,23,42,0.75)";
+          c.fill();
+          c.fillStyle = isHere ? "#0f172a" : "#e2e8f0";
+          c.font = '900 11px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(`${fl + 1}F${fIcon}`, signX + 19, fy);
+        }
+
+        // Glass Cabin!
+        const cabW = Math.min(iw - 10, 44);
         const cabY = p.elev.y + (p.gagTimer > 0 ? Math.sin(time * 0.04) * 5 : 0);
-        rrect(c, midX - cabW / 2, cabY, cabW, 42, 7);
+        rrect(c, midX - cabW / 2, cabY, cabW, 42, 8);
         c.fillStyle = nightMode ? "#fde047" : "#fef08a"; c.fill();
-        c.strokeStyle = "#f59e0b"; c.lineWidth = 2.5; c.stroke();
+        c.strokeStyle = "#f59e0b"; c.lineWidth = 2.6; c.stroke();
 
       } else if (p.room === "pool") {
         rrect(c, ix, iy + 10, iw, ih - 10, 10);
-        c.fillStyle = "#0284c7"; c.fill();
-        c.strokeStyle = "#e0f2fe"; c.lineWidth = 3.5; c.stroke();
-        c.fillStyle = "#38bdf8";
-        rrect(c, ix + 3, iy + 15, iw - 6, ih - 18, 7); c.fill();
-        c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 2.5; c.lineCap = "round";
+        c.fillStyle = "#0284c7"; c.fill(); c.strokeStyle = "#e0f2fe"; c.lineWidth = 3.5; c.stroke();
+        c.fillStyle = "#38bdf8"; rrect(c, ix + 3, iy + 15, iw - 6, ih - 18, 7); c.fill();
+        c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 2.4; c.lineCap = "round";
         for (let wx = ix + 12; wx < ix + iw - 18; wx += 28) {
           const wy = iy + 24 + Math.sin(time * 0.006 + wx * 0.1) * 3;
           c.beginPath(); c.moveTo(wx, wy); c.quadraticCurveTo(wx + 8, wy - 5, wx + 16, wy); c.stroke();
         }
-        // Rubber ducky!
-        const duckX = ix + Math.max(58, iw * 0.48) + Math.sin(time * 0.002 + p.id) * Math.min(16, iw * 0.1);
-        const duckHop = p.gagTimer > 0 ? Math.abs(Math.sin(time * 0.03)) * 18 : Math.sin(time * 0.006) * 2.2;
-        const duckY = iy + 18 - duckHop;
+        // Ducky! If #4 is floating as raft, ducky sits right ON #4's tummy!
+        const raft4 = !nightMode && roomRes.find((x) => x.num === 4);
+        const duckX = raft4 ? raft4.x : (ix + Math.max(58, iw * 0.5) + Math.sin(time * 0.002 + p.id) * Math.min(14, iw * 0.09));
+        const duckHop = p.gagTimer > 0 ? Math.abs(Math.sin(time * 0.03)) * 18 : Math.sin(time * 0.006) * 2;
+        const duckY = (raft4 ? raft4.y - 19 : iy + 18) - duckHop;
         c.fillStyle = "#facc15";
         c.beginPath(); c.ellipse(duckX, duckY + 6, 11, 7.5, 0, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.arc(duckX + 6.5, duckY - 2, 6.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#f97316";
-        c.beginPath(); c.moveTo(duckX + 12, duckY - 2); c.lineTo(duckX + 18, duckY); c.lineTo(duckX + 12, duckY + 2); c.fill();
-        // Ladder
+        c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(duckX + 12, duckY - 2); c.lineTo(duckX + 18, duckY); c.lineTo(duckX + 12, duckY + 2); c.fill();
         c.strokeStyle = "#f8fafc"; c.lineWidth = 2.5;
-        const lx = ix + iw - 16;
-        c.beginPath(); c.moveTo(lx, iy + 5); c.lineTo(lx, iy + ih - 6); c.moveTo(lx + 9, iy + 5); c.lineTo(lx + 9, iy + ih - 6);
-        c.moveTo(lx, iy + 18); c.lineTo(lx + 9, iy + 18); c.moveTo(lx, iy + 30); c.lineTo(lx + 9, iy + 30); c.stroke();
+        const lx = ix + iw - 15;
+        c.beginPath(); c.moveTo(lx, iy + 5); c.lineTo(lx, iy + ih - 6); c.moveTo(lx + 8, iy + 5); c.lineTo(lx + 8, iy + ih - 6);
+        c.moveTo(lx, iy + 18); c.lineTo(lx + 8, iy + 18); c.moveTo(lx, iy + 29); c.lineTo(lx + 8, iy + 29); c.stroke();
 
       } else if (p.room === "kitchen") {
         rrect(c, ix, iy + 2, iw, ih - 4, 10);
-        c.fillStyle = nightMode ? "#fef08a" : "#fffbeb"; c.fill();
-        c.strokeStyle = "#ffffff"; c.lineWidth = 3; c.stroke();
+        c.fillStyle = nightMode ? "#fef08a" : "#fffbeb"; c.fill(); c.strokeStyle = "#ffffff"; c.lineWidth = 3; c.stroke();
         const cntH = Math.min(20, ih * 0.4);
-        rrect(c, ix + 4, iy + ih - cntH - 3, iw - 8, cntH, 5);
-        c.fillStyle = "#f59e0b"; c.fill();
+        rrect(c, ix + 4, iy + ih - cntH - 3, iw - 8, cntH, 5); c.fillStyle = "#f59e0b"; c.fill();
         c.fillStyle = "#78350f"; c.fillRect(ix + 4, iy + ih - cntH - 4, iw - 8, 4);
 
-        const potX = ix + Math.max(60, iw * 0.34);
-        const potY = iy + ih - cntH - 16;
-        const lidHop = p.gagTimer > 0 ? Math.abs(Math.sin(time * 0.04)) * 12 : Math.abs(Math.sin(time * 0.008)) * 2;
-        rrect(c, potX - 11, potY, 22, 13, 4); c.fillStyle = "#ef4444"; c.fill();
-        rrect(c, potX - 13, potY - 4 - lidHop, 26, 4, 2); c.fillStyle = "#94a3b8"; c.fill();
+        // P1 Interactive Mixing Bowl (glows gently when cooks are inside!)
+        const bowlX = ix + Math.max(60, iw * 0.36);
+        const bowlY = iy + ih - cntH - 12;
+        const stirWob = p.gagTimer > 0 ? Math.sin(time * 0.04) * 3 : 0;
+        c.fillStyle = "#38bdf8"; c.strokeStyle = "#0369a1"; c.lineWidth = 2;
+        c.beginPath(); c.arc(bowlX + stirWob, bowlY, 12, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
+        if (p.kitchen && p.kitchen.stage >= 1) {
+          c.fillStyle = "#fef08a"; c.beginPath(); c.ellipse(bowlX + stirWob, bowlY, 10, 3.5, 0, 0, Math.PI * 2); c.fill();
+        }
+        // Subtle "🥣" tap hint when a cook is inside!
+        if (roomRes.length > 0 && (!p.kitchen || p.kitchen.stage < 2)) {
+          c.fillStyle = "#ea580c"; c.font = '900 11px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+          c.fillText("点碗做蛋糕!", bowlX, bowlY - 12);
+        }
 
+        // Cake that grows & gains countable strawberries!
         if (iw >= 90) {
-          const ckX = ix + iw * 0.66, ckY = iy + ih - cntH - 17;
-          rrect(c, ckX - 14, ckY, 28, 14, 4); c.fillStyle = "#fbcfe8"; c.fill();
-          c.fillStyle = "#f43f5e"; c.fillRect(ckX - 14, ckY, 28, 4);
-          // 5 glowing strawberries when 2+3 collaborate!
-          const duo23 = roomRes.some((x) => x.num === 2) && roomRes.some((x) => x.num === 3);
-          if (duo23) {
-            for (let s = 0; s < 5; s++) {
-              c.fillStyle = "#ef4444";
-              c.beginPath(); c.arc(ckX - 10 + s * 5, ckY - 3, 2.8, 0, Math.PI * 2); c.fill();
-            }
+          const ckX = ix + iw * 0.67, ckY = iy + ih - cntH - 15;
+          const kStage = p.kitchen ? p.kitchen.stage : 0;
+          const ckH = kStage >= 2 ? 17 : 12;
+          rrect(c, ckX - 15, ckY - (ckH - 12), 30, ckH, 4); c.fillStyle = "#fbcfe8"; c.fill();
+          c.fillStyle = "#f43f5e"; c.fillRect(ckX - 15, ckY - (ckH - 12), 30, 4);
+          const berries = p.kitchen ? p.kitchen.berries : 0;
+          for (let s = 0; s < berries; s++) {
+            c.fillStyle = "#dc2626";
+            c.beginPath(); c.arc(ckX - ((berries - 1) * 5.2) / 2 + s * 5.2, ckY - (ckH - 12) - 3, 2.8, 0, Math.PI * 2); c.fill();
           }
         }
         if (ih >= 80 && iw >= 110) {
-          rrect(c, ix + iw - 34, iy + 14, 26, ih - 22, 6);
+          rrect(c, ix + iw - 33, iy + 14, 25, ih - 22, 6);
           c.fillStyle = nightMode && roomRes.length > 0 ? "#fef9c3" : "#e0f2fe"; c.fill();
           c.strokeStyle = "#38bdf8"; c.lineWidth = 2; c.stroke();
         }
 
       } else if (p.room === "living") {
         rrect(c, ix, iy + 2, iw, ih - 4, 10);
-        c.fillStyle = nightMode ? "#fde68a" : "#fefce8"; c.fill();
-        c.strokeStyle = "#ffffff"; c.lineWidth = 3; c.stroke();
+        c.fillStyle = nightMode ? "#fde68a" : "#fefce8"; c.fill(); c.strokeStyle = "#ffffff"; c.lineWidth = 3; c.stroke();
         if (ih >= 70) {
           rrect(c, ix + 12, iy + 10, 32, 26, 6);
-          c.fillStyle = nightMode ? "#1e1b4b" : "#bae6fd"; c.fill();
-          c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.stroke();
+          c.fillStyle = nightMode ? "#1e1b4b" : "#bae6fd"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.stroke();
           if (nightMode) { c.fillStyle = "#fde047"; drawStar(c, ix + 28, iy + 22, 5.5, 2.6); c.fill(); }
         }
-        const sfW = Math.min(iw - 22, 68);
-        const sfX = ix + (iw - sfW) / 2;
+        const sfW = Math.min(iw - 22, 74), sfX = ix + (iw - sfW) / 2;
         const sfBounce = p.gagTimer > 0 ? -Math.abs(Math.sin(time * 0.035)) * 7 : 0;
-        const sfY = iy + ih - 24 + sfBounce;
+        const sfY = iy + ih - 25 + sfBounce;
         rrect(c, sfX, sfY, sfW, 18, 6); c.fillStyle = "#ec4899"; c.fill();
         rrect(c, sfX + 6, sfY - 8, sfW - 12, 10, 5); c.fillStyle = "#f472b6"; c.fill();
         if (iw >= 80) {
-          const lmX = ix + iw - 18;
+          const lmX = ix + iw - 17;
           c.strokeStyle = "#78350f"; c.lineWidth = 3;
           c.beginPath(); c.moveTo(lmX, iy + ih - 6); c.lineTo(lmX, iy + ih - 32); c.stroke();
           c.fillStyle = nightMode ? "#facc15" : "#fb923c";
@@ -1282,56 +1293,41 @@
         }
 
       } else if (p.room === "roof") {
-        c.beginPath();
-        c.moveTo(rx - 8, ry + rh); c.lineTo(rx + rw / 2, ry - 18); c.lineTo(rx + rw + 8, ry + rh); c.closePath();
+        c.beginPath(); c.moveTo(rx - 8, ry + rh); c.lineTo(rx + rw / 2, ry - 18); c.lineTo(rx + rw + 8, ry + rh); c.closePath();
         c.fillStyle = "#ef4444"; c.fill(); c.lineWidth = 3.5; c.strokeStyle = "#991b1b"; c.stroke();
         c.fillStyle = nightMode ? "#fde047" : "#e0f2fe";
-        c.beginPath(); c.arc(rx + rw / 2, ry + rh * 0.56, Math.min(18, rw * 0.18), 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(rx + rw / 2, ry + rh * 0.56, Math.min(17, rw * 0.18), 0, Math.PI * 2); c.fill();
         c.strokeStyle = "#fff"; c.lineWidth = 3; c.stroke();
-        // Spinning windmill!
         const wmx = rx + rw / 2, wmy = ry - 26;
-        c.strokeStyle = "#475569"; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(wmx, ry - 14); c.lineTo(wmx, wmy); c.stroke();
+        c.strokeStyle = "#475569"; c.lineWidth = 4; c.beginPath(); c.moveTo(wmx, ry - 14); c.lineTo(wmx, wmy); c.stroke();
         c.save(); c.translate(wmx, wmy); c.rotate(time * (p.gagTimer > 0 ? 0.018 : 0.004));
-        ["#facc15","#38bdf8","#22c55e","#ec4899"].forEach((col) => {
-          c.rotate(Math.PI / 2); c.fillStyle = col; rrect(c, -4, -18, 8, 18, 4); c.fill();
-        });
-        c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
-        c.restore();
-        if (rw >= 100) {
-          const chX = rx + rw - 34, chY = ry + 6;
-          rrect(c, chX, chY, 18, 28, 3); c.fillStyle = "#b45309"; c.fill();
-          for (let i = 0; i < 3; i++) {
-            const ph = ((time * 0.0018 + i * 0.33) % 1);
-            c.fillStyle = `rgba(255,255,255,${(1 - ph) * 0.85})`;
-            c.beginPath(); c.arc(chX + 9 + Math.sin(ph * 5 + i) * 7, chY - ph * 32, 4 + ph * 4.5, 0, Math.PI * 2); c.fill();
-          }
-        }
+        ["#facc15","#38bdf8","#22c55e","#ec4899"].forEach((col) => { c.rotate(Math.PI / 2); c.fillStyle = col; rrect(c, -4, -18, 8, 18, 4); c.fill(); });
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill(); c.restore();
       }
 
-      // Corner Numberblock face badge (skip on elevator where floor LED sits cleanly)
+      // Corner Numberblock face badge (smaller when zoomed-in dollhouse so interior room shines!)
       if (p.room !== "elevator") {
-        const fs = 36;
-        rrect(c, rx + 4, ry + 4, fs, fs, 9);
+        const fs = isDollhouseMode() ? 28 : 34;
+        rrect(c, rx + 4, ry + 4, fs, fs, 8);
         c.fillStyle = cellColor(p.num, p.cells.length - 1); c.fill();
-        c.lineWidth = 2.2; c.strokeStyle = "#ffffff"; c.stroke();
+        c.lineWidth = 2; c.strokeStyle = "#ffffff"; c.stroke();
         drawNbCornerBadge(c, rx + 4, ry + 4, fs, p.num, blink);
       }
 
-      // Golden glow when child is dragging a resident or choosing elevator floor!
-      if (highlightGold) {
+      // P0-1 WYSIWYG Target Highlight border (floating label drawn on top layer so upper rooms never cover it!)
+      if (highlightStyle === "target") {
         rrect(c, rx + 2, ry + 2, rw - 4, rh - 4, 12);
-        c.strokeStyle = "#facc15";
-        c.lineWidth = 4.5;
-        c.setLineDash([8, 5]);
-        c.stroke();
-        c.setLineDash([]);
+        c.fillStyle = "rgba(250, 204, 21, 0.26)"; c.fill();
+        c.strokeStyle = "#f59e0b"; c.lineWidth = 5; c.stroke();
+      } else if (highlightStyle === "soft") {
+        rrect(c, rx + 2, ry + 2, rw - 4, rh - 4, 12);
+        c.strokeStyle = "rgba(250, 204, 21, 0.7)"; c.lineWidth = 3; c.setLineDash([7, 5]); c.stroke(); c.setLineDash([]);
       }
       c.restore();
     }
 
-    // ==================== DRAW LIVING DOLLHOUSE RESIDENT ====================
-    function drawResident(c, res, time, blink) {
+    // ==================== DRAW EXPRESSIVE RESIDENT (P1 Big Visual Story!) ====================
+    function drawResident(c, res, time) {
       if (!res.visible) return;
       const roomP = pieces.find((p) => p.id === res.roomId);
       const roomType = roomP ? roomP.room : null;
@@ -1342,65 +1338,50 @@
 
       c.save();
       let hopY = 0;
-      if (isDragging) hopY = -4;
-      else if (isSelected) hopY = -Math.abs(Math.sin(time * 0.012)) * 8;
-      else if (res.state === "entering") hopY = -Math.abs(Math.sin(time * 0.016)) * 7;
+      if (isStartled) hopY = -14; // Jump up in shock when Kitty honks midnight horn!
+      else if (isSelected && !isDragging) hopY = -Math.abs(Math.sin(time * 0.012)) * 8;
+      else if (res.state === "entering") hopY = -Math.abs(Math.sin(time * 0.016)) * 6;
+      else if (res.diveT > 0) hopY = -Math.sin(res.diveT * Math.PI) * 34; // #3 Cannonball dive arc!
       else if (roomP && roomP.gagTimer > 0 && roomType === "living") hopY = -Math.abs(Math.sin(time * 0.028)) * 18;
-      else if (roomP && roomP.gagTimer > 0 && roomType === "elevator") hopY = -10 * Math.abs(Math.sin(time * 0.02));
       else if (roomType === "roof" && res.num === 1 && !nightMode) hopY = -6 - Math.sin(time * 0.008) * 4;
-      else if (roomType === "living" && res.num === 3 && !isSleeping) hopY = -Math.abs(Math.sin(time * 0.01)) * 7;
 
       c.translate(res.x, res.y + hopY);
 
-      // Soft ground shadow
+      // Subtle shadow
       if (!isDragging) {
         c.fillStyle = "rgba(15,23,42,0.18)";
-        c.beginPath(); c.ellipse(0, 2, 16, 5, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(0, 2, 14, 4.5, 0, 0, Math.PI * 2); c.fill();
       }
-
-      // Selection ring
       if (isSelected && !isDragging) {
         c.strokeStyle = "#facc15"; c.lineWidth = 3;
-        c.beginPath(); c.arc(0, -18, 24, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(0, -16, 22, 0, Math.PI * 2); c.stroke();
       }
 
       if (res.key === "cat") {
-        // Adorable Mischievous Orange Kitty!
-        const puff = (roomType === "pool" && !nightMode) ? 1.18 : 1;
+        const puff = (roomType === "pool" && !nightMode) ? 1.2 : 1;
         c.scale(puff, puff);
-        // Swishing tail
-        c.strokeStyle = "#ea580c"; c.lineWidth = 4.5; c.lineCap = "round";
-        const tw = Math.sin(time * 0.01) * 7;
-        c.beginPath(); c.moveTo(10, -8); c.quadraticCurveTo(22, -16 + tw, 18, -26 + tw); c.stroke();
-        // Body
-        rrect(c, -13, -20, 26, 18, 9);
-        c.fillStyle = "#fb923c"; c.fill(); c.strokeStyle = "#9a3412"; c.lineWidth = 2; c.stroke();
-        // Head
-        c.beginPath(); c.arc(-2, -26, 11, 0, Math.PI * 2); c.fill(); c.stroke();
-        // Ears
-        c.beginPath(); c.moveTo(-11, -33); c.lineTo(-8, -42); c.lineTo(-2, -35); c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(1, -35); c.lineTo(7, -42); c.lineTo(9, -33); c.fill(); c.stroke();
-        // Eyes
+        c.strokeStyle = "#ea580c"; c.lineWidth = 4.2; c.lineCap = "round";
+        const tw = Math.sin(time * 0.01) * 6;
+        c.beginPath(); c.moveTo(9, -7); c.quadraticCurveTo(20, -15 + tw, 16, -24 + tw); c.stroke();
+        rrect(c, -12, -18, 24, 16, 8); c.fillStyle = "#fb923c"; c.fill(); c.strokeStyle = "#9a3412"; c.lineWidth = 2; c.stroke();
+        c.beginPath(); c.arc(-2, -24, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(-10, -31); c.lineTo(-7, -39); c.lineTo(-2, -33); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(1, -33); c.lineTo(6, -39); c.lineTo(8, -31); c.fill(); c.stroke();
         if (isSleeping) {
           c.strokeStyle = "#0f172a"; c.lineWidth = 2;
-          c.beginPath(); c.moveTo(-8, -26); c.lineTo(-4, -26); c.moveTo(1, -26); c.lineTo(5, -26); c.stroke();
+          c.beginPath(); c.moveTo(-7, -24); c.lineTo(-3, -24); c.moveTo(1, -24); c.lineTo(5, -24); c.stroke();
         } else {
           c.fillStyle = "#0f172a";
-          c.beginPath(); c.arc(-6, -26, isStartled ? 3 : 2, 0, Math.PI * 2); c.arc(3, -26, isStartled ? 3 : 2, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(-5.5, -24, isStartled ? 3 : 2, 0, Math.PI * 2); c.arc(2.5, -24, isStartled ? 3 : 2, 0, Math.PI * 2); c.fill();
         }
-        // Cream mustache in kitchen!
-        if (roomType === "kitchen") {
-          c.fillStyle = "#ffffff";
-          c.beginPath(); c.ellipse(-1.5, -21, 6, 3, 0, 0, Math.PI * 2); c.fill();
-        }
+        if (roomType === "kitchen") { c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-1.5, -19.5, 5.5, 2.8, 0, 0, Math.PI * 2); c.fill(); }
         c.restore();
         return;
       }
 
-      // Living Numberblock Resident (1..5 mini block stack!)
-      const u = 13;
+      // Larger, clearer Numberblock Resident body!
+      const u = 13.5;
       const num = res.num;
-      // Shape layout per resident (4 is 2×2 square, 5 bends slightly in elevator!)
       let stackCells = [];
       if (num === 1) stackCells = [[0,0]];
       else if (num === 2) stackCells = [[0,0],[0,1]];
@@ -1411,111 +1392,118 @@
       const maxRow = Math.max(...stackCells.map((x) => x[1]));
       const headY = -(maxRow + 1) * u - 4;
 
-      // Kick legs when dragged!
+      // Animated legs
       const legSwing = isDragging ? Math.sin(time * 0.03) * 6 : (res.state === "entering" ? Math.sin(time * 0.02) * 4 : 0);
       c.strokeStyle = "#0f172a"; c.lineWidth = 2.6; c.lineCap = "round";
       if (!isSleeping) {
-        c.beginPath();
-        c.moveTo(-4, -3); c.lineTo(-5 - legSwing, 4);
-        c.moveTo(4, -3); c.lineTo(5 + legSwing, 4);
-        c.stroke();
+        c.beginPath(); c.moveTo(-4, -3); c.lineTo(-5 - legSwing, 4); c.moveTo(4, -3); c.lineTo(5 + legSwing, 4); c.stroke();
       }
 
-      // Draw resident unit blocks
       for (const [cx, cy] of stackCells) {
-        const bx = cx * u - u / 2;
-        const by = -(cy + 1) * u - 2;
-        rrect(c, bx, by, u, u, 3);
-        c.fillStyle = res.color; c.fill();
-        c.strokeStyle = res.border; c.lineWidth = 1.6; c.stroke();
+        const bx = cx * u - u / 2, by = -(cy + 1) * u - 2;
+        rrect(c, bx, by, u, u, 3); c.fillStyle = res.color; c.fill(); c.strokeStyle = res.border; c.lineWidth = 1.6; c.stroke();
       }
 
-      // Cozy night blanket when sleeping in Living or wrapped on Roof!
+      // Cozy Blanket / Poolside Towel
       if ((isSleeping && roomType === "living") || (nightMode && roomType === "pool") || (res.prop === "blanket" && roomType === "roof")) {
-        const breath = Math.sin(time * 0.004 + res.num) * 1.6;
+        const breath = Math.sin(time * 0.004 + num) * 1.6;
         rrect(c, -13, -15 - breath, 26, 15 + breath, 6);
-        c.fillStyle = roomType === "pool" ? "#e0f2fe" : "#a5b4fc"; c.fill();
-        c.strokeStyle = "#6366f1"; c.lineWidth = 1.8; c.stroke();
+        c.fillStyle = roomType === "pool" ? "#e0f2fe" : "#a5b4fc"; c.fill(); c.strokeStyle = "#6366f1"; c.lineWidth = 1.8; c.stroke();
       }
 
-      // Swim ring in Pool during daytime!
-      if (roomType === "pool" && !nightMode) {
-        c.strokeStyle = num === 1 ? "#f43f5e" : "#facc15";
-        c.lineWidth = 5;
+      // Daytime Pool Swim Ring!
+      if (roomType === "pool" && !nightMode && num !== 4) {
+        c.strokeStyle = num === 1 ? "#f43f5e" : "#facc15"; c.lineWidth = 5;
         c.beginPath(); c.ellipse(0, -6, num === 1 ? 15 : 12, 5.5, 0, 0, Math.PI * 2); c.stroke();
       }
 
-      // Expressive cute face on top block!
-      const faceCenterY = headY + u / 2 + 2;
+      // Face!
+      const faceY = headY + u / 2 + 2;
       if (isSleeping) {
         c.strokeStyle = "#0f172a"; c.lineWidth = 1.8;
-        c.beginPath(); c.moveTo(-4, faceCenterY); c.lineTo(-1, faceCenterY); c.moveTo(1, faceCenterY); c.lineTo(4, faceCenterY); c.stroke();
-        // Expanding snoring snot bubble!!
-        const bSize = 3 + (Math.sin(time * 0.004 + res.num) * 0.5 + 0.5) * 6;
-        c.fillStyle = "rgba(186, 230, 253, 0.85)";
-        c.strokeStyle = "#38bdf8"; c.lineWidth = 1.2;
-        c.beginPath(); c.arc(5, faceCenterY + 3, bSize, 0, Math.PI * 2); c.fill(); c.stroke();
-        // Floating Zzz
+        c.beginPath(); c.moveTo(-4, faceY); c.lineTo(-1, faceY); c.moveTo(1, faceY); c.lineTo(4, faceY); c.stroke();
+        const bSize = 3 + (Math.sin(time * 0.004 + num) * 0.5 + 0.5) * 6;
+        c.fillStyle = "rgba(186,230,253,0.85)"; c.strokeStyle = "#38bdf8"; c.lineWidth = 1.2;
+        c.beginPath(); c.arc(5, faceY + 3, bSize, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = "#fde047"; c.font = '900 10px sans-serif';
         c.fillText("Zzz", 9, headY - 6 - ((time * 0.015) % 12));
       } else {
         const eyes = num === 1 ? [0] : [-3.5, 3.5];
         for (const ex of eyes) {
-          c.fillStyle = "#fff";
-          c.beginPath(); c.arc(ex, faceCenterY, isStartled ? 3.5 : 2.6, 0, Math.PI * 2); c.fill();
-          c.fillStyle = "#0f172a";
-          c.beginPath(); c.arc(ex, faceCenterY + (isDragging ? 1 : 0), 1.3, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#fff"; c.beginPath(); c.arc(ex, faceY, isStartled ? 3.8 : 2.7, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#0f172a"; c.beginPath(); c.arc(ex, faceY + (isDragging ? 1 : 0), 1.4, 0, Math.PI * 2); c.fill();
         }
-        // Cool Sunglasses in Garage / Pool (for 2 & 5 or carrying glasses!)
+        if (isStartled) {
+          // Shocked O_O mouth!
+          c.fillStyle = "#7f1d1d"; c.beginPath(); c.arc(0, faceY + 5, 3, 0, Math.PI * 2); c.fill();
+        }
         if ((roomType === "garage" && (num === 2 || num === 5)) || (res.prop === "glasses" && roomType === "pool")) {
-          c.fillStyle = "#0f172a";
-          c.fillRect(-6, faceCenterY - 2, 5, 3.5); c.fillRect(1, faceCenterY - 2, 5, 3.5);
+          c.fillStyle = "#0f172a"; c.fillRect(-6, faceY - 2, 5, 3.5); c.fillRect(1, faceY - 2, 5, 3.5);
         }
       }
 
-      // Context Hats & Props (Chef Hat / Sleep Cap / Cream / Suitcase / Pinwheel!)
-      if (isSleeping || (nightMode && roomType === "kitchen")) {
-        // Cozy blue sleep cap
-        c.fillStyle = "#6366f1";
-        c.beginPath(); c.moveTo(-7, headY + 2); c.lineTo(0, headY - 10); c.lineTo(8, headY + 2); c.closePath(); c.fill();
-        c.fillStyle = "#fff"; c.beginPath(); c.arc(0, headY - 11, 3, 0, Math.PI * 2); c.fill();
-      } else if (roomType === "kitchen") {
-        // Chef Hat! (Slides down on #1!)
+      // Visual Story Props (No text needed to laugh!)
+      if (roomType === "kitchen" && !isSleeping && !nightMode) {
+        // Chef Hat!
         const chefY = num === 1 ? headY + 3 : headY - 5;
-        c.fillStyle = "#ffffff"; c.strokeStyle = "#cbd5e1"; c.lineWidth = 1.5;
+        c.fillStyle = "#fff"; c.strokeStyle = "#cbd5e1"; c.lineWidth = 1.5;
         c.beginPath(); c.arc(0, chefY - 3, 7, 0, Math.PI * 2); c.arc(-5, chefY, 5, 0, Math.PI * 2); c.arc(5, chefY, 5, 0, Math.PI * 2); c.fill(); c.stroke();
-        if (num === 5) { // Cream splat on #5's face!
-          c.fillStyle = "#fff"; c.beginPath(); c.arc(0, faceCenterY + 3, 5, 0, Math.PI * 2); c.fill();
+        // #2 drumming with TWO animated spoons + musical notes!
+        if (num === 2) {
+          const drum = Math.sin(time * 0.02) * 5;
+          c.strokeStyle = "#94a3b8"; c.lineWidth = 2.5;
+          c.beginPath(); c.moveTo(-8, -10); c.lineTo(-16, -16 + drum); c.moveTo(8, -10); c.lineTo(16, -16 - drum); c.stroke();
+          c.fillStyle = "#f59e0b"; c.font = '900 11px sans-serif';
+          c.fillText("♪", -18, -22 - Math.abs(drum));
         }
+        // Flour/Cream splat on face!
+        if (num === 5 || (roomP && roomP.kitchen && roomP.kitchen.flourOnFace)) {
+          c.fillStyle = "#ffffff"; c.beginPath(); c.arc(0, faceY + 3, 5.5, 0, Math.PI * 2); c.fill();
+        }
+      } else if (isSleeping || isStartled || (nightMode && roomType === "kitchen")) {
+        // Blue sleep cap (flies up when startled!)
+        const capFly = isStartled ? -14 : 0;
+        c.fillStyle = "#6366f1";
+        c.beginPath(); c.moveTo(-7, headY + 2 + capFly); c.lineTo(0, headY - 10 + capFly); c.lineTo(8, headY + 2 + capFly); c.closePath(); c.fill();
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(0, headY - 11 + capFly, 3, 0, Math.PI * 2); c.fill();
+      } else if (roomType === "roof" && weather.type === "rain") {
+        // Cute tiny umbrella in the rain!
+        c.strokeStyle = "#334155"; c.lineWidth = 2; c.beginPath(); c.moveTo(8, headY + 4); c.lineTo(8, headY - 14); c.stroke();
+        c.fillStyle = "#f43f5e"; c.beginPath(); c.arc(8, headY - 12, 13, Math.PI, 0); c.closePath(); c.fill();
       } else if (res.prop === "pinwheel" || (roomType === "roof" && !nightMode)) {
-        // Spinning mini pinwheel in hand!
         c.save(); c.translate(12, headY + 4); c.rotate(time * 0.012);
         ["#ef4444","#facc15","#38bdf8","#22c55e"].forEach((col) => { c.rotate(Math.PI / 2); c.fillStyle = col; c.fillRect(-2, -7, 4, 7); });
         c.restore();
       }
 
-      // Suitcase during move-in ceremony!
-      if (res.suitcase && res.state === "entering") {
-        rrect(c, 9, -11, 10, 9, 2);
-        c.fillStyle = "#b45309"; c.fill();
+      // Carrying cross-room prop icon right beside resident!
+      if (res.prop && PROP_ICONS[res.prop] && res.prop !== "glasses" && res.prop !== "pinwheel") {
+        c.font = '14px sans-serif';
+        c.fillText(PROP_ICONS[res.prop], 13, -12);
       }
 
-      // Floating Numberling above resident!
-      c.fillStyle = "#ffffff";
-      c.strokeStyle = "#0f172a"; c.lineWidth = 2.5;
-      c.font = '900 13px "Microsoft YaHei", sans-serif';
-      c.textAlign = "center";
-      c.strokeText(String(num), 0, headY - 9);
-      c.fillText(String(num), 0, headY - 9);
+      if (res.suitcase && res.state === "entering") {
+        rrect(c, 9, -11, 10, 9, 2); c.fillStyle = "#b45309"; c.fill();
+      }
 
+      // Crisp Numberling
+      c.fillStyle = "#ffffff"; c.strokeStyle = "#0f172a"; c.lineWidth = 2.6;
+      c.font = '900 13px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+      c.strokeText(String(num), 0, headY - 10); c.fillText(String(num), 0, headY - 10);
       c.restore();
     }
 
-    // ==================== MAIN LOOP (Delta-Time Smooth Across 60/120Hz iPad!) ====================
+    // ==================== MAIN DELTA-TIME RENDER LOOP ====================
     let lastFrameMs = performance.now();
     function render(now) {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameMs) / 1000));
       lastFrameMs = now;
+
+      // Smooth Camera Lerp (P0-2!)
+      const camSpeed = Math.min(1, dt * 6.5);
+      cam.zoom += (cam.tZoom - cam.zoom) * camSpeed;
+      cam.panX += (cam.tPanX - cam.panX) * camSpeed;
+      cam.panY += (cam.tPanY - cam.panY) * camSpeed;
 
       // Update Room timers & Elevators
       for (const p of pieces) {
@@ -1525,163 +1513,219 @@
       }
       updateElevators(dt);
 
-      // Free mode idle auto-invite after 5s
+      // Update Drivable Red Sports Car coasting (clamped smoothly inside visible house road!)
+      if (car.out && !(drag.active && drag.kind === "car")) {
+        const minRoadX = Math.max(55, (-cam.panX) / cam.zoom + 45);
+        const maxRoadX = Math.min(820, (canvas.width - cam.panX) / cam.zoom - 45);
+        if (Math.abs(car.vx) > 2) {
+          car.x = Math.max(minRoadX, Math.min(maxRoadX, car.x + car.vx * dt));
+          car.wheelRot += (car.vx * dt) * 0.14;
+          car.vx *= Math.pow(0.08, dt);
+        } else {
+          car.vx = 0;
+          car.x = Math.max(minRoadX, Math.min(maxRoadX, car.x));
+        }
+      }
+
+      // P2 Gentle Ambient Weather Timer (every ~75s in dollhouse daytime)
+      if (!nightMode && isDollhouseMode()) {
+        weather.timer -= dt;
+        if (weather.timer <= 0) {
+          if (weather.type === "clear") {
+            weather.type = Math.random() < 0.5 ? "rainbow" : "rain";
+            weather.timer = 18;
+            if (weather.type === "rainbow") showToast("🌈 哇！天空出现大彩虹啦！点彩虹会冒星星哦！", 3000);
+            else showToast("🌧️ 下小雨啦！屋顶的小人撑起小红伞咯！", 2800);
+          } else {
+            weather.type = "clear";
+            weather.timer = 75;
+          }
+        }
+      } else { weather.type = "clear"; }
+
+      // Free mode idle auto-invite
       if (activeMode === "free" && pieces.length > 0 && lastBuildTime > 0 && now - lastBuildTime > 5000) {
         residents.forEach((r) => {
           if (!r.visible) {
             r.visible = true; r.state = "entering"; r.suitcase = true;
-            r.x = r.key === "cat" ? 920 : -45; r.y = YARD_Y; r.tx = r.homeX; r.ty = YARD_Y;
+            r.x = r.key === "cat" ? 860 : -45; r.y = YARD_Y; r.tx = r.homeX; r.ty = YARD_Y;
           }
         });
         lastBuildTime = 0;
+        saveCurrentHouse();
       }
 
-      // Night Mode 3-Phase Progression + Midnight Kitty Horn Prank!
+      // Night Mode + Midnight Kitty Horn Prank!
       if (nightMode) {
         nightElapsed += dt;
-        // Occasional shooting star!
-        if (!shootingStar.active && Math.random() < dt * 0.16) {
-          shootingStar = { active: true, x: 120 + Math.random() * 520, y: 30 + Math.random() * 80, vx: 260, vy: 85, life: 1 };
+        if (!shootingStar.active && Math.random() < dt * 0.18) {
+          shootingStar = { active: true, x: 140 + Math.random() * 480, y: 30 + Math.random() * 80, vx: 260, vy: 85, life: 1 };
         }
-        // After 3s in night mode, living-room/garage residents gently fall asleep!
-        if (nightElapsed > 2.5) {
+        if (nightElapsed > 2.4) {
           for (const r of residents) {
             if (r.visible && r.state !== "dragging" && r.state !== "startled" && r.roomId) {
               const p = pieces.find((x) => x.id === r.roomId);
               if (p && (p.room === "living" || p.room === "garage" || p.room === "elevator")) {
-                r.state = "sleeping";
-                r.sleepT += dt;
+                r.state = "sleeping"; r.sleepT += dt;
                 if (p.room === "living" && r.sleepT > 2) sfxSnore();
               }
             }
           }
         }
-        // Rare Midnight Kitty Horn Prank (once per night when a garage exists & residents asleep!)
-        const garageP = pieces.find((x) => x.room === "garage");
+        const gp = pieces.find((x) => x.room === "garage");
         const sleepers = residents.filter((r) => r.state === "sleeping");
-        if (!nightPrankDone && nightElapsed > 8.5 && garageP && sleepers.length >= 1) {
+        if (!nightPrankDone && nightElapsed > 8.5 && gp && sleepers.length >= 1) {
           const cat = residents.find((r) => r.key === "cat");
           if (cat && cat.visible && cat.state !== "dragging") {
-            nightPrankDone = true;
-            nightPrankTimer = 2.4;
-            cat.roomId = garageP.id;
-            const gPos = getRoomSlotPos(garageP, 0, true);
+            nightPrankDone = true; nightPrankTimer = 2.4;
+            cat.roomId = gp.id;
+            const gPos = getRoomSlotPos(gp, 0, true);
             cat.tx = gPos.x; cat.ty = gPos.y;
             sfxHonk();
             sleepers.forEach((r) => { r.state = "startled"; });
-            showToast("😹 嘟——！半夜小猫溜进车库按喇叭，把大家都吓醒啦！", 3400);
+            showToast("😹 嘟——！半夜小猫溜进车库按喇叭，大家睡帽都吓飞啦！", 3400);
           }
         }
         if (nightPrankTimer > 0) {
           nightPrankTimer -= dt;
-          if (nightPrankTimer <= 0) {
-            residents.forEach((r) => { if (r.state === "startled") r.state = "sleeping"; });
-          }
+          if (nightPrankTimer <= 0) residents.forEach((r) => { if (r.state === "startled") r.state = "sleeping"; });
         }
       } else {
-        nightElapsed = 0;
-        nightPrankDone = false;
+        nightElapsed = 0; nightPrankDone = false;
         for (const r of residents) {
           if (r.state === "sleeping" || r.state === "startled") r.state = r.roomId ? "performing" : "idle";
         }
       }
 
-      // Smoothly update Resident positions (Elevator riders locked to Cabin Parent Coords!)
+      // Smooth Resident Motion & Dive Arc
       for (const res of residents) {
+        if (res.diveT > 0) {
+          res.diveT = Math.max(0, res.diveT - dt * 1.4);
+          if (res.diveT === 0) { sfxSplash(); spawnSparkles(res.x, res.y - 10, "#38bdf8", 16); }
+        }
         if (!res.visible || res.state === "dragging") continue;
         const rp = pieces.find((p) => p.id === res.roomId);
         if (rp) {
           const target = getRoomSlotPos(rp, res.slotIdx, res.key === "cat");
-          res.tx = target.x;
-          res.ty = target.y;
+          res.tx = target.x; res.ty = target.y;
           if (rp.room === "elevator") {
-            // Instant parent-child lock to cabin Y!
-            res.x += (res.tx - res.x) * Math.min(1, dt * 14);
-            res.y = res.ty;
-            continue;
+            res.x += (res.tx - res.x) * Math.min(1, dt * 15);
+            res.y = res.ty; continue;
           }
         }
-        res.x += (res.tx - res.x) * Math.min(1, dt * 9);
-        res.y += (res.ty - res.y) * Math.min(1, dt * 9);
+        res.x += (res.tx - res.x) * Math.min(1, dt * 9.5);
+        res.y += (res.ty - res.y) * Math.min(1, dt * 9.5);
         if (res.state === "entering" && Math.hypot(res.tx - res.x, res.ty - res.y) < 4) {
-          res.state = "idle";
-          res.arrived = true;
-          res.suitcase = false;
+          res.state = "idle"; res.arrived = true; res.suitcase = false;
         }
       }
 
-      // ==================== PAINT CANVAS ====================
+      // ==================== PAINT ====================
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Sky
-      const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      // Background Sky (fills full canvas)
+      const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
       if (nightMode) { sky.addColorStop(0, "#0f172a"); sky.addColorStop(0.65, "#1e1b4b"); sky.addColorStop(1, "#312e81"); }
+      else if (weather.type === "rain") { sky.addColorStop(0, "#64748b"); sky.addColorStop(0.7, "#94a3b8"); sky.addColorStop(1, "#cbd5e1"); }
       else { sky.addColorStop(0, "#7dd3fc"); sky.addColorStop(0.7, "#bae6fd"); sky.addColorStop(1, "#e0f2fe"); }
       ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Apply Smooth Auto-Zoom Camera Transform!
+      ctx.save();
+      ctx.translate(cam.panX, cam.panY);
+      ctx.scale(cam.zoom, cam.zoom);
+
+      // Sky Details (Stars/Moon or Sun/Clouds/Rainbow)
       if (nightMode) {
         for (const st of bgStars) {
-          ctx.fillStyle = `rgba(254, 240, 138, ${0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + st.ph))})`;
+          ctx.fillStyle = `rgba(254,240,138,${0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + st.ph))})`;
           ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
         }
         if (shootingStar.active) {
-          shootingStar.x += shootingStar.vx * dt;
-          shootingStar.y += shootingStar.vy * dt;
-          shootingStar.life -= dt * 1.1;
+          shootingStar.x += shootingStar.vx * dt; shootingStar.y += shootingStar.vy * dt; shootingStar.life -= dt * 1.1;
           if (shootingStar.life <= 0) shootingStar.active = false;
           else {
             ctx.strokeStyle = `rgba(254,240,138,${shootingStar.life})`; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(shootingStar.x, shootingStar.y);
-            ctx.lineTo(shootingStar.x - 36, shootingStar.y - 12); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(shootingStar.x, shootingStar.y); ctx.lineTo(shootingStar.x - 36, shootingStar.y - 12); ctx.stroke();
           }
         }
-        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(805, 58, 25, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#1e1b4b"; ctx.beginPath(); ctx.arc(816, 52, 21, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(620, 120, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1e1b4b"; ctx.beginPath(); ctx.arc(630, 115, 19, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.fillStyle = "rgba(253, 224, 71, 0.35)"; ctx.beginPath(); ctx.arc(805, 58, 38, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(805, 58, 25, 0, Math.PI * 2); ctx.fill();
+        if (weather.type === "rainbow") {
+          const rbCols = ["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#6366f1","#a855f7"];
+          rbCols.forEach((col, i) => {
+            ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.arc(440, GROUND_Y, 270 - i * 8, Math.PI, 0); ctx.stroke();
+          });
+          ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = "rgba(253,224,71,0.35)"; ctx.beginPath(); ctx.arc(780, 72, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(780, 72, 24, 0, Math.PI * 2); ctx.fill();
         for (const cl of clouds) {
           cl.x += cl.v * dt; if (cl.x > 940) cl.x = -80;
           ctx.fillStyle = "rgba(255,255,255,0.85)";
-          ctx.beginPath();
-          ctx.arc(cl.x, cl.y, 16 * cl.s, 0, Math.PI * 2);
-          ctx.arc(cl.x + 16 * cl.s, cl.y - 5 * cl.s, 20 * cl.s, 0, Math.PI * 2);
-          ctx.arc(cl.x + 34 * cl.s, cl.y, 15 * cl.s, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cl.x, cl.y, 15 * cl.s, 0, Math.PI * 2); ctx.arc(cl.x + 15 * cl.s, cl.y - 5 * cl.s, 19 * cl.s, 0, Math.PI * 2); ctx.arc(cl.x + 32 * cl.s, cl.y, 14 * cl.s, 0, Math.PI * 2); ctx.fill();
         }
       }
 
-      // Hills + Lawn + Cozy Promenade
+      // Hills, Grass, Driveway Road & Puddles!
       ctx.fillStyle = nightMode ? "#14532d" : "#86efac";
-      ctx.beginPath();
-      ctx.ellipse(150, GROUND_Y + 8, 210, 56, 0, Math.PI, 0);
-      ctx.ellipse(740, GROUND_Y + 10, 230, 64, 0, Math.PI, 0); ctx.fill();
-
+      ctx.beginPath(); ctx.ellipse(150, GROUND_Y + 8, 250, 56, 0, Math.PI, 0); ctx.ellipse(740, GROUND_Y + 10, 260, 64, 0, Math.PI, 0); ctx.fill();
       ctx.fillStyle = nightMode ? "#166534" : "#4ade80";
-      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-      ctx.fillStyle = nightMode ? "#334155" : "#e2e8f0";
-      ctx.fillRect(0, GROUND_Y + 12, canvas.width, 18);
+      ctx.fillRect(-300, GROUND_Y, 1500, 300);
+      // Driveway Road
+      ctx.fillStyle = nightMode ? "#334155" : "#cbd5e1";
+      ctx.fillRect(-300, GROUND_Y + 12, 1500, 22);
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.setLineDash([12, 12]);
-      ctx.beginPath(); ctx.moveTo(0, GROUND_Y + 21); ctx.lineTo(canvas.width, GROUND_Y + 21); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Subtle Grid
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          ctx.strokeStyle = nightMode ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.07)";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(GRID_X + c * CELL, GROUND_Y - (r + 1) * CELL, CELL, CELL);
+      ctx.beginPath(); ctx.moveTo(-300, GROUND_Y + 23); ctx.lineTo(1200, GROUND_Y + 23); ctx.stroke(); ctx.setLineDash([]);
+      // Cute splashable blue puddles on the road!
+      if (car.out) {
+        for (const pud of roadPuddles) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.7)";
+          ctx.beginPath(); ctx.ellipse(pud.x, GROUND_Y + 24, pud.r, 5.5, 0, 0, Math.PI * 2); ctx.fill();
         }
       }
 
-      // Highlight rooms if dragging resident OR waiting in elevator!
-      const waitingElev = pieces.find((p) => p.room === "elevator" && p.elev && p.elev.state === "waiting");
-      const elevReachIds = waitingElev ? new Set(getReachableRoomsForElevator(waitingElev).map((x) => x.id)) : null;
+      // Fade out background grid once house is finished (P0-2!)
+      if (!isDollhouseMode()) {
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            ctx.strokeStyle = nightMode ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.08)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(GRID_X + c * CELL, GROUND_Y - (r + 1) * CELL, CELL, CELL);
+          }
+        }
+      }
 
-      // Draw Placed Rooms
+      // Highlight logic
+      const waitingElev = pieces.find((p) => p.room === "elevator" && p.elev && p.elev.state === "waiting");
+      const elevReachIds = waitingElev ? new Set(getReachableRooms(waitingElev).map((x) => x.id)) : null;
+
+      // Draw Rooms
       const blink = (Math.floor(now / 230) % 16) === 0;
       for (const p of pieces) {
-        const glow = (drag.active && drag.kind === "resident") || Boolean(selectedResidentKey) || (elevReachIds && elevReachIds.has(p.id));
-        drawRoomPiece(ctx, p, now, blink, glow);
+        let hStyle = null;
+        if (drag.active && drag.kind === "resident" && drag.hoverRoomId === p.id) hStyle = "target";
+        else if (selectedResidentKey || (elevReachIds && elevReachIds.has(p.id))) hStyle = "soft";
+        drawRoomPiece(ctx, p, now, blink, hStyle);
+      }
+
+      // Draw WYSIWYG Target Room Floating Pill ABOVE all rooms so upper floors never clip it!
+      if (drag.active && drag.kind === "resident" && drag.hoverRoomId) {
+        const tp = pieces.find((x) => x.id === drag.hoverRoomId);
+        if (tp) {
+          const tr = getPieceRect(tp);
+          const rm = ROOM_TYPES.find((x) => x.id === tp.room);
+          ctx.save();
+          rrect(ctx, tr.x + tr.w / 2 - 46, tr.y + tr.h / 2 - 13, 92, 26, 12);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.fill();
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#fde047"; ctx.font = '900 12px "Microsoft YaHei", sans-serif';
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(`放进 ${rm.icon}${rm.name}`, tr.x + tr.w / 2, tr.y + tr.h / 2);
+          ctx.restore();
+        }
       }
 
       // LEGO Step Guide Slot
@@ -1693,24 +1737,20 @@
         ctx.save();
         targetCells.forEach(([c, r], idx) => {
           rrect(ctx, GRID_X + c * CELL + 3, GROUND_Y - (r + 1) * CELL + 3, CELL - 6, CELL - 6, 11);
-          ctx.fillStyle = cellColor(st.num, idx);
-          ctx.globalAlpha = 0.22 + pulse * 0.18; ctx.fill();
+          ctx.fillStyle = cellColor(st.num, idx); ctx.globalAlpha = 0.22 + pulse * 0.18; ctx.fill();
           ctx.globalAlpha = 0.95; ctx.setLineDash([7, 5]); ctx.lineWidth = 3.5; ctx.strokeStyle = "#f59e0b"; ctx.stroke(); ctx.setLineDash([]);
         });
         const minC = Math.min(...targetCells.map((x) => x[0])), maxC = Math.max(...targetCells.map((x) => x[0]));
         const minR = Math.min(...targetCells.map((x) => x[1])), maxR = Math.max(...targetCells.map((x) => x[1]));
-        const cx = GRID_X + ((minC + maxC + 1) / 2) * CELL;
-        const cy = GROUND_Y - ((minR + maxR + 1) / 2) * CELL;
         const rm = ROOM_TYPES.find((x) => x.id === st.room);
-        ctx.font = '900 20px "Microsoft YaHei", sans-serif';
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = '900 20px "Microsoft YaHei", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillStyle = "#0f172a";
-        ctx.fillText(`${rm.icon} 点这里放 ${st.num}`, cx, cy);
+        ctx.fillText(`${rm.icon} ${st.num}`, GRID_X + ((minC + maxC + 1) / 2) * CELL, GROUND_Y - ((minR + maxR + 1) / 2) * CELL);
         ctx.restore();
       }
 
-      // Free Mode Hover Ghost (only when NOT dragging a resident)
-      if (activeMode === "free" && hoverCell && !(drag.active && drag.kind === "resident") && !selectedResidentKey) {
+      // Free Mode Hover Ghost
+      if (activeMode === "free" && hoverCell && !drag.active && !selectedResidentKey) {
         const occ = buildOcc();
         if (freeEraseMode) {
           const hit = occ.get(hoverCell.col + "," + hoverCell.row);
@@ -1735,189 +1775,160 @@
         }
       }
 
-      // Driving Sports Car on road!
-      if (drivingCar.active) {
-        drivingCar.t += dt;
-        if (drivingCar.t < 1.0) drivingCar.x += 260 * dt;
-        else if (drivingCar.t < 2.0) drivingCar.x -= 260 * dt;
-        else drivingCar.active = false;
-        drawMiniCar(ctx, drivingCar.x, GROUND_Y - 2, 72, true, drivingCar.hasDuck);
+      // P1 Drivable Red Sports Car on the Driveway Road!
+      if (car.out) {
+        drawMiniCar(ctx, car.x - 36, GROUND_Y - 1, 72, car.lightsOn || nightMode, car.hasDuck, car.wheelRot);
       }
 
-      // Draw Clickable Pool Bubbles!
+      // Flying Strawberries animation!
+      for (let i = flyingBerries.length - 1; i >= 0; i--) {
+        const fb = flyingBerries[i];
+        fb.t += dt * 2.2;
+        if (fb.t < 0) continue;
+        if (fb.t >= 1) { sfxPop(); flyingBerries.splice(i, 1); continue; }
+        const u = fb.t;
+        const bx = fb.sx + (fb.tx - fb.sx) * u;
+        const by = fb.sy + (fb.ty - fb.sy) * u - Math.sin(u * Math.PI) * 28;
+        ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#22c55e"; ctx.fillRect(bx - 2, by - 6, 4, 2.5);
+      }
+
+      // Clickable Pool Bubbles
       for (let i = clickableBubbles.length - 1; i >= 0; i--) {
-        const b = clickableBubbles[i];
-        b.y -= 9 * dt;
-        b.life -= dt;
+        const b = clickableBubbles[i]; b.y -= 8 * dt; b.life -= dt;
         if (b.life <= 0) { clickableBubbles.splice(i, 1); continue; }
-        ctx.fillStyle = "rgba(255,255,255,0.65)";
-        ctx.strokeStyle = b.color; ctx.lineWidth = 2;
+        ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.strokeStyle = b.color; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(b.x + Math.sin(now * 0.005 + i) * 3, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Draw Residents (non-dragged first, dragged on top!)
-      for (const res of residents) {
-        if (res.state !== "dragging") drawResident(ctx, res, now, blink);
-      }
-      for (const res of residents) {
-        if (res.state === "dragging") drawResident(ctx, res, now, blink);
+      // Draw Residents (back-to-front by Y, dragged always on top!)
+      const sortedRes = [...residents].filter((r) => r.state !== "dragging").sort((a, b) => a.y - b.y);
+      for (const res of sortedRes) drawResident(ctx, res, now);
+      for (const res of residents) if (res.state === "dragging") drawResident(ctx, res, now);
+
+      // Gentle Rain overlay if weather is rain
+      if (weather.type === "rain") {
+        ctx.strokeStyle = "rgba(224,242,254,0.6)"; ctx.lineWidth = 2;
+        for (let i = 0; i < 24; i++) {
+          const rx = ((i * 73 + now * 0.08) % 900);
+          const ry = ((i * 97 + now * 0.35) % GROUND_Y);
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 12); ctx.stroke();
+        }
       }
 
-      // Hint ribbon on yard when residents arrived and none placed in rooms yet!
-      if (residents.some((r) => r.visible && r.arrived) && residents.every((r) => !r.roomId)) {
-        ctx.save();
-        ctx.fillStyle = nightMode ? "#fde68a" : "#1e3a8a";
-        ctx.font = '900 14px "Microsoft YaHei", sans-serif';
-        ctx.textAlign = "center";
-        ctx.fillText("👆 拖起底下的数字小人或小橘猫，放进任意房间玩过家家吧！", 440, 540);
-        ctx.restore();
-      }
-
-      // Golden "5" math celebration pop!
-      if (goldenNumberPop.active) {
-        goldenNumberPop.t -= dt;
-        goldenNumberPop.y -= 14 * dt;
-        if (goldenNumberPop.t <= 0) goldenNumberPop.active = false;
+      // Golden Pop ("✨ 5 ✨")
+      if (goldenPop.active) {
+        goldenPop.t -= dt; goldenPop.y -= 12 * dt;
+        if (goldenPop.t <= 0) goldenPop.active = false;
         else {
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, goldenNumberPop.t);
-          ctx.font = '900 32px "Microsoft YaHei", sans-serif';
-          ctx.textAlign = "center";
-          ctx.strokeStyle = "#92400e"; ctx.lineWidth = 5;
-          ctx.strokeText(goldenNumberPop.text, goldenNumberPop.x, goldenNumberPop.y);
-          ctx.fillStyle = "#fde047";
-          ctx.fillText(goldenNumberPop.text, goldenNumberPop.x, goldenNumberPop.y);
+          ctx.save(); ctx.globalAlpha = Math.min(1, goldenPop.t);
+          ctx.font = '900 30px "Microsoft YaHei", sans-serif'; ctx.textAlign = "center";
+          ctx.strokeStyle = "#92400e"; ctx.lineWidth = 5; ctx.strokeText(goldenPop.text, goldenPop.x, goldenPop.y);
+          ctx.fillStyle = "#fde047"; ctx.fillText(goldenPop.text, goldenPop.x, goldenPop.y);
           ctx.restore();
         }
       }
 
       // Particles & Fireworks
       for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt * 1.6;
+        const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt * 1.6;
         if (pt.life <= 0) { particles.splice(i, 1); continue; }
         ctx.globalAlpha = pt.life; ctx.fillStyle = pt.color;
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2); ctx.fill();
       }
       for (let i = fireworks.length - 1; i >= 0; i--) {
-        const fw = fireworks[i];
-        fw.x += fw.vx * dt; fw.y += fw.vy * dt; fw.vy += 120 * dt; fw.life -= dt * 1.1;
+        const fw = fireworks[i]; fw.x += fw.vx * dt; fw.y += fw.vy * dt; fw.vy += 120 * dt; fw.life -= dt * 1.1;
         if (fw.life <= 0) { fireworks.splice(i, 1); continue; }
         ctx.globalAlpha = fw.life; ctx.fillStyle = fw.color;
         drawStar(ctx, fw.x, fw.y, 6 * fw.life, 3 * fw.life); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      ctx.restore(); // end camera transform!
 
       requestAnimationFrame(render);
     }
 
-    // ==================== UNIFIED POINTER EVENTS (Codex Pitfall #1 Priority!) ====================
-    function toCanvasPt(e) {
+    // ==================== UNIFIED POINTER EVENTS (P0-1 WYSIWYG + Car + Elevator Drag!) ====================
+    function eventToWorld(e) {
       const rect = canvas.getBoundingClientRect();
-      return {
-        x: (e.clientX - rect.left) * (canvas.width / rect.width),
-        y: (e.clientY - rect.top) * (canvas.height / rect.height)
-      };
+      const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
+      return screenToWorld(sx, sy);
     }
-
-    function ptToCell(pt) {
-      const col = Math.floor((pt.x - GRID_X) / CELL);
-      const row = Math.floor((GROUND_Y - pt.y) / CELL);
+    function ptToCell(wPt) {
+      const col = Math.floor((wPt.x - GRID_X) / CELL);
+      const row = Math.floor((GROUND_Y - wPt.y) / CELL);
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
       return { col, row };
     }
-
-    function hitTestResident(pt) {
-      // Generous 56x56 hit area around resident body!
-      for (let i = residents.length - 1; i >= 0; i--) {
-        const r = residents[i];
+    function hitTestResident(wPt) {
+      let best = null, bestD = 30;
+      for (const r of residents) {
         if (!r.visible) continue;
-        if (Math.abs(pt.x - r.x) <= 28 && pt.y >= r.y - 54 && pt.y <= r.y + 14) {
-          return r;
-        }
+        const cy = r.y - 20;
+        const d = Math.hypot(wPt.x - r.x, wPt.y - cy);
+        if (d < bestD) { bestD = d; best = r; }
       }
-      return null;
+      return best;
     }
 
-    function findClosestRoomAt(pt, tolerance = 24) {
-      for (let i = pieces.length - 1; i >= 0; i--) {
-        const p = pieces[i];
-        const r = getPieceRect(p);
-        if (pt.x >= r.x - tolerance && pt.x <= r.x + r.w + tolerance &&
-            pt.y >= r.y - tolerance && pt.y <= r.y + r.h + tolerance) {
-          return p;
-        }
-      }
-      return null;
-    }
-
-    function triggerRoomSecondaryGag(piece) {
-      piece.gagTimer = 1.6;
-      piece.activeAnim = 1.6;
+    function triggerRoomTap(piece, wPt) {
+      piece.gagTimer = 1.4;
+      piece.activeAnim = 1.4;
       const r = getPieceRect(piece);
-      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-      const inRoom = residents.filter((x) => x.roomId === piece.id);
-
+      if (piece.room === "kitchen") {
+        stirKitchenBowl(piece);
+        return;
+      }
       if (piece.room === "garage") {
         sfxHonk();
-        drivingCar = { active: true, pieceId: piece.id, x: r.x + 12, t: 0, hasDuck: inRoom.some((x) => x.prop === "duck") };
-        spawnSparkles(r.x + 20, GROUND_Y + 8, "#f43f5e", 14);
-        showToast("🚗 嘀嘀！小红车喷着爱心烟圈开出去兜风啦！", 2200);
-      } else if (piece.room === "elevator") {
-        sfxDing();
-        spawnSparkles(cx, cy, "#fde047", 14);
-        showToast("⬆️ 呼——！电梯轻轻一颠，里面的小人浮起来啦！", 2000);
-      } else if (piece.room === "pool") {
-        sfxSplash();
-        spawnSparkles(cx, cy, "#38bdf8", 16);
-        showToast("🐥 噗通！小黄鸭从水面弹起，蹦到小人头顶上！", 2100);
-      } else if (piece.room === "kitchen") {
-        sfxPop();
-        spawnSparkles(cx, cy, "#facc15", 16);
-        showToast("🍿 啵啵啵！锅盖弹起飞出香甜爆米花，大家张嘴接住！", 2200);
+        car.out = !car.out;
+        car.pieceId = piece.id;
+        car.x = r.x + r.w / 2;
+        car.lightsOn = true;
+        showToast(car.out ? "🚗 小红车开上马路啦！用手指左右拖动去兜风！" : "🚗 嘀嘀！小红车倒车入库停好啦！", 2400);
+        saveCurrentHouse();
+        return;
+      }
+      if (piece.room === "pool") {
+        sfxSplash(); spawnSparkles(r.x + r.w / 2, r.y + r.h / 2, "#38bdf8", 16);
+        showToast("🐥 噗通！小黄鸭跳起来啦！", 1800);
       } else if (piece.room === "living") {
-        sfxPop();
-        spawnSparkles(cx, cy, "#ec4899", 14);
-        showToast("🛋️ 弹簧沙发启动！大家一起蹦到半空中啦！", 2100);
+        sfxPop(); spawnSparkles(r.x + r.w / 2, r.y + r.h / 2, "#ec4899", 14);
+        showToast("🛋️ 弹簧沙发！大家蹦起来啦！", 1800);
       } else if (piece.room === "roof") {
-        sfxRotate();
-        spawnSparkles(cx, r.y, "#38bdf8", 16);
-        showToast("🌬️ 呼——一阵大风吹来，屋顶风车转得飞快！", 2000);
+        sfxMorph(); spawnSparkles(r.x + r.w / 2, r.y, "#38bdf8", 14);
+        showToast("🌬️ 屋顶风车转得飞快！", 1800);
       }
     }
 
-    function handleBuildTap(cell) {
+    function handleBuildTap(cell, wPt) {
       if (!cell) return;
       const occ = buildOcc();
       const book = getBooklet();
 
-      // LEGO Guide Placement
       if (book) {
         if (currentStepIdx >= book.steps.length) {
           const hitP = occ.get(cell.col + "," + cell.row);
-          if (hitP) triggerRoomSecondaryGag(hitP.piece);
+          if (hitP) triggerRoomTap(hitP.piece, wPt);
           return;
         }
         const st = book.steps[currentStepIdx];
         const targetCells = getAbsCells(st.num, st.shapeIdx, st.col, st.row);
         const tappedTarget = targetCells.some(([c, r]) => c === cell.col && r === cell.row);
         const hitBuilt = occ.get(cell.col + "," + cell.row);
-        if (hitBuilt && !tappedTarget) {
-          triggerRoomSecondaryGag(hitBuilt.piece);
-          return;
-        }
-        if (!tappedTarget) { sfxGentle(); showToast("👆 点进金色发光虚线框里，就能咔哒吸上去哦！"); return; }
-        if (selectedNum !== st.num) { sfxGentle(); showToast(`👀 这一步需要下面闪绿光的「${NB[st.num].name}」哦！`); return; }
+        if (hitBuilt && !tappedTarget) { triggerRoomTap(hitBuilt.piece, wPt); return; }
+        if (!tappedTarget) { sfxGentle(); showToast("👆 点进发光的金色方框里哦！"); return; }
+        if (selectedNum !== st.num) { sfxGentle(); showToast(`👀 先点底下跳动的 ${st.num} 号积木！`); return; }
         if (shapeIndices[selectedNum] !== st.shapeIdx) {
-          sfxGentle();
-          showToast(`🔄 点一下「🔄 旋转」把 ${st.num} 号变成 ${NB[st.num].shapes[st.shapeIdx].label}！`);
-          return;
+          sfxGentle(); showToast(`👆 点一下「🔄 变形」把 ${st.num} 号变个形状！`); return;
         }
 
         undoStack.push({ step: currentStepIdx, pieces: pieces.map((p) => ({ ...p, cells: p.cells.map((x) => [...x]) })) });
         pieces.push({
           id: nextId++, num: st.num, shapeIdx: st.shapeIdx, col: st.col, row: st.row,
-          cells: targetCells, room: st.room, bounce: 1, activeAnim: 1.0, gagTimer: 0
+          cells: targetCells, room: st.room, bounce: 1, activeAnim: 1.0, gagTimer: 0,
+          kitchen: st.room === "kitchen" ? { stage: 0, stirs: 0, berries: 0, flourOnFace: false } : undefined
         });
         sfxSnap(st.num);
         spawnSparkles(GRID_X + (st.col + 0.5) * CELL, GROUND_Y - (st.row + 0.5) * CELL, cellColor(st.num, 0), 20);
@@ -1928,44 +1939,38 @@
             doneBooklets.add(book.id);
             try {
               localStorage.setItem(DONE_KEY, JSON.stringify([...doneBooklets]));
-              const prev = parseInt(localStorage.getItem(WIN_KEY) || "0", 10);
-              localStorage.setItem(WIN_KEY, String(prev + 1));
+              localStorage.setItem(WIN_KEY, String(parseInt(localStorage.getItem(WIN_KEY) || "0", 10) + 1));
             } catch {}
           }
-          sfxWin();
-          launchFireworks();
+          sfxWin(); launchFireworks();
           triggerMoveInCeremony();
-          showToast(`🔔 叮咚！《${book.name}》完工啦！五个数字小人和小橘猫搬进来咯！`, 4200);
+          updateCameraTarget();
+          showToast(`🔔 叮咚！《${book.name}》盖好啦！点底部小人头像或直接拖进房间玩吧！`, 4000);
         } else {
           const rm = ROOM_TYPES.find((x) => x.id === st.room);
-          showToast(`✨ 咔哒！${rm.icon} ${rm.name} 建好啦！继续下一步！`, 1800);
+          showToast(`✨ ${rm.icon} ${rm.name} 盖好啦！`, 1500);
         }
+        saveCurrentHouse();
         updateUI();
         return;
       }
 
-      // Free Creative Build
+      // Free Mode
       const hit = occ.get(cell.col + "," + cell.row);
       if (freeEraseMode) {
         if (hit) {
           undoStack.push({ step: 0, pieces: pieces.map((p) => ({ ...p, cells: p.cells.map((x) => [...x]) })) });
-          // Send residents inside back safely to lawn!
           residents.filter((r) => r.roomId === hit.piece.id).forEach(sendResidentHome);
+          if (car.pieceId === hit.piece.id) car.out = false;
           pieces = pieces.filter((p) => p.id !== hit.piece.id);
-          sfxGentle();
-          updateUI();
+          sfxGentle(); saveCurrentHouse(); updateUI();
         }
         return;
       }
-
       if (hit) {
-        // Check if an elevator is waiting for floor selection!
         const wElev = pieces.find((p) => p.room === "elevator" && p.elev && p.elev.state === "waiting");
-        if (wElev && hit.piece.id !== wElev.id) {
-          commandElevatorToRoom(wElev, hit.piece);
-          return;
-        }
-        triggerRoomSecondaryGag(hit.piece);
+        if (wElev && hit.piece.id !== wElev.id) { commandElevator(wElev, hit.piece); return; }
+        triggerRoomTap(hit.piece, wPt);
         return;
       }
 
@@ -1973,197 +1978,285 @@
       const maxDc = Math.max(...sh.cells.map((x) => x[0])), maxDr = Math.max(...sh.cells.map((x) => x[1]));
       const ac = Math.min(cell.col, COLS - 1 - maxDc), ar = Math.min(cell.row, ROWS - 1 - maxDr);
       const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
-      if (!cells.every(([c, r]) => !occ.has(c + "," + r))) {
-        sfxGentle(); showToast("这里被别的房间占住啦，换个空位或点「🔄 旋转」吧！"); return;
-      }
+      if (!cells.every(([c, r]) => !occ.has(c + "," + r))) { sfxGentle(); showToast("这里占满啦，换个空位或点「🔄 变形」！"); return; }
       undoStack.push({ step: 0, pieces: pieces.map((p) => ({ ...p, cells: p.cells.map((x) => [...x]) })) });
       pieces.push({
         id: nextId++, num: selectedNum, shapeIdx: shapeIndices[selectedNum], col: ac, row: ar,
-        cells, room: selectedRoom, bounce: 1, activeAnim: 0.9, gagTimer: 0
+        cells, room: selectedRoom, bounce: 1, activeAnim: 0.9, gagTimer: 0,
+        kitchen: selectedRoom === "kitchen" ? { stage: 0, stirs: 0, berries: 0, flourOnFace: false } : undefined
       });
       lastBuildTime = performance.now();
       sfxSnap(selectedNum);
       spawnSparkles(GRID_X + (ac + 0.5) * CELL, GROUND_Y - (ar + 0.5) * CELL, cellColor(selectedNum, 0), 16);
       maybeRevealFreeModeResidents();
+      saveCurrentHouse();
       updateUI();
     }
 
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       unlockAudio();
-      if (e.button === 2) { doRotate(); return; }
-      if (drag.active) return; // Only 1 active pointer at a time!
+      if (e.button === 2) { doMorph(); return; }
+      if (drag.active) return;
 
-      const pt = toCanvasPt(e);
-      // 0. Check clickable pool bubbles!
+      const wPt = eventToWorld(e);
+
+      // 0. Clickable Rainbow Stars or Pool Bubbles!
+      if (weather.type === "rainbow" && wPt.y < 220) {
+        sfxWin(); spawnSparkles(wPt.x, wPt.y, "#facc15", 16); return;
+      }
       for (let i = clickableBubbles.length - 1; i >= 0; i--) {
         const b = clickableBubbles[i];
-        if (Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r + 12) {
-          clickableBubbles.splice(i, 1);
-          sfxPop();
-          spawnSparkles(b.x, b.y, b.color, 6);
-          return;
+        if (Math.hypot(wPt.x - b.x, wPt.y - b.y) <= b.r + 12) {
+          clickableBubbles.splice(i, 1); sfxPop(); spawnSparkles(b.x, b.y, b.color, 6); return;
         }
       }
 
-      // Priority 1: Check Resident hit (both on lawn and inside rooms!)
-      const hitRes = hitTestResident(pt);
-      if (hitRes && !freeEraseMode) {
-        drag.active = true;
-        drag.pointerId = e.pointerId;
-        drag.kind = "resident";
-        drag.resKey = hitRes.key;
-        drag.startX = pt.x; drag.startY = pt.y;
-        drag.curX = pt.x; drag.curY = pt.y;
-        drag.moved = false;
-        drag.isTouch = (e.pointerType === "touch");
-        try { canvas.setPointerCapture(e.pointerId); } catch {}
-        return;
-      }
-
-      // Priority 2: If a resident is selected via tap, tapping a room places them right in!
+      // 1. If a resident is ALREADY selected (e.g. from Bottom Resident Dock!), tapping ANY room moves them right in!
       if (selectedResidentKey) {
         const selRes = residents.find((r) => r.key === selectedResidentKey);
-        const roomHit = findClosestRoomAt(pt, 16);
+        const roomHit = findBestRoomForPoint(wPt);
         if (selRes && roomHit) {
           selectedResidentKey = null;
           placeResidentInRoom(selRes, roomHit);
           return;
         }
         selectedResidentKey = null;
+        updateUI();
       }
 
-      // Priority 3: If an elevator is waiting for floor selection, tapping a reachable room rides there!
-      const wElev = pieces.find((p) => p.room === "elevator" && p.elev && p.elev.state === "waiting");
-      if (wElev) {
-        const roomHit = findClosestRoomAt(pt, 8);
-        if (roomHit && roomHit.id !== wElev.id && getReachableRoomsForElevator(wElev).some((x) => x.id === roomHit.id)) {
-          commandElevatorToRoom(wElev, roomHit);
-          return;
+      // 2. Drivable Red Sports Car hit!
+      if (car.out && Math.abs(wPt.x - car.x) <= 42 && wPt.y >= GROUND_Y - 12 && wPt.y <= GROUND_Y + 34) {
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "car";
+        drag.startW = wPt; drag.pointerW = wPt; drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+
+      // 3. Resident hit!
+      const hitRes = hitTestResident(wPt);
+      if (hitRes && !freeEraseMode) {
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "resident";
+        drag.resKey = hitRes.key; drag.startW = wPt; drag.pointerW = wPt;
+        drag.hoverRoomId = null; drag.moved = false; drag.isTouch = (e.pointerType === "touch");
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+
+      // 4. Direct Elevator Cabin drag hit!
+      if (!freeEraseMode) {
+        for (const p of pieces) {
+          if (p.room !== "elevator") continue;
+          ensureElevState(p);
+          const er = getPieceRect(p);
+          if (wPt.x >= er.x && wPt.x <= er.x + er.w && wPt.y >= p.elev.y - 6 && wPt.y <= p.elev.y + 48) {
+            drag.active = true; drag.pointerId = e.pointerId; drag.kind = "elevator";
+            drag.elevPieceId = p.id; drag.startW = wPt; drag.pointerW = wPt; drag.moved = false;
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+            return;
+          }
         }
       }
 
-      // Priority 4: Build / Room Secondary Gag!
-      const cell = ptToCell(pt);
+      // 5. Waiting elevator floor tap!
+      const wElev = pieces.find((p) => p.room === "elevator" && p.elev && p.elev.state === "waiting");
+      if (wElev) {
+        const roomHit = findBestRoomForPoint(wPt);
+        if (roomHit && roomHit.id !== wElev.id && getReachableRooms(wElev).some((x) => x.id === roomHit.id)) {
+          commandElevator(wElev, roomHit); return;
+        }
+      }
+
+      // 6. Build or Room Interaction!
+      const cell = ptToCell(wPt);
       hoverCell = cell;
-      handleBuildTap(cell);
+      handleBuildTap(cell, wPt);
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      const pt = toCanvasPt(e);
-      if (drag.active && drag.kind === "resident" && e.pointerId === drag.pointerId) {
-        const dist = Math.hypot(pt.x - drag.startX, pt.y - drag.startY);
-        const res = residents.find((r) => r.key === drag.resKey);
-        if (dist > 10 && res) {
-          drag.moved = true;
-          res.state = "dragging";
-          // Lift above finger on touch so finger never blocks resident!
-          res.x = pt.x;
-          res.y = pt.y - (drag.isTouch ? 36 : 0);
+      const wPt = eventToWorld(e);
+      if (drag.active && e.pointerId === drag.pointerId) {
+        const dist = Math.hypot(wPt.x - drag.startW.x, wPt.y - drag.startW.y);
+        if (dist > 8) drag.moved = true;
+
+        if (drag.kind === "resident") {
+          drag.pointerW = wPt; // REAL pointer coordinate!
+          const res = residents.find((r) => r.key === drag.resKey);
+          if (drag.moved && res) {
+            res.state = "dragging";
+            // Visual sprite floats gently above finger on touch, BUT target room uses REAL pointerW!
+            res.x = wPt.x;
+            res.y = wPt.y - (drag.isTouch ? 28 : 0);
+            const target = findBestRoomForPoint(drag.pointerW);
+            drag.hoverRoomId = target ? target.id : null;
+          }
+        } else if (drag.kind === "car") {
+          const dx = wPt.x - drag.pointerW.x;
+          drag.pointerW = wPt;
+          if (drag.moved) {
+            const minRoadX = Math.max(55, (-cam.panX) / cam.zoom + 45);
+            const maxRoadX = Math.min(820, (canvas.width - cam.panX) / cam.zoom - 45);
+            car.x = Math.max(minRoadX, Math.min(maxRoadX, car.x + dx));
+            car.vx = Math.max(-200, Math.min(200, dx * 6));
+            car.wheelRot += dx * 0.14;
+            for (const pud of roadPuddles) {
+              if (Math.abs(car.x - pud.x) < 16 && Math.abs(dx) > 1.5) {
+                sfxSplash(); spawnSparkles(pud.x, GROUND_Y + 20, "#38bdf8", 10);
+              }
+            }
+          }
+        } else if (drag.kind === "elevator") {
+          const p = pieces.find((x) => x.id === drag.elevPieceId);
+          if (p && p.elev && drag.moved) {
+            const er = getPieceRect(p);
+            const clampedY = Math.max(er.y + 10, Math.min(er.y + er.h - 50, wPt.y - 21));
+            p.elev.y = clampedY;
+            p.elev.state = "idle";
+            const fl = Math.max(er.minR, Math.min(er.maxR, Math.round((GROUND_Y - clampedY - 30) / CELL)));
+            if (fl !== p.elev.floor) { p.elev.floor = fl; sfxElevChime(fl); }
+          }
         }
         return;
       }
-      hoverCell = ptToCell(pt);
+      hoverCell = ptToCell(wPt);
     });
 
-    function endResidentDrag(e, cancelled) {
-      if (!drag.active || drag.kind !== "resident" || e.pointerId !== drag.pointerId) return;
-      const res = residents.find((r) => r.key === drag.resKey);
-      drag.active = false;
-      drag.pointerId = null;
+    function endDrag(e, cancelled) {
+      if (!drag.active || e.pointerId !== drag.pointerId) return;
+      const kind = drag.kind;
+      const wasMoved = drag.moved;
+      const hoverId = drag.hoverRoomId;
+      const dropW = drag.pointerW;
+      const resKey = drag.resKey;
+      const elevId = drag.elevPieceId;
+
+      drag.active = false; drag.pointerId = null; drag.kind = null; drag.hoverRoomId = null;
       try { canvas.releasePointerCapture(e.pointerId); } catch {}
-      if (!res) return;
 
-      if (cancelled) {
-        res.state = res.roomId ? "performing" : "idle";
-        return;
-      }
-
-      if (!drag.moved) {
-        // Quick tap on resident -> bounce + wave + select!
-        res.state = res.roomId ? "performing" : "idle";
-        selectedResidentKey = (selectedResidentKey === res.key) ? null : res.key;
-        playTone(res.note, 0.12, "triangle", 0.16);
-        if (selectedResidentKey) {
-          showToast(`👋 选中了「${res.name}」！再点一下任意房间就能住进去哦！`, 2200);
+      if (kind === "car") {
+        if (!wasMoved) {
+          sfxHonk(); spawnSparkles(car.x + 28, GROUND_Y + 8, "#facc15", 10);
+          showToast("🚗 嘟嘟——！左右拖动小红车去踩马路水坑吧！", 2000);
+        } else {
+          // If dragged right back in front of home garage, park automatically!
+          const gp = pieces.find((p) => p.id === car.pieceId);
+          if (gp && Math.abs(car.x - (getPieceRect(gp).x + getPieceRect(gp).w / 2)) < 26 && Math.abs(car.vx) < 40) {
+            car.out = false; car.vx = 0; sfxDing();
+            showToast("🚗 小红车稳稳倒车入库啦！", 1800);
+          }
+          saveCurrentHouse();
         }
         return;
       }
 
-      // Dropped after dragging!
-      const dropPt = { x: res.x, y: res.y };
-      const targetRoom = findClosestRoomAt(dropPt, 26);
-      if (targetRoom) {
-        selectedResidentKey = null;
-        placeResidentInRoom(res, targetRoom);
-      } else if (dropPt.y > GROUND_Y - 10) {
-        // Dropped onto front lawn -> return home cleanly!
-        sendResidentHome(res);
-        playTone(300, 0.08, "sine", 0.12);
-      } else {
-        // Dropped in sky -> silly butt-bounce back to prior spot!
-        res.state = res.roomId ? "performing" : "idle";
-        sfxGentle();
+      if (kind === "elevator") {
+        const p = pieces.find((x) => x.id === elevId);
+        if (p && p.elev) {
+          // Snap neatly to nearest floor!
+          p.elev.y = GROUND_Y - (p.elev.floor + 1) * CELL + 12;
+          sfxDing();
+        }
+        return;
+      }
+
+      if (kind === "resident") {
+        const res = residents.find((r) => r.key === resKey);
+        if (!res) return;
+        if (cancelled) { res.state = res.roomId ? "performing" : "idle"; return; }
+
+        if (!wasMoved) {
+          res.state = res.roomId ? "performing" : "idle";
+          selectedResidentKey = (selectedResidentKey === res.key) ? null : res.key;
+          playTone(res.note, 0.12, "triangle", 0.16);
+          if (selectedResidentKey) showToast(`👋 选中了 ${res.shortName}！点一下任意房间住进去！`, 2000);
+          updateUI();
+          return;
+        }
+
+        // P0-1 WYSIWYG Drop: ALWAYS enter the EXACT room that was glowing gold!
+        const targetRoom = hoverId ? pieces.find((p) => p.id === hoverId) : null;
+        if (targetRoom) {
+          selectedResidentKey = null;
+          placeResidentInRoom(res, targetRoom);
+        } else if (dropW.y > GROUND_Y - 6) {
+          sendResidentHome(res);
+          playTone(300, 0.08, "sine", 0.12);
+        } else {
+          res.state = res.roomId ? "performing" : "idle";
+          sfxGentle();
+        }
       }
     }
 
-    canvas.addEventListener("pointerup", (e) => endResidentDrag(e, false));
-    canvas.addEventListener("pointercancel", (e) => endResidentDrag(e, true));
+    canvas.addEventListener("pointerup", (e) => endDrag(e, false));
+    canvas.addEventListener("pointercancel", (e) => endDrag(e, true));
     canvas.addEventListener("pointerleave", () => { if (!drag.active) hoverCell = null; });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    // ==================== UI BUILDERS ====================
-    function buildMiniSvg(num, shapeIdx, maxPx = 42) {
+    // ==================== UI BUILDERS (P0-3 Resident Dock + P0-5 Visual Morph!) ====================
+    function buildMiniSvg(num, shapeIdx, maxPx = 40) {
       const cells = NB[num].shapes[shapeIdx].cells;
-      const maxC = Math.max(...cells.map((x) => x[0])) + 1;
-      const maxR = Math.max(...cells.map((x) => x[1])) + 1;
-      const unit = Math.min(14, Math.floor(maxPx / Math.max(maxC, maxR)));
+      const maxC = Math.max(...cells.map((x) => x[0])) + 1, maxR = Math.max(...cells.map((x) => x[1])) + 1;
+      const unit = Math.min(13, Math.floor(maxPx / Math.max(maxC, maxR)));
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("width", String(maxC * unit + 4));
-      svg.setAttribute("height", String(maxR * unit + 4));
+      svg.setAttribute("width", String(maxC * unit + 4)); svg.setAttribute("height", String(maxR * unit + 4));
       cells.forEach(([c, r], idx) => {
         const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute("x", String(2 + c * unit));
-        rect.setAttribute("y", String(2 + (maxR - 1 - r) * unit));
-        rect.setAttribute("width", String(unit - 1.2));
-        rect.setAttribute("height", String(unit - 1.2));
-        rect.setAttribute("rx", "2.2");
-        rect.setAttribute("fill", cellColor(num, idx));
-        rect.setAttribute("stroke", NB[num].border);
-        rect.setAttribute("stroke-width", "1.3");
+        rect.setAttribute("x", String(2 + c * unit)); rect.setAttribute("y", String(2 + (maxR - 1 - r) * unit));
+        rect.setAttribute("width", String(unit - 1.2)); rect.setAttribute("height", String(unit - 1.2));
+        rect.setAttribute("rx", "2.2"); rect.setAttribute("fill", cellColor(num, idx));
+        rect.setAttribute("stroke", NB[num].border); rect.setAttribute("stroke-width", "1.3");
         svg.appendChild(rect);
       });
       return svg;
     }
 
-    function doRotate() {
-      const sh = NB[selectedNum].shapes;
-      if (sh.length <= 1) { showToast("数字 1 号不用旋转哦！"); return; }
-      shapeIndices[selectedNum] = (shapeIndices[selectedNum] + 1) % sh.length;
-      freeEraseMode = false;
-      sfxRotate();
-      showToast(`🔄 ${NB[selectedNum].name} → ${sh[shapeIndices[selectedNum]].label}！`, 1400);
-      updateUI();
+    function buildResidentAvatarSvg(res) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "42"); svg.setAttribute("height", "40");
+      if (res.key === "cat") {
+        const earL = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        earL.setAttribute("points", "8,16 11,5 18,13"); earL.setAttribute("fill", "#fb923c"); earL.setAttribute("stroke", "#9a3412"); earL.setAttribute("stroke-width", "2");
+        const earR = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        earR.setAttribute("points", "34,16 31,5 24,13"); earR.setAttribute("fill", "#fb923c"); earR.setAttribute("stroke", "#9a3412"); earR.setAttribute("stroke-width", "2");
+        const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        head.setAttribute("cx", "21"); head.setAttribute("cy", "23"); head.setAttribute("r", "13"); head.setAttribute("fill", "#fb923c"); head.setAttribute("stroke", "#9a3412"); head.setAttribute("stroke-width", "2");
+        const e1 = document.createElementNS("http://www.w3.org/2000/svg", "circle"); e1.setAttribute("cx", "16"); e1.setAttribute("cy", "22"); e1.setAttribute("r", "2.3"); e1.setAttribute("fill", "#0f172a");
+        const e2 = document.createElementNS("http://www.w3.org/2000/svg", "circle"); e2.setAttribute("cx", "26"); e2.setAttribute("cy", "22"); e2.setAttribute("r", "2.3"); e2.setAttribute("fill", "#0f172a");
+        svg.append(earL, earR, head, e1, e2);
+        return svg;
+      }
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", "6"); rect.setAttribute("y", "5"); rect.setAttribute("width", "30"); rect.setAttribute("height", "30");
+      rect.setAttribute("rx", "7"); rect.setAttribute("fill", res.color); rect.setAttribute("stroke", res.border); rect.setAttribute("stroke-width", "2.4");
+      svg.appendChild(rect);
+      const eyes = res.num === 1 ? [21] : [15.5, 26.5];
+      eyes.forEach((ex) => {
+        const w = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        w.setAttribute("cx", String(ex)); w.setAttribute("cy", "18"); w.setAttribute("r", "3.8"); w.setAttribute("fill", "#fff"); w.setAttribute("stroke", "#0f172a"); w.setAttribute("stroke-width", "1.4");
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        p.setAttribute("cx", String(ex)); p.setAttribute("cy", "18"); p.setAttribute("r", "1.8"); p.setAttribute("fill", "#0f172a");
+        svg.append(w, p);
+      });
+      const smile = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      smile.setAttribute("d", "M 16 26 Q 21 31 26 26"); smile.setAttribute("fill", "none"); smile.setAttribute("stroke", "#0f172a"); smile.setAttribute("stroke-width", "2.2"); smile.setAttribute("stroke-linecap", "round");
+      svg.appendChild(smile);
+      return svg;
     }
 
-    function switchMode(id) {
-      activeMode = id;
-      currentStepIdx = 0;
-      pieces = [];
-      undoStack = [];
-      clickableBubbles = [];
+    function doMorph() {
+      const sh = NB[selectedNum].shapes;
+      if (sh.length <= 1) { showToast("1 号只有一个小方块哦！"); return; }
+      shapeIndices[selectedNum] = (shapeIndices[selectedNum] + 1) % sh.length;
       freeEraseMode = false;
-      drivingCar.active = false;
-      lastBuildTime = 0;
-      initResidents(0);
-      const book = getBooklet();
-      if (book) selectedNum = book.steps[0].num;
+      sfxMorph();
+      showToast(`🔄 ${NB[selectedNum].name} → ${sh[shapeIndices[selectedNum]].label}`, 1200);
       updateUI();
     }
 
     function updateUI() {
       const totalBlocks = pieces.reduce((sum, p) => sum + p.cells.length, 0);
-      document.getElementById("blockCounter").textContent = `🔢 已用 ${totalBlocks} 块`;
+      document.getElementById("blockCounter").textContent = `🔢 ${totalBlocks} 块`;
 
       // Booklet Bar
       const bar = document.getElementById("bookletBar");
@@ -2175,7 +2268,7 @@
         const ico = document.createElement("span"); ico.className = "b-ico"; ico.textContent = b.icon;
         const lbl = document.createElement("span"); lbl.textContent = b.short;
         btn.append(ico, lbl);
-        btn.addEventListener("click", () => switchMode(b.id));
+        btn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse(b.id); });
         bar.appendChild(btn);
       }
       const freeBtn = document.createElement("button");
@@ -2184,46 +2277,42 @@
       const fIco = document.createElement("span"); fIco.className = "b-ico"; fIco.textContent = "🎨";
       const fLbl = document.createElement("span"); fLbl.textContent = "自由设计";
       freeBtn.append(fIco, fLbl);
-      freeBtn.addEventListener("click", () => switchMode("free"));
+      freeBtn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse("free"); });
       bar.appendChild(freeBtn);
 
-      // Step / Dollhouse Banner
       const book = getBooklet();
+      const finished = isDollhouseMode();
       const card = document.getElementById("legoCard");
       const prevEl = document.getElementById("stepPreview");
       const dotsEl = document.getElementById("stepDots");
-      const rotateBtn = document.getElementById("rotateBtn");
+      const morphBtn = document.getElementById("morphBtn");
       const eraseBtn = document.getElementById("eraseBtn");
       const partyBtn = document.getElementById("partyBtn");
       const roomPicker = document.getElementById("roomPicker");
-      prevEl.textContent = "";
-      dotsEl.textContent = "";
-      rotateBtn.classList.remove("pulse");
+      prevEl.textContent = ""; dotsEl.textContent = ""; morphBtn.classList.remove("pulse");
 
       if (book) {
         roomPicker.classList.add("hidden");
         eraseBtn.classList.add("hidden");
-        const finished = currentStepIdx >= book.steps.length;
         card.classList.toggle("finished", finished);
         partyBtn.classList.toggle("hidden", !finished);
-        rotateBtn.classList.toggle("hidden", finished);
+        morphBtn.classList.toggle("hidden", finished);
 
         if (finished) {
           document.getElementById("stepNum").textContent = "🏡";
-          document.getElementById("stepSub").textContent = "过家家啦";
-          prevEl.textContent = "🐱";
-          prevEl.style.fontSize = "2rem";
-          document.getElementById("stepTitle").textContent = `《${book.name}》搬家入住！快拖小人进房间玩吧！`;
-          document.getElementById("stepDesc").textContent = "试试把 2 和 3 一起放进厨房、把小人放进电梯或泳池，点「🌙 夜晚」还能看大家盖被子打呼噜！";
+          document.getElementById("stepSub").textContent = "过家家";
+          prevEl.textContent = "🐱"; prevEl.style.fontSize = "1.8rem";
+          document.getElementById("stepTitle").textContent = `《${book.name}》过家家时间！`;
+          document.getElementById("stepDesc").textContent = "点底部居民或直接拖进房间 · 拖小红车去兜风 · 点厨房面碗做蛋糕！";
         } else {
           const st = book.steps[currentStepIdx];
           document.getElementById("stepNum").textContent = `${currentStepIdx + 1}/${book.steps.length}`;
           document.getElementById("stepSub").textContent = "乐高步骤";
           prevEl.style.fontSize = "";
-          prevEl.appendChild(buildMiniSvg(st.num, st.shapeIdx, 46));
+          prevEl.appendChild(buildMiniSvg(st.num, st.shapeIdx, 44));
           document.getElementById("stepTitle").textContent = st.title;
           document.getElementById("stepDesc").textContent = st.desc;
-          if (selectedNum === st.num && shapeIndices[selectedNum] !== st.shapeIdx) rotateBtn.classList.add("pulse");
+          if (selectedNum === st.num && shapeIndices[selectedNum] !== st.shapeIdx) morphBtn.classList.add("pulse");
         }
         book.steps.forEach((_, idx) => {
           const d = document.createElement("div");
@@ -2236,14 +2325,14 @@
         eraseBtn.classList.remove("hidden");
         eraseBtn.classList.toggle("erase-on", freeEraseMode);
         partyBtn.classList.remove("hidden");
-        rotateBtn.classList.remove("hidden");
+        morphBtn.classList.remove("hidden");
         document.getElementById("stepNum").textContent = "🎨";
-        document.getElementById("stepSub").textContent = "边盖边玩";
+        document.getElementById("stepSub").textContent = "自由设计";
         prevEl.style.fontSize = "";
-        prevEl.appendChild(buildMiniSvg(selectedNum, shapeIndices[selectedNum], 46));
-        const rMeta = ROOM_TYPES.find((x) => x.id === selectedRoom);
-        document.getElementById("stepTitle").textContent = `自由造房：${rMeta.icon} ${rMeta.name} × ${NB[selectedNum].name}`;
-        document.getElementById("stepDesc").textContent = "盖好第 1 个房间，数字小人和小猫就会跑来！可以随时边盖房边拖小人玩过家家！";
+        prevEl.appendChild(buildMiniSvg(selectedNum, shapeIndices[selectedNum], 44));
+        const rm = ROOM_TYPES.find((x) => x.id === selectedRoom);
+        document.getElementById("stepTitle").textContent = `${rm.icon} ${rm.name} × ${NB[selectedNum].name}`;
+        document.getElementById("stepDesc").textContent = "自动保存进度！盖第 1 间房小人就会跑来过家家！";
 
         roomPicker.textContent = "";
         for (const r of ROOM_TYPES) {
@@ -2251,44 +2340,63 @@
           b.type = "button";
           b.className = "room-btn" + (!freeEraseMode && selectedRoom === r.id ? " selected" : "");
           b.textContent = `${r.icon} ${r.name}`;
-          b.addEventListener("click", () => {
-            selectedRoom = r.id;
-            freeEraseMode = false;
-            selectedResidentKey = null;
-            playTone(440, 0.08, "sine", 0.12);
-            updateUI();
-          });
+          b.addEventListener("click", () => { selectedRoom = r.id; freeEraseMode = false; selectedResidentKey = null; playTone(440, 0.08, "sine", 0.12); updateUI(); });
           roomPicker.appendChild(b);
         }
       }
 
-      // Numberblocks 1-7 Tray
+      // P0-3 Bottom Dock: AUTOMATICALLY becomes Resident Dock once house is finished!!
       const tray = document.getElementById("nbTray");
       tray.textContent = "";
-      const guidedNum = (book && currentStepIdx < book.steps.length) ? book.steps[currentStepIdx].num : null;
-      for (let n = 1; n <= 7; n++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const isGuided = guidedNum === n && selectedNum !== n;
-        btn.className = "nb-card" + (!freeEraseMode && selectedNum === n ? " selected" : "") + (isGuided ? " guided" : "");
-        const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
-        const miniEl = document.createElement("div"); miniEl.className = "nb-mini";
-        miniEl.appendChild(buildMiniSvg(n, shapeIndices[n], 40));
-        const lblEl = document.createElement("div"); lblEl.className = "nb-lbl";
-        lblEl.textContent = NB[n].shapes[shapeIndices[n]].label;
-        btn.append(numEl, miniEl, lblEl);
-        btn.addEventListener("click", () => {
-          freeEraseMode = false;
-          selectedResidentKey = null;
-          if (selectedNum === n && NB[n].shapes.length > 1) doRotate();
-          else { selectedNum = n; playTone(NB[n].note, 0.12, "triangle", 0.15); updateUI(); }
-        });
-        tray.appendChild(btn);
+      if (finished) {
+        tray.classList.add("resident-dock");
+        for (const res of residents) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "nb-card" + (selectedResidentKey === res.key ? " selected" : "");
+          if (res.prop && PROP_ICONS[res.prop]) {
+            const pr = document.createElement("span"); pr.className = "res-prop"; pr.textContent = PROP_ICONS[res.prop];
+            btn.appendChild(pr);
+          }
+          const nameEl = document.createElement("div"); nameEl.className = "nb-num"; nameEl.textContent = res.name;
+          const mini = document.createElement("div"); mini.className = "nb-mini"; mini.appendChild(buildResidentAvatarSvg(res));
+          const loc = document.createElement("span"); loc.className = "res-loc";
+          const rp = pieces.find((p) => p.id === res.roomId);
+          loc.textContent = rp ? `${ROOM_TYPES.find((x) => x.id === rp.room).icon} ${ROOM_TYPES.find((x) => x.id === rp.room).name}` : "🌿 草地";
+          btn.append(nameEl, mini, loc);
+          btn.addEventListener("click", () => {
+            unlockAudio();
+            selectedResidentKey = (selectedResidentKey === res.key) ? null : res.key;
+            playTone(res.note, 0.12, "triangle", 0.16);
+            if (selectedResidentKey) showToast(`👋 选中了 ${res.shortName}！点上面任意房间就住进去！`, 2000);
+            updateUI();
+          });
+          tray.appendChild(btn);
+        }
+      } else {
+        tray.classList.remove("resident-dock");
+        const guidedNum = (book && currentStepIdx < book.steps.length) ? book.steps[currentStepIdx].num : null;
+        for (let n = 1; n <= 7; n++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isGuided = guidedNum === n && selectedNum !== n;
+          btn.className = "nb-card" + (!freeEraseMode && selectedNum === n ? " selected" : "") + (isGuided ? " guided" : "");
+          const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
+          const miniEl = document.createElement("div"); miniEl.className = "nb-mini"; miniEl.appendChild(buildMiniSvg(n, shapeIndices[n], 38));
+          const lblEl = document.createElement("div"); lblEl.className = "nb-lbl"; lblEl.textContent = NB[n].shapes[shapeIndices[n]].label;
+          btn.append(numEl, miniEl, lblEl);
+          btn.addEventListener("click", () => {
+            unlockAudio(); freeEraseMode = false; selectedResidentKey = null;
+            if (selectedNum === n && NB[n].shapes.length > 1) doMorph();
+            else { selectedNum = n; playTone(NB[n].note, 0.12, "triangle", 0.15); updateUI(); }
+          });
+          tray.appendChild(btn);
+        }
       }
     }
 
-    // ==================== BUTTONS ====================
-    document.getElementById("rotateBtn").addEventListener("click", doRotate);
+    // ==================== BUTTON WIRING ====================
+    document.getElementById("morphBtn").addEventListener("click", doMorph);
     document.getElementById("undoBtn").addEventListener("click", () => {
       const snap = undoStack.pop();
       if (!snap) { showToast("已经是最开始啦！"); return; }
@@ -2296,45 +2404,45 @@
       const validIds = new Set(pieces.map((p) => p.id));
       residents.forEach((r) => { if (r.roomId && !validIds.has(r.roomId)) sendResidentHome(r); });
       if (getBooklet()) currentStepIdx = snap.step;
-      sfxGentle();
-      updateUI();
+      updateCameraTarget(); saveCurrentHouse(); sfxGentle(); updateUI();
     });
     document.getElementById("eraseBtn").addEventListener("click", () => {
-      freeEraseMode = !freeEraseMode;
-      selectedResidentKey = null;
-      showToast(freeEraseMode ? "🧹 点一下不想要的房间就能拆掉（里面的小人会安全回到草地）！" : "回到盖房模式啦！");
-      updateUI();
+      freeEraseMode = !freeEraseMode; selectedResidentKey = null;
+      showToast(freeEraseMode ? "🧹 点不想要的房间拆掉" : "回到盖房模式"); updateUI();
     });
-    document.getElementById("resetBtn").addEventListener("click", () => switchMode(activeMode));
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      currentStepIdx = 0; pieces = []; undoStack = []; clickableBubbles = []; flyingBerries = [];
+      car.out = false; car.vx = 0; initResidents(0);
+      const b = getBooklet(); if (b) selectedNum = b.steps[0].num;
+      updateCameraTarget(); saveCurrentHouse(); sfxGentle(); updateUI();
+    });
     document.getElementById("partyBtn").addEventListener("click", () => {
-      if (pieces.length === 0) { showToast("先盖一栋房子再开派对呀！"); return; }
-      sfxWin();
-      launchFireworks();
+      if (pieces.length === 0) return;
+      sfxWin(); launchFireworks();
       pieces.forEach((p) => { p.activeAnim = 1.8; p.gagTimer = 1.6; });
-      const garage = pieces.find((p) => p.room === "garage");
-      if (garage) {
-        const r = getPieceRect(garage);
-        drivingCar = { active: true, pieceId: garage.id, x: r.x + 12, t: 0, hasDuck: true };
-      }
-      showToast("🎉 全屋烟花大派对！小人们跳起来欢呼啦！", 3000);
+      const gp = pieces.find((p) => p.room === "garage");
+      if (gp) { car.out = true; car.pieceId = gp.id; car.x = getPieceRect(gp).x + 20; car.vx = 240; car.lightsOn = true; }
+      showToast("🎉 烟花大派对！小红车冲上马路兜风啦！", 2800);
     });
     document.getElementById("nightBtn").addEventListener("click", (e) => {
       nightMode = !nightMode;
       e.target.classList.toggle("night-on", nightMode);
       e.target.textContent = nightMode ? "☀️ 白天" : "🌙 夜晚";
       playTone(nightMode ? 330 : 523, 0.14, "sine", 0.14);
-      if (nightMode && residents.some((r) => r.visible)) {
-        showToast("🌙 天黑啦！点进客厅盖被子打呼噜，泳池的小人也会爬上池边看星星哦！", 3200);
-      }
+      saveCurrentHouse();
     });
     document.getElementById("soundBtn").addEventListener("click", (e) => {
-      soundOn = !soundOn;
-      e.target.textContent = soundOn ? "🔊 音效" : "🔇 静音";
+      soundOn = !soundOn; e.target.textContent = soundOn ? "🔊 音效" : "🔇 静音";
     });
 
-    // Boot!
-    initResidents(0);
-    updateUI();
+    // Boot: Restore saved night mode & Villa state automatically!
+    const initSaves = loadAllSaves();
+    if (initSaves._nightMode) {
+      nightMode = true;
+      const nb = document.getElementById("nightBtn");
+      nb.classList.add("night-on"); nb.textContent = "☀️ 白天";
+    }
+    restoreHouse("villa");
     requestAnimationFrame(render);
   })();
   </script>
