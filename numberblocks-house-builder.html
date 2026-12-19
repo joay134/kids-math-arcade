@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>数字小屋奇妙生活 v5 · 驾驶汽车 + 深度过家家</title>
+  <title>数字小屋 v7.0 · 星光港、山谷铁路与月球车</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -334,6 +334,18 @@
       .nb-lbl { display: none; }
       .res-loc { font-size: 0.6rem; padding: 1px 3px; }
     }
+    /* Compact controls, a large stage and screen-safe bottom tray */
+    body {background:linear-gradient(148deg,#d7f1fb,#ffefcd 58%,#c5e5f3);color:#203957}
+    .app {box-shadow:0 8px 28px #18436016;border:1px solid #fff;background:#fffcf4}
+    .topbar h1 {font-weight:900;letter-spacing:1px;color:#214769}
+    .mini-btn,.big-btn,.book-btn,.nb-card {touch-action:manipulation;cursor:pointer}
+    .mini-btn:active,.big-btn:active,.book-btn:active,.nb-card:active {transform:translateY(2px)}
+    .stage-wrap {background:#c9ecff;border-color:#afdaef}
+    .toast {pointer-events:none;max-width:68%;font-size:clamp(12px,1.5vw,16px)}
+    .nb-card {border-radius:14px}
+    canvas {touch-action:none}
+    @media(max-width:700px){.topbar h1{display:none}.book-btn span:last-child{display:none}}
+
   </style>
 </head>
 <body>
@@ -341,7 +353,7 @@
     <header class="topbar">
       <div class="nav-left">
         <a class="mini-btn" href="./index.html">🏠 游乐场</a>
-        <h1>🏡 数字小屋奇妙生活</h1>
+        <h1>数字小屋 · 星光港</h1>
       </div>
       <div class="nav-right">
         <span id="blockCounter">🔢 0 块</span>
@@ -405,7 +417,7 @@
 
     const WIN_KEY = "kids_arcade_wins_house";
     const DONE_KEY = "kids_arcade_house_v2_done";
-    const SAVE_KEY = "kids_arcade_house_v4_saves"; // Backward-compatible with v4 saves!
+    const LEGACY_SAVE_KEY="kids_arcade_house_v4_saves", SAVE_KEY="kids_arcade_house_v7_saves"; // Backward-compatible with v4 saves!
 
     const DRAG_THRESHOLD_CSS = 10;
     const MAX_PARTICLES = 120;
@@ -600,6 +612,78 @@
     let weather = { type: "clear", timer: 70, rainbowAlpha: 0 };
     let blownHat = null; // { resKey, x, y, vx, vy, onGround }
 
+    // ==================== V6.0 + V6.1 SCENE ARCHITECTURE (HOME / BRIDGE / LAUNCHPAD / MOON) ====================
+    let activeScene = "home"; // "home" | "bridge" | "launchpad" | "moon"
+    let sceneFade = 0;
+    let moonPhoto = null; // { crewKeys:[], hasPicnic:false, berries:0, moonBlocks:0, stars:0 }
+    let photoOverlayOpen = false;
+    let telescopeAwarded = false;
+    let telescopeOverlayOpen = false;
+    const MOON_CELL = 54, MOON_GRID_X = 68, MOON_COLS = 7, MOON_ROWS = 7;
+
+    const bridge = {
+      gapMode: 5,         // 5 (river cols 2..6) | 7 (river cols 2..8)
+      editMode: true,
+      blocks: [],         // [{ id, num, shapeIdx, col, row, cells, litT, bounce }]
+      liftOffset: 0,      // 0..68 px upward lift by yellow crane hook
+      craneDragging: false,
+      passCount: 0,       // 0 -> low flag boat; >=1 -> tall flag boat!
+      carCrossed: false,
+      conflictAnim: { cells: [], t: 0 },
+      boat: { x: 185, dir: 1, speed: 44, tallFlag: false, bumpedT: 0, gaveTelescope: false, waitingT: 0 },
+      carX: 170,
+      carDir: 1,
+      carSpeed: 0,
+      carTargetX: null,
+      wheelRot: 0,
+      catDemoT: 0
+    };
+
+    const launchpad = {
+      editMode: false,
+      blocks: [],         // [{ id, num, shapeIdx, col, row, cells, role, bounce }]
+      elevY: GROUND_Y - CELL + 12,
+      elevFloor: 0,
+      gangway: 0,         // 0..1 retractable bridge to hatch at row 4
+      crewKeys: [],       // mutually exclusive with car/rooms/park!
+      catTailT: 0,
+      cargoMode: "picnic",// "camera" | "picnic"
+      picnicFruits: ["strawberry", "strawberry", "apple"],
+      phase: "pad",       // "pad" | "countdown" | "liftoff" | "flight" | "landing"
+      countdown: 5,
+      countdownT: 0,
+      sneezeT: 0,
+      tiltAngle: 0,
+      luggageSlideX: 0,
+      rocketX: GRID_X + 5.5 * CELL,
+      rocketY: GROUND_Y - CELL,
+      rocketVy: 0,
+      flightT: 0,
+      flightStars: [],
+      starsCaught: 0,
+      landingChoice: null,
+      landingT: 0,
+      carX: 145,
+      inited: false
+    };
+
+    const moon = {
+      blocks: [],         // Free Numberblocks building on Moon 10x7 grid!
+      eraseMode: false,
+      basketOpen: false,
+      floatingFruits: [], // [{ id, type, x, y, vx, vy, eaten }]
+      catJumpMissT: 0,
+      flashT: 0,
+      crewPos: {},        // { key: { x, y, vx, vy } }
+      photoTakenThisTrip: false,
+      returning: false,
+      returnT: 0
+    };
+
+    const baseState = JSON.stringify({bridge,launchpad,moon});
+    let town = newTown(), visit = freshVisit(), riverBook = {}, crewBeforeCancel = null;
+    let activeEpoch=0;
+    function afterPlay(fn,ms){const key=activeEpoch; return setTimeout(()=>{if(key===activeEpoch)fn()},ms)}
     // ==================== UNIFIED POINTER DRAG STATE ====================
     const drag = {
       active: false,
@@ -852,9 +936,11 @@
     }
 
     // ==================== PERSISTENCE (v4 -> v5 COMPATIBLE AUTO-SAVE) ====================
+    let temporaryHouses=null, hasWarnedStorage=false;
     function loadAllSaves() {
+      if(temporaryHouses)return JSON.parse(temporaryHouses);
       try {
-        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY) || "{}");
         return raw && typeof raw === "object" ? raw : {};
       } catch { return {}; }
     }
@@ -921,11 +1007,11 @@
     }
 
     function saveCurrentHouse() {
+      const all=loadAllSaves();
       try {
-        const all = loadAllSaves();
-        all._nightMode = nightMode;
+        all._nightMode = nightMode; all._lastHouse=activeMode;
         all[activeMode] = {
-          v: 5,
+          v: 7,
           step: currentStepIdx,
           pieces: pieces.map((p) => ({
             id: p.id, num: p.num, shapeIdx: p.shapeIdx, col: p.col, row: p.row,
@@ -950,16 +1036,45 @@
             mudSpots: car.mudSpots.slice(0, 8),
             hasPinwheel: car.hasPinwheel
           },
-          picnicItems: parkState.picnicItems.slice(0, 8)
+          picnicItems: parkState.picnicItems.slice(0, 8),
+          v7: {town, riverBook: {...riverBook, [bridge.gapMode]: storeRiver()}},
+          v6: {
+            moonPhoto: moonPhoto ? { ...moonPhoto, crewKeys: [...moonPhoto.crewKeys] } : null,
+            telescopeAwarded,
+            bridge: {
+              gapMode: bridge.gapMode,
+              passCount: bridge.passCount,
+              carCrossed: bridge.carCrossed,
+              tallFlag: bridge.boat.tallFlag,
+              gaveTelescope: bridge.boat.gaveTelescope,
+              blocks: bridge.blocks.map((b) => ({ id: b.id, num: b.num, shapeIdx: b.shapeIdx, col: b.col, row: b.row, cells: b.cells.map((c) => [...c]) }))
+            },
+            launchpad: {
+              inited: launchpad.inited,
+              cargoMode: launchpad.cargoMode,
+              picnicFruits: [...launchpad.picnicFruits],
+              blocks: launchpad.blocks.map((b) => ({ id: b.id, num: b.num, shapeIdx: b.shapeIdx, col: b.col, row: b.row, cells: b.cells.map((c) => [...c]), role: b.role }))
+            },
+            moon: {
+              blocks: moon.blocks.map((b) => ({ id: b.id, num: b.num, shapeIdx: b.shapeIdx, col: b.col, row: b.row, cells: b.cells.map((c) => [...c]) }))
+            }
+          }
         };
-        localStorage.setItem(SAVE_KEY, JSON.stringify(all));
-      } catch {}
+        localStorage.setItem(SAVE_KEY, JSON.stringify(all));temporaryHouses=null;
+      } catch {
+        temporaryHouses=JSON.stringify(all);
+        if(!hasWarnedStorage){hasWarnedStorage=true;showToast("这次只能临时玩，浏览器未能保存进度",3300)}
+      }
     }
 
     function restoreHouse(modeId) {
+      ++activeEpoch;
+      resetJourney();
       activeMode = modeId;
       const all = loadAllSaves();
       const saved = all[modeId];
+      if(saved?.v7?.town) town = Object.assign(newTown(), saved.v7.town);
+      if(saved?.v7?.riverBook) riverBook = saved.v7.riverBook;
       undoStack = [];
       clickableBubbles = [];
       flyingBerries = [];
@@ -1013,6 +1128,37 @@
         }
 
         if (Array.isArray(saved.picnicItems)) parkState.picnicItems = saved.picnicItems.slice(0, 8);
+
+        // Restore v6 scenes seamlessly (backward-compatible with v4/v5 saves!)
+        activeScene = "home";
+        photoOverlayOpen = false;
+        const sv6 = saved.v6;
+        moonPhoto = (sv6 && sv6.moonPhoto) ? { ...sv6.moonPhoto, crewKeys: [...(sv6.moonPhoto.crewKeys || [])] } : null;
+        telescopeAwarded = Boolean(sv6 && sv6.telescopeAwarded);
+        if (sv6 && sv6.bridge) {
+          bridge.gapMode = sv6.bridge.gapMode === 7 ? 7 : 5;
+          bridge.passCount = sv6.bridge.passCount || 0;
+          bridge.carCrossed = Boolean(sv6.bridge.carCrossed);
+          bridge.boat.tallFlag = Boolean(sv6.bridge.tallFlag);
+          bridge.boat.gaveTelescope = Boolean(sv6.bridge.gaveTelescope);
+          bridge.blocks = Array.isArray(sv6.bridge.blocks) ? sv6.bridge.blocks.map((b) => ({ ...b, cells: b.cells.map((c) => [...c]), litT: 0, bounce: 0 })) : [];
+          bridge.liftOffset = 0; bridge.carX = 170; bridge.carSpeed = 0; bridge.carTargetX = null;
+        } else {
+          bridge.gapMode = 5; bridge.passCount = 0; bridge.carCrossed = false; bridge.blocks = [];
+          bridge.boat.tallFlag = false; bridge.boat.gaveTelescope = false; bridge.liftOffset = 0;
+        }
+        if (sv6 && sv6.launchpad && sv6.launchpad.inited) {
+          launchpad.inited = true;
+          launchpad.cargoMode = sv6.launchpad.cargoMode === "camera" ? "camera" : "picnic";
+          launchpad.picnicFruits = Array.isArray(sv6.launchpad.picnicFruits) ? [...sv6.launchpad.picnicFruits] : ["strawberry", "strawberry", "apple"];
+          launchpad.blocks = Array.isArray(sv6.launchpad.blocks) ? sv6.launchpad.blocks.map((b) => ({ ...b, cells: b.cells.map((c) => [...c]), bounce: 0 })) : [];
+          launchpad.crewKeys = []; launchpad.phase = "pad"; launchpad.gangway = 0;
+        } else {
+          launchpad.inited = false; launchpad.blocks = []; launchpad.crewKeys = []; launchpad.phase = "pad";
+        }
+        if (sv6 && sv6.moon && Array.isArray(sv6.moon.blocks)) {
+          moon.blocks = sv6.moon.blocks.map((b) => ({ ...b, cells: b.cells.map((c) => [...c]), bounce: 0 }));
+        } else { moon.blocks = []; }
 
         if (Array.isArray(saved.residents)) {
           for (const sr of saved.residents) {
@@ -1072,6 +1218,7 @@
         initResidents(0);
       }
 
+      finishRestore();
       const book = getBooklet();
       if (book && currentStepIdx < book.steps.length) selectedNum = book.steps[currentStepIdx].num;
       updateCameraTarget();
@@ -1297,6 +1444,13 @@
     }
 
     function getCarWorldOrigin() {
+      if (activeScene === "moon" || isTrip()) return null;
+      if (activeScene === "bridge") {
+        return { x: bridge.carX, y: getBridgeSurfaceY(bridge.carX) - 10 + car.bounceY, scale: 0.90, parked: false };
+      }
+      if (activeScene === "launchpad") {
+        return { x: launchpad.carX, y: GROUND_Y - 10, scale: 0.84, parked: false };
+      }
       const gp = getGaragePiece();
       if (!gp) return null;
       if (car.parked) {
@@ -1328,9 +1482,48 @@
       return list;
     }
 
+    function getCarCargoSlotRects(orig) {
+      if (!orig || car.cargo.length === 0) return [];
+      const rearX = orig.x - 42 * car.direction * orig.scale;
+      const baseY = orig.y - 52 * orig.scale;
+      const step = 22 * orig.scale;
+      return car.cargo.map((item, i) => ({
+        item,
+        x: rearX + (i - (car.cargo.length - 1) / 2) * step,
+        y: baseY
+      }));
+    }
+
+    function getHomeSignposts() {
+      const minHX = pieces.length ? Math.min(...pieces.map((p) => getPieceRect(p).x)) : 254;
+      const maxHX = pieces.length ? Math.max(...pieces.map((p) => getPieceRect(p).x + getPieceRect(p).w)) : 564;
+      const leftX = Math.max(76, minHX - 68);
+      const rightX = Math.min(760, maxHX + 56);
+      const carLiftL = (!car.parked && Math.abs(car.x - (leftX + 29)) < 95) ? 16 : 0;
+      const carLiftR = (!car.parked && Math.abs(car.x - (rightX + 29)) < 95) ? 16 : 0;
+      const carLiftB = (!car.parked && Math.abs(car.x - (PARK_X + 74)) < 95) ? 16 : 0;
+      return [
+        { id: "market", x: leftX, y: GROUND_Y - 58 - carLiftL, w: 62, h: 22, label: "← 🏪超市", bg: "rgba(22,163,74,0.94)", destX: 12 },
+        { id: "park",   x: rightX, y: GROUND_Y - 58 - carLiftR, w: 62, h: 22, label: "公园🌳 →", bg: "rgba(14,165,233,0.94)", destX: 875 },
+        { id: "bridge_quick", x: rightX, y: GROUND_Y - 86 - carLiftR, w: 64, h: 22, label: "🌉 造桥 →", bg: "rgba(234,88,12,0.94)", scene: "bridge" },
+        { id: "launch_quick", x: rightX, y: GROUND_Y - 114 - carLiftR, w: 64, h: 22, label: "🚀 发射场", bg: "rgba(99,102,241,0.94)", scene: "launchpad" },
+        { id: "park_bridge",  x: PARK_X + 44, y: GROUND_Y - 62 - carLiftB, w: 64, h: 22, label: "🌉 河边桥", bg: "rgba(234,88,12,0.94)", scene: "bridge" },
+        { id: "park_launch",  x: PARK_X + 44, y: GROUND_Y - 90 - carLiftB, w: 64, h: 22, label: "🚀 发射塔", bg: "rgba(99,102,241,0.94)", scene: "launchpad" }
+      ];
+    }
+
     function hitTestCar(wPt) {
       const orig = getCarWorldOrigin();
       if (!orig) return null;
+      // Open Trunk Individual Cargo Slot Hit-Test FIRST (floats cleanly above open trunk!)
+      if (car.trunkOpen > 0.5 && car.cargo.length > 0) {
+        const slots = getCarCargoSlotRects(orig);
+        for (let i = slots.length - 1; i >= 0; i--) {
+          if (Math.hypot(wPt.x - slots[i].x, wPt.y - slots[i].y) <= 15 * orig.scale) {
+            return { part: "cargo_slot", cargoIdx: i, cargoItem: car.cargo[i], orig };
+          }
+        }
+      }
       const halfW = 62 * orig.scale;
       const topY = orig.y - 54 * orig.scale;
       const botY = orig.y + 14 * orig.scale;
@@ -1443,7 +1636,7 @@
           car.cargo.push(res.prop);
           res.prop = null;
           car.trunkTarget = 1;
-          setTimeout(() => { car.trunkTarget = 0; }, 1200);
+          afterPlay(() => { car.trunkTarget = 0; }, 1200);
         }
       }
 
@@ -1471,7 +1664,7 @@
 
       if (seatIdx === 0) {
         car.engineState = "starting";
-        setTimeout(() => {
+        afterPlay(() => {
           if (car.driverKey === res.key) {
             car.engineState = "running";
             sfxEngineStart();
@@ -1942,7 +2135,7 @@
         feedResident(b, food, a.propBerries);
         // Share slice with everyone in same room! (Zero-pressure counting)
         const roomMates = b.roomId ? residents.filter((r) => r.roomId === b.roomId && r.key !== a.key && r.key !== b.key) : [];
-        roomMates.forEach((m, idx) => setTimeout(() => feedResident(m, food, 0), (idx + 1) * 260));
+        roomMates.forEach((m, idx) => afterPlay(() => feedResident(m, food, 0), (idx + 1) * 260));
         const shareTotal = 1 + roomMates.length + 1;
         spawnFloat(b.x, b.y - 46, `${PROP_ICONS[food]} × ${shareTotal}`, "#fde047");
         a.chewT = 1.4;
@@ -2253,8 +2446,8 @@
         }
       }
 
-      // Gentle autonomous life after 18-25s idle (NEVER touches unmanned car or dragged resident!)
-      if (idleSec > 18 && !drag.active && !selectedResidentKey) {
+      // Gentle autonomous life after 18-25s idle (v5.1: paused during build, drive, drag, selection, or non-home scenes!)
+      if (activeScene === "home" && isDollhouseMode() && idleSec > 18 && !drag.active && !selectedResidentKey && Math.abs(car.speed) < 2 && !car.targetX) {
         idleAutoCooldown -= dt;
         if (idleAutoCooldown <= 0) {
           idleAutoCooldown = 18 + Math.random() * 8;
@@ -2536,6 +2729,24 @@
       }
 
       c.restore();
+
+      // Open Trunk Floating Cargo Picker Strip (v5.1: drag ANY item to Kitchen / Resident / Picnic!)
+      if (car.trunkOpen > 0.5 && car.cargo.length > 0) {
+        const slots = getCarCargoSlotRects(orig);
+        c.save();
+        const minSX = Math.min(...slots.map((s) => s.x)) - 13;
+        const maxSX = Math.max(...slots.map((s) => s.x)) + 13;
+        const sy = slots[0].y;
+        rrect(c, minSX, sy - 13, maxSX - minSX, 26, 12);
+        c.fillStyle = "rgba(255,255,255,0.96)"; c.fill();
+        c.strokeStyle = "#f59e0b"; c.lineWidth = 2; c.stroke();
+        slots.forEach((s, idx) => {
+          if (drag.active && drag.kind === "item" && drag.itemData?.source === "trunk" && drag.itemData.cargoIdx === idx) return;
+          c.font = "14px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(PROP_ICONS[s.item] || "🎁", s.x, s.y + 1);
+        });
+        c.restore();
+      }
     }
 
     // ==================== P2: MINI SUPERMARKET & MINI PARK ====================
@@ -2852,6 +3063,19 @@
           } else {
             c.fillStyle = "#1e293b"; rrect(c, tv.x + 3, tv.y + 3, tv.w - 6, tv.h - 6, 3); c.fill();
             c.fillStyle = "#ef4444"; c.beginPath(); c.arc(tv.x + tv.w - 5, tv.y + tv.h - 4, 1.8, 0, Math.PI * 2); c.fill();
+          }
+        }
+
+        // Living Room Moon Family Photo Frame (appears after returning from Moon!)
+        if (moonPhoto && !lay.small && iw >= 70) {
+          const fx = ix + iw - 34, fy = iy + 6, fw = 26, fh = 20;
+          rrect(c, fx, fy, fw, fh, 3);
+          c.fillStyle = "#1e1b4b"; c.fill(); c.strokeStyle = "#f59e0b"; c.lineWidth = 2.2; c.stroke();
+          c.fillStyle = "#e2e8f0"; c.beginPath(); c.arc(fx + fw / 2, fy + fh + 4, 14, Math.PI, 0); c.fill();
+          c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(fx + 6, fy + 5, 3, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#fb923c"; c.beginPath(); c.arc(fx + fw / 2, fy + 11, 3.2, 0, Math.PI * 2); c.fill();
+          if (moonPhoto.hasPicnic) {
+            c.fillStyle = "#ef4444"; c.beginPath(); c.arc(fx + fw - 7, fy + 8, 2, 0, Math.PI * 2); c.fill();
           }
         }
 
@@ -3194,17 +3418,1710 @@
       c.restore();
     }
 
+    // ==================== V6.0 + V6.1 COMPLETE SCENE ENGINE ====================
+    function pickHorizontalShapeIdx(num) {
+      const shapes = NB[num].shapes;
+      let best = 0, maxSpan = 0;
+      shapes.forEach((s, idx) => {
+        const span = Math.max(...s.cells.map((c) => c[0])) - Math.min(...s.cells.map((c) => c[0])) + 1;
+        if (span > maxSpan) { maxSpan = span; best = idx; }
+      });
+      return best;
+    }
+
+    function pickVerticalShapeIdx(num) {
+      const shapes = NB[num].shapes;
+      let best = 0, maxH = 0;
+      shapes.forEach((s, idx) => {
+        const h = Math.max(...s.cells.map((c) => c[1])) - Math.min(...s.cells.map((c) => c[1])) + 1;
+        if (h > maxH) { maxH = h; best = idx; }
+      });
+      return best;
+    }
+
+    function ensureVisibleCrewForScene() {
+      residents.forEach((r) => {
+        if (!r.visible) { r.visible = true; r.arrived = true; r.suitcase = false; }
+      });
+      // Ensure car has at least 1 driver when entering Bridge so child can immediately test-drive!
+      if (activeScene === "bridge" && !car.driverKey) {
+        car.passengerKeys=car.passengerKeys.filter(k=>k!=="r5");
+        const r5 = residents.find((r) => r.key === "r5");
+        const cat = residents.find((r) => r.key === "cat");
+        if (r5) {
+          r5.roomId = null; r5.parkSpot = null; r5.inCar = true; r5.carRole = "driver"; r5.carState = "driving";
+          car.driverKey = "r5"; car.engineState = "running";
+        }
+        if (cat && car.passengerKeys.length<3 && !car.passengerKeys.includes("cat")) {
+          cat.roomId = null; cat.parkSpot = null; cat.inCar = true; cat.carRole = "copilot"; cat.carState = "passenger";
+          car.passengerKeys.push("cat");
+        }
+      }
+    }
+
+    function syncCarOccupantsImmediate() {
+      const occ = getCarOccupantKeys();
+      for (const o of occ) {
+        const r = residents.find((x) => x.key === o.key);
+        if (r && r.inCar) {
+          const sp = getCarSeatWorldPos(o.seatIdx);
+          r.x = r.tx = sp.x; r.y = r.ty = sp.y;
+        }
+      }
+    }
+
+    function enterScene(target) {
+      const prevScene = activeScene;
+      if(prevScene==='home' && target!=='home'){town.homeNum=selectedNum;town.homeShapes={...shapeIndices}}
+      if(target==='home' && town.homeShapes)Object.assign(shapeIndices,town.homeShapes);
+      if(target==='home')selectedNum=town.homeNum||getBooklet()?.steps[currentStepIdx]?.num||4;
+      toastEl.classList.remove('show');clearTimeout(toastTimer);
+      ++activeEpoch;
+      if (drag.active) cancelHold();
+      if (prevScene === 'moon' && target !== 'rover') {
+        if(town.samples){town.lights = Math.min(3,town.lights+town.samples); town.samples=0}
+      }
+      if (target!=='moon' && target!=='rover' && launchpad.crewKeys.length) releaseAstronauts();
+      if (prevScene==='rail' || prevScene==='port') releaseOperator();
+      visit=freshVisit();
+      activeScene = target;
+      sceneFade = 0.7;
+      drag.active = false; drag.kind = null; drag.hoverTarget = null;
+      selectedResidentKey = null;
+      photoOverlayOpen = false;
+      telescopeOverlayOpen = false;
+      hoverCell = null;
+
+      if (isTrip()){
+        Object.assign(cam,{tZoom:1,zoom:1,tPanX:0,panX:0,tPanY:0,panY:0});
+        enterTrip();
+       } else if (target === "home") {
+        if(!getGaragePiece()||(!isDollhouseMode()&&activeMode!=='free')){
+          car.driverKey=null;car.passengerKeys=[];car.engineState="off";
+          for(const r of residents)if(r.inCar)Object.assign(r,{inCar:false,carRole:null,carState:null,x:r.homeX,tx:r.homeX,y:YARD_Y,ty:YARD_Y,state:'idle'});
+        }
+        if(!isDollhouseMode() && activeMode!=="free")residents.forEach(r=>{if(!r.roomId && !r.inCar)r.visible=false});
+        // Bring any rocket crew cleanly back onto yard/car so no resident disappears!
+        if (launchpad.crewKeys.length > 0) {
+          launchpad.crewKeys.forEach((k) => {
+            const r = residents.find((x) => x.key === k);
+            if (r && !r.inCar && !r.roomId) { r.state = "idle"; r.x = r.tx = r.homeX; r.y = r.ty = YARD_Y; }
+          });
+          launchpad.crewKeys = [];
+        }
+        car.direction = 1;
+        updateCameraTarget();
+        showToast("🏡 回到数字小屋啦！", 1600);
+      } else if (target === "bridge") {
+        car.trunkTarget = 0; car.trunkOpen = 0;
+        cam.tZoom = 1; cam.tPanX = 0; cam.tPanY = 0;
+        cam.zoom = 1; cam.panX = 0; cam.panY = 0;
+        ensureVisibleCrewForScene();
+        bridge.carX = 175; bridge.carDir = 1; bridge.carSpeed = 0; bridge.carTargetX = null;
+        car.direction = 1;
+        const ev = evalBridge();
+        bridge.editMode = !ev.connected;
+        selectedNum = bridge.gapMode === 7 ? 7 : 5;
+        shapeIndices[selectedNum] = pickHorizontalShapeIdx(selectedNum);
+        syncCarOccupantsImmediate();
+        showToast("🌉 河边造桥！把积木横着搭过河，让小红车和小鸭船都过去！", 2800);
+      } else if (target === "launchpad") {
+        car.trunkTarget = 0; car.trunkOpen = 0;
+        cam.tZoom = 1; cam.tPanX = 0; cam.tPanY = 0;
+        cam.zoom = 1; cam.panX = 0; cam.panY = 0;
+        ensureVisibleCrewForScene();
+        if (!launchpad.inited) initLaunchpadDefault();
+        launchpad.phase = "pad";
+        launchpad.countdown = 5; launchpad.countdownT = 0; launchpad.sneezeT = 0;
+        if (prevScene === "moon") {
+          launchpad.crewKeys = [];
+          launchpad.elevY = GROUND_Y - CELL + 12;
+          launchpad.gangway = 0;
+        }
+        launchpad.rocketX = GRID_X + 5.5 * CELL;
+        launchpad.rocketY = GROUND_Y - CELL;
+        launchpad.rocketVy = 0;
+        launchpad.carX = 148;
+        car.direction = 1;
+        // Pull fresh fruits from car cargo if player shopped at Supermarket!
+        const cargoFruit = car.cargo.filter((x) => x === "strawberry" || x === "apple");
+        launchpad.picnicFruits = [...town.packed,...cargoFruit].slice(0,6);
+        const evL = evalLaunchpad();
+        launchpad.editMode = !evL.canLaunch;
+        if (!evL.hasDome) { selectedNum = 1; shapeIndices[1] = 0; }
+        else if (!evL.hasBoosterR) { selectedNum = 2; shapeIndices[2] = pickVerticalShapeIdx(2); }
+        syncCarOccupantsImmediate();
+        showToast(evL.canLaunch?"🚀 点小人登舱，再点火！":!evL.hasDome?"🚀 补上红色的 1 号圆顶":"🚀 拼好虚线格里的积木", 1800);
+      } else if (target === "moon" && prevScene !== "rover") {
+        cam.tZoom = 1; cam.tPanX = 0; cam.tPanY = 0;
+        cam.zoom = 1; cam.panX = 0; cam.panY = 0;
+        const crew = launchpad.crewKeys.length > 0 ? [...launchpad.crewKeys] : ["r5", "cat"];
+        launchpad.crewKeys = crew;
+        moon.crewPos = {};
+        crew.forEach((k, idx) => {
+          moon.crewPos[k] = { x: 482 + idx * 62, y: 454, vx: 0, vy: -85 - idx * 15, inBlockId: null };
+        });
+        moon.basketOpen = false;
+        moon.floatingFruits = [];
+        moon.photoTakenThisTrip = false;
+        moon.returning = false;
+        moon.returnT = 0;
+        moon.eraseMode = false;
+        selectedNum = 4;
+        sfxWin();
+        showToast(town.kit && town.wheels!==3?"🛞 轮子到了，去装车吧！":"🌙 点月球车去探险吧！", 2200);
+      }
+      stageWrap.classList.toggle("night-stage", nightMode || ["moon","rover"].includes(activeScene));
+      sfxPop();
+      saveCurrentHouse();
+      updateUI();
+    }
+
+    // ==================== V6.0: BRIDGE ENGINE ====================
+    const BRIDGE_BANK_Y = GROUND_Y - CELL; // 404 (top of row 0)
+    const BRIDGE_WATER_Y = GROUND_Y + 18;  // 484
+
+    function getBridgeRiverCols() {
+      return bridge.gapMode === 7 ? [2, 3, 4, 5, 6, 7, 8] : [2, 3, 4, 5, 6];
+    }
+
+    function evalBridge() {
+      const riverCols = getBridgeRiverCols();
+      const firstC = riverCols[0], lastC = riverCols[riverCols.length - 1];
+      const occ = new Map();
+      for (const b of bridge.blocks) {
+        for (const [c, r] of b.cells) occ.set(c + "," + r, b);
+      }
+      // Check row 1 (raised bridge!) first, then row 0 (low bridge!)
+      let deckRow = -1;
+      for (const candRow of [1, 0]) {
+        if (riverCols.every((c) => occ.has(c + "," + candRow))) { deckRow = candRow; break; }
+      }
+      const connected = deckRow >= 0;
+      const gaps=[0,1].map(row=>riverCols.filter(c=>!occ.has(c+","+row)));
+      const targetRow=gaps[0].length <= gaps[1].length ? 0:1;
+      const missingCols=gaps[targetRow];
+      const deckTopY = connected ? (GROUND_Y - (deckRow + 1) * CELL - bridge.liftOffset) : BRIDGE_BANK_Y;
+      const deckBottomY = deckTopY + 26;
+      const clearance = connected ? (BRIDGE_WATER_Y - deckBottomY) : 200;
+      const canDrive = connected && bridge.liftOffset < 6;
+      const leftEdgeX = GRID_X + firstC * CELL;
+      const rightEdgeX = GRID_X + (lastC + 1) * CELL;
+      return {
+        connected, deckRow, missingCols, deckTopY, deckBottomY, clearance, canDrive,
+        leftEdgeX, rightEdgeX, riverCols, occ, targetRow
+      };
+    }
+
+    function getBridgeSurfaceY(x) {
+      const ev = evalBridge();
+      if (!ev.connected || ev.deckRow === 0) return BRIDGE_BANK_Y;
+      // Raised bridge (deckRow === 1 -> top 342) with automatic smooth approach ramps!
+      const rampW = 54;
+      const highY = GROUND_Y - 2 * CELL; // 342
+      if (x <= ev.leftEdgeX - rampW) return BRIDGE_BANK_Y;
+      if (x < ev.leftEdgeX) {
+        const u = (x - (ev.leftEdgeX - rampW)) / rampW;
+        return BRIDGE_BANK_Y + (highY - BRIDGE_BANK_Y) * u;
+      }
+      if (x <= ev.rightEdgeX) return highY;
+      if (x < ev.rightEdgeX + rampW) {
+        const u = (x - ev.rightEdgeX) / rampW;
+        return highY + (BRIDGE_BANK_Y - highY) * u;
+      }
+      return BRIDGE_BANK_Y;
+    }
+
+    function isCarOnBridgeSpan(ev) {
+      return bridge.carX > ev.leftEdgeX - 28 && bridge.carX < ev.rightEdgeX + 28;
+    }
+
+    function placeBridgeBlock(col, row) {
+      const ev = evalBridge();
+      // Lock editing only while car is actively sitting ON the bridge span!
+      if (isCarOnBridgeSpan(ev)) {
+        sfxGentle(); showToast("🚗 先把小红车开下桥，吊钩就会亮起来改桥啦！", 2000);
+        return false;
+      }
+      const sh = NB[selectedNum].shapes[shapeIndices[selectedNum]];
+      const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], col, row);
+      const riverCols = getBridgeRiverCols();
+      const validColsMin = 1, validColsMax = riverCols[riverCols.length - 1] + 1;
+      const conflict = [];
+      for (const [c, r] of cells) {
+        if (c < validColsMin || c > validColsMax || r < 0 || r > 2) conflict.push([c, r]);
+        else if (r === 0 && !riverCols.includes(c)) conflict.push([c, r]); // row 0 banks are already solid stone!
+        else if (ev.occ.has(c + "," + r)) conflict.push([c, r]);
+      }
+      if (conflict.length > 0) {
+        bridge.conflictAnim = { cells: conflict, t: 0.55 };
+        sfxGentle();
+        return false;
+      }
+      const nb = { id: nextId++, num: selectedNum, shapeIdx: shapeIndices[selectedNum], col, row, cells, litT: 0.7, bounce: 1 };
+      bridge.blocks.push(nb);
+      sfxSnap(selectedNum);
+      spawnSparkles(GRID_X + (col + 0.5) * CELL, GROUND_Y - (row + 0.5) * CELL, cellColor(selectedNum, 0), 16);
+
+      const evAfter = evalBridge();
+      if (evAfter.connected) {
+        bridge.editMode = false;
+        car.flashTimer = 0.7;
+        sfxWin();
+        bridge.blocks.forEach((b, i) => { setTimeout(() => { b.litT = 1.2; playTone(NB[b.num].note, 0.1, "triangle", 0.14); }, i * 110); });
+        showToast(evAfter.deckRow === 1 ? "🌈 高架桥连通啦！小车走缓坡、高旗小鸭船也能过！" : "🌈 彩虹桥接通啦！开小红车过河试试吧！", 2800);
+      } else {
+        // Car rolls thoughtfully up to bank edge & Kitty paws at the remaining gap!
+        bridge.carTargetX = evAfter.leftEdgeX - 42;
+        bridge.catDemoT = 1.8;
+      }
+      saveCurrentHouse();
+      updateUI();
+      return true;
+    }
+
+    function updateBridge(dt, now) {
+      const ev = evalBridge();
+      for (const b of bridge.blocks) {
+        if (b.bounce > 0.01) b.bounce *= Math.pow(0.02, dt); else b.bounce = 0;
+        if (b.litT > 0) b.litT = Math.max(0, b.litT - dt);
+      }
+      if (bridge.conflictAnim.t > 0) bridge.conflictAnim.t = Math.max(0, bridge.conflictAnim.t - dt);
+      if (bridge.catDemoT > 0) bridge.catDemoT = Math.max(0, bridge.catDemoT - dt);
+      if (car.flashTimer > 0) car.flashTimer = Math.max(0, car.flashTimer - dt);
+
+      // Defensive safety: never lift bridge out from underneath car!
+      if (isCarOnBridgeSpan(ev) && bridge.liftOffset > 0) bridge.liftOffset = 0;
+      // Update Car on Bridge (respects both Left Bank and Right Bank when bridge open/lifted!)
+      const isDraggingCar = drag.active && drag.kind === "bridge_car";
+      const onRightBank = bridge.carX >= ev.rightEdgeX - 4;
+      const minX = ev.canDrive ? 148 : (onRightBank ? ev.rightEdgeX + 42 : 148);
+      const maxX = ev.canDrive ? 775 : (onRightBank ? 775 : ev.leftEdgeX - 42);
+      if (!isDraggingCar) {
+        if (bridge.carTargetX !== null) {
+          const clampedT = Math.max(minX, Math.min(maxX, bridge.carTargetX));
+          const diff = clampedT - bridge.carX;
+          if (Math.abs(diff) < 5) {
+            bridge.carX = clampedT; bridge.carTargetX = null; bridge.carSpeed = 0;
+          } else {
+            bridge.carSpeed = Math.max(-195, Math.min(195, diff * 2.5));
+            bridge.carDir = bridge.carSpeed >= 0 ? 1 : -1;
+            car.direction = bridge.carDir;
+            bridge.carX = Math.max(minX, Math.min(maxX, bridge.carX + bridge.carSpeed * dt));
+            car.wheelRot += bridge.carSpeed * dt * 0.085;
+          }
+        } else if (Math.abs(bridge.carSpeed) > 2) {
+          bridge.carX = Math.max(minX, Math.min(maxX, bridge.carX + bridge.carSpeed * dt));
+          car.wheelRot += bridge.carSpeed * dt * 0.085;
+          bridge.carSpeed *= Math.pow(0.08, dt);
+        } else {
+          bridge.carSpeed = 0;
+        }
+      }
+      // Light up bridge segments under car wheels!
+      if (ev.canDrive && bridge.carX >= ev.leftEdgeX && bridge.carX <= ev.rightEdgeX) {
+        const curCol = Math.floor((bridge.carX - GRID_X) / CELL);
+        const seg = ev.occ.get(curCol + "," + ev.deckRow);
+        if (seg && seg.litT < 0.4) {
+          seg.litT = 1.1;
+          playTone(NB[seg.num].note, 0.09, "triangle", 0.12);
+        }
+      }
+      if (ev.canDrive && bridge.carX >= ev.rightEdgeX + 26 && !bridge.carCrossed) {
+        bridge.carCrossed = true;
+        sfxWin(); spawnSparkles(bridge.carX, BRIDGE_BANK_Y - 30, "#facc15", 22);
+        showToast("🎉 小红车顺利过河啦！点右边「🚀 发射场 →」继续冒险！", 3000);
+        saveCurrentHouse();
+      }
+      syncCarOccupantsImmediate();
+
+      // Update Duck Boat (Pass 1 low flag -> Pass 2 tall flag!)
+      const bt = bridge.boat;
+      if (bt.bumpedT > 0) {
+        bt.bumpedT = Math.max(0, bt.bumpedT - dt);
+      } else {
+        const nextBX = bt.x + bt.dir * bt.speed * dt;
+        const underBridge = nextBX > ev.leftEdgeX - 18 && nextBX < ev.rightEdgeX + 18;
+        const boatHeight = bt.tallFlag ? 74 : 40;
+        if (ev.connected && underBridge && ev.clearance < boatHeight) {
+          // Flag tip gently boinks bridge underside -> boat backs up & ducky looks up!
+          bt.x -= bt.dir * 26;
+          bt.bumpedT = 2.2;
+          sfxBump();
+          spawnFloat(bt.x, BRIDGE_WATER_Y - 76, "🐥 ⬆️?", "#facc15");
+        } else {
+          bt.x = nextBX;
+          // Award Telescope when Tall-Flag Duck Boat sails triumphantly under bridge!
+          if (bt.tallFlag && underBridge && ev.connected && ev.clearance >= boatHeight && !bt.gaveTelescope) {
+            bt.gaveTelescope = true;
+            telescopeAwarded = true;
+            sfxWin();
+            spawnSparkles(bt.x, BRIDGE_WATER_Y - 58, "#facc15", 22);
+            spawnFloat(bt.x, BRIDGE_WATER_Y - 82, "🔭 送你望远镜!", "#fde047");
+            showToast("⛵ 太棒啦！高旗小鸭船顺利过桥，送给大家一只闪亮望远镜 🔭！", 3200);
+            saveCurrentHouse();
+          }
+          if (bt.x > ev.rightEdgeX + 22 && bt.dir === 1) {
+            bt.dir = -1;
+            bridge.passCount++;
+            if (!bt.tallFlag) {
+              bt.tallFlag = true;
+              showToast("⛵ 小鸭船换上了高高的大彩旗回来啦！拉高桥或垫高桥墩让它过去吧！", 3200);
+            }
+          } else if (bt.x < ev.leftEdgeX - 22 && bt.dir === -1) {
+            bt.dir = 1;
+            bridge.passCount++;
+            if (!bt.tallFlag) bt.tallFlag = true;
+          }
+        }
+      }
+    }
+
+    function drawBridgeScene(c, now) {
+      const ev = evalBridge();
+      // Sky
+      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, nightMode ? "#0f172a" : "#7dd3fc");
+      sky.addColorStop(1, nightMode ? "#312e81" : "#e0f2fe");
+      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Distant hills & Rocket Silhouette on far right horizon!
+      c.fillStyle = nightMode ? "#14532d" : "#86efac";
+      c.beginPath(); c.ellipse(120, BRIDGE_BANK_Y + 20, 220, 75, 0, Math.PI, 0); c.ellipse(760, BRIDGE_BANK_Y + 20, 240, 82, 0, Math.PI, 0); c.fill();
+      // Distant rocket hint on right hill
+      c.fillStyle = "rgba(99,102,241,0.55)";
+      c.beginPath(); c.moveTo(810, 278); c.lineTo(820, 250); c.lineTo(830, 278); c.closePath(); c.fill();
+      c.fillRect(812, 278, 16, 36);
+
+      // River Water!
+      c.fillStyle = "#0284c7"; c.fillRect(0, BRIDGE_WATER_Y, canvas.width, canvas.height - BRIDGE_WATER_Y);
+      c.fillStyle = "#38bdf8"; c.fillRect(0, BRIDGE_WATER_Y, canvas.width, 16);
+      c.strokeStyle = "rgba(255,255,255,0.6)"; c.lineWidth = 2;
+      for (let wx = 40; wx < 840; wx += 48) {
+        const wy = BRIDGE_WATER_Y + 12 + Math.sin(now * 0.004 + wx * 0.06) * 3;
+        c.beginPath(); c.moveTo(wx, wy); c.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy); c.stroke();
+      }
+
+      // Draw Duck Boat on River!
+      const bt = bridge.boat;
+      c.save();
+      c.translate(bt.x, BRIDGE_WATER_Y + 4 + Math.sin(now * 0.006) * 2.5);
+      c.scale(bt.dir, 1);
+      // Boat hull
+      c.fillStyle = "#facc15"; c.strokeStyle = "#b45309"; c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(-26, -10); c.lineTo(28, -10); c.lineTo(20, 4); c.lineTo(-20, 4); c.closePath(); c.fill(); c.stroke();
+      // Cute Duck head on bow
+      c.beginPath(); c.arc(16, -18, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(24, -19); c.lineTo(32, -16); c.lineTo(24, -14); c.closePath(); c.fill();
+      c.fillStyle = "#0f172a"; c.beginPath(); c.arc(19, bt.bumpedT > 0 ? -21 : -19, 2, 0, Math.PI * 2); c.fill();
+      // Flag mast (low vs TALL colorful mast!)
+      const mastH = bt.tallFlag ? 74 : 38;
+      c.strokeStyle = "#78350f"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-4, -10); c.lineTo(-4, -mastH); c.stroke();
+      c.fillStyle = bt.tallFlag ? "#ec4899" : "#38bdf8";
+      c.beginPath(); c.moveTo(-4, -mastH); c.lineTo(-28, -mastH + 10); c.lineTo(-4, -mastH + 20); c.closePath(); c.fill();
+      if (bt.tallFlag) {
+        c.fillStyle = "#fde047"; c.beginPath(); c.arc(-14, -mastH + 10, 4, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+
+      // Left & Right Stone Bank Abutments!
+      c.fillStyle = "#64748b"; c.strokeStyle = "#334155"; c.lineWidth = 2.5;
+      rrect(c, 0, BRIDGE_BANK_Y, ev.leftEdgeX, canvas.height - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
+      rrect(c, ev.rightEdgeX, BRIDGE_BANK_Y, canvas.width - ev.rightEdgeX, canvas.height - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
+      // Road strips on top of banks
+      c.fillStyle = "#cbd5e1";
+      c.fillRect(0, BRIDGE_BANK_Y, ev.leftEdgeX - 2, 12);
+      c.fillRect(ev.rightEdgeX + 2, BRIDGE_BANK_Y, canvas.width - ev.rightEdgeX, 12);
+
+      // Automatic Smooth Approach Ramps when Raised Bridge (deckRow === 1) is built!
+      if (ev.connected && ev.deckRow === 1) {
+        const highY = GROUND_Y - 2 * CELL;
+        c.fillStyle = "#f59e0b"; c.strokeStyle = "#92400e"; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(ev.leftEdgeX - 54, BRIDGE_BANK_Y); c.lineTo(ev.leftEdgeX, highY); c.lineTo(ev.leftEdgeX, BRIDGE_BANK_Y); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(ev.rightEdgeX, highY); c.lineTo(ev.rightEdgeX + 54, BRIDGE_BANK_Y); c.lineTo(ev.rightEdgeX, BRIDGE_BANK_Y); c.closePath(); c.fill(); c.stroke();
+      }
+
+      // Faint River Grid & Missing Gap Water Ripples!
+      for (const rc of ev.riverCols) {
+        for (const rr of [0, 1]) {
+          const gx = GRID_X + rc * CELL, gy = GROUND_Y - (rr + 1) * CELL;
+          c.strokeStyle = "rgba(15,23,42,0.12)"; c.lineWidth = 1; c.setLineDash([4, 4]);
+          c.strokeRect(gx, gy, CELL, CELL); c.setLineDash([]);
+        }
+      }
+      // Missing gap shimmer ripples + 1st-time 2-cell visual outline!
+      if (!ev.connected) {
+        const hintCols = bridge.blocks.length === 0 ? [ev.riverCols[0], ev.riverCols[1]] : ev.missingCols;
+        for (const mc of hintCols) {
+          const gx = GRID_X + mc * CELL, gy = BRIDGE_BANK_Y - ev.targetRow * CELL;
+          const pulse = 0.35 + 0.3 * Math.sin(now * 0.007 + mc);
+          rrect(c, gx + 4, gy + 4, CELL - 8, 22, 6);
+          c.fillStyle = `rgba(250, 204, 21, ${pulse * 0.45})`; c.fill();
+          c.strokeStyle = "#f59e0b"; c.lineWidth = 2.4; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
+        }
+      }
+
+      // Overhead Yellow Lift Crane Gantry + Steel Cables + Draggable Lift Hook!
+      const midBridgeX = (ev.leftEdgeX + ev.rightEdgeX) / 2;
+      const hookY = 122 - bridge.liftOffset * 0.55;
+      c.strokeStyle = "#eab308"; c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(ev.leftEdgeX - 8, BRIDGE_BANK_Y); c.lineTo(ev.leftEdgeX - 8, 92); c.lineTo(ev.rightEdgeX + 8, 92); c.lineTo(ev.rightEdgeX + 8, BRIDGE_BANK_Y);
+      c.stroke();
+      // Steel cables down to bridge deck when connected!
+      if (ev.connected) {
+        c.strokeStyle = "#475569"; c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(ev.leftEdgeX + 24, 94); c.lineTo(ev.leftEdgeX + 24, ev.deckTopY + 4);
+        c.moveTo(ev.rightEdgeX - 24, 94); c.lineTo(ev.rightEdgeX - 24, ev.deckTopY + 4);
+        c.stroke();
+      }
+      // Draggable Crane Hook Handle!
+      c.strokeStyle = "#475569"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(midBridgeX, 92); c.lineTo(midBridgeX, hookY); c.stroke();
+      rrect(c, midBridgeX - 48, hookY, 96, 26, 12);
+      c.fillStyle = bridge.liftOffset > 20 ? "#22c55e" : "#facc15"; c.fill();
+      c.strokeStyle = "#0f172a"; c.lineWidth = 2.2; c.stroke();
+      c.fillStyle = "#0f172a"; c.font = '900 11.5px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(bridge.liftOffset > 20 ? "⬇️ 拉低放车" : "⬆️ 拖钩升桥", midBridgeX, hookY + 13);
+
+      // Draw Placed Bridge Numberblock Segments!
+      const blink = (Math.floor(now / 230) % 16) === 0;
+      for (const b of bridge.blocks) {
+        const isDeck = ev.connected && b.row === ev.deckRow;
+        const dy = isDeck ? -bridge.liftOffset : 0;
+        b.cells.forEach(([col, row], idx) => {
+          const bx = GRID_X + col * CELL, by = GROUND_Y - (row + 1) * CELL + dy;
+          const h = (row === 0 || row === 1) && ev.riverCols.includes(col) ? 28 : CELL - 3;
+          rrect(c, bx + 1.5, by + 1.5, CELL - 3, h, 8);
+          c.fillStyle = cellColor(b.num, idx); c.fill();
+          c.strokeStyle = b.litT > 0 ? "#fef08a" : NB[b.num].border;
+          c.lineWidth = b.litT > 0 ? 3.5 : 2.2; c.stroke();
+          // Glowing Bridge Lamp Dot on each segment!
+          c.fillStyle = b.litT > 0 ? "#fef08a" : "rgba(255,255,255,0.65)";
+          c.beginPath(); c.arc(bx + CELL / 2, by + h / 2, b.litT > 0 ? 6 : 4, 0, Math.PI * 2); c.fill();
+        });
+        // Crisp number badge on first cell
+        const fx = GRID_X + b.cells[0][0] * CELL, fy = GROUND_Y - (b.cells[0][1] + 1) * CELL + dy;
+        c.fillStyle = "#fff"; c.strokeStyle = "#0f172a"; c.lineWidth = 2.5;
+        c.font = '900 13px sans-serif'; c.textAlign = "center";
+        c.strokeText(String(b.num), fx + 14, fy + 19); c.fillText(String(b.num), fx + 14, fy + 19);
+      }
+
+      // Conflict wobble animation!
+      if (bridge.conflictAnim.t > 0) {
+        const wob = Math.sin(now * 0.06) * 5;
+        for (const [cc, cr] of bridge.conflictAnim.cells) {
+          rrect(c, GRID_X + cc * CELL + 4 + wob, GROUND_Y - (cr + 1) * CELL + 4, CELL - 8, 24, 6);
+          c.fillStyle = "rgba(239, 68, 68, 0.45)"; c.fill(); c.strokeStyle = "#ef4444"; c.lineWidth = 2.5; c.stroke();
+        }
+      }
+
+      // Safety Barrier Gate on Bank when bridge incomplete OR lifted!
+      if (!ev.canDrive) {
+        c.save();
+        c.translate(ev.leftEdgeX - 8, BRIDGE_BANK_Y - 12);
+        c.fillStyle = "#ef4444"; rrect(c, -4, -18, 8, 28, 3); c.fill();
+        c.fillStyle = "#fff"; c.fillRect(-3, -12, 6, 5); c.fillRect(-3, -2, 6, 5);
+        c.restore();
+      }
+
+      // Hover Preview Ghost when in Edit Mode!
+      if (bridge.editMode && hoverCell && !drag.active && hoverCell.row >= 0 && hoverCell.row <= 2) {
+        const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], hoverCell.col, hoverCell.row);
+        c.save(); c.globalAlpha = 0.45;
+        cells.forEach(([cc, cr], idx) => {
+          rrect(c, GRID_X + cc * CELL + 2, GROUND_Y - (cr + 1) * CELL + 2, CELL - 4, 26, 7);
+          c.fillStyle = cellColor(selectedNum, idx); c.fill();
+          c.strokeStyle = "#0f172a"; c.lineWidth = 2; c.stroke();
+        });
+        c.restore();
+      }
+
+      // Draw Convertible Car + All Seated Occupants seamlessly on Bank/Ramp/Bridge!
+      drawConvertibleCar(c, now);
+
+      // Cute Kitty Gap Pawing Visual Hint!
+      if (bridge.catDemoT > 0 && !ev.connected) {
+        c.font = '900 13px "Microsoft YaHei", sans-serif'; c.fillStyle = "#fb923c"; c.textAlign = "center";
+        c.fillText(`🐱 还差 ${ev.missingCols.length} 格!`, ev.leftEdgeX + 35, BRIDGE_BANK_Y - 20);
+      }
+
+      // Interactive Brass Telescope on Right Bank once gifted by Duck Boat!
+      if (telescopeAwarded) {
+        drawBrassTelescopeIcon(c, 710, BRIDGE_BANK_Y - 14, now);
+      }
+
+      // In-Canvas Scene Buttons (0 extra top bar buttons!)
+      portGate(c,now);
+      const btns = getBridgeCanvasButtons();
+      for (const b of btns) {
+        rrect(c, b.x, b.y, b.w, b.h, 9);
+        c.fillStyle = b.bg; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.8; c.stroke();
+        c.fillStyle = "#fff"; c.font = '900 11.5px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 0.5);
+      }
+    }
+
+    function getBridgeCanvasButtons() {
+      return [
+        { id: "go_home",    x: 16,  y: 16, w: 86, h: 28, label: "← 🏡 回家",   bg: "rgba(15,23,42,0.86)" },
+        { id: "gap_toggle", x: 112, y: 16, w: 102, h: 28, label: bridge.gapMode === 5 ? "🌊 试 7 格河" : "🌊 回 5 格河", bg: "rgba(14,165,233,0.92)" },
+        { id: "edit_toggle",x: 224, y: 16, w: 96, h: 28, label: bridge.editMode ? "🚗 点车试驾" : "🏗️ 改建桥", bg: "rgba(245,158,11,0.94)" },
+        { id: "go_launch",  x: 754, y: 16, w: 110, h: 28, label: "🚀 发射场 →", bg: "rgba(99,102,241,0.94)" }
+      ];
+    }
+
+    function handleBridgePointerDown(e, wPt) {
+      // 1. Canvas buttons
+      for (const b of getBridgeCanvasButtons()) {
+        if (wPt.x >= b.x && wPt.x <= b.x + b.w && wPt.y >= b.y && wPt.y <= b.y + b.h) {
+          if (b.id === "go_home") enterScene("home");
+          else if (b.id === "go_launch") enterScene("launchpad");
+          else if (b.id === "gap_toggle") {
+            if (isCarOnBridgeSpan(evalBridge())) {sfxGentle();showToast("先把车开到岸边");return}
+            swapRiver();
+            selectedNum = bridge.gapMode === 7 ? 7 : 5;
+            shapeIndices[selectedNum] = pickHorizontalShapeIdx(selectedNum);
+            sfxMorph(); updateUI(); saveCurrentHouse();
+            showToast(bridge.gapMode === 7 ? "🌊 挑战 7 格大河！试试 7 号、5+2 或 4+3！" : "🌊 回到 5 格小河！试试 5 号、3+2 或 4+1！", 2600);
+          } else if (b.id === "edit_toggle") {
+            bridge.editMode = !bridge.editMode; sfxPop(); updateUI();
+          }
+          return;
+        }
+      }
+      const ev = evalBridge();
+      if(wPt.x>=694 && wPt.y>=155 && wPt.y<=292){enterScene("port");return}
+      if(selectedResidentKey && hitTestCar(wPt)){switchCarDriver();return}
+      // 1b. Interactive Brass Telescope on Right Bank!
+      if (telescopeAwarded && Math.hypot(wPt.x - 710, wPt.y - (BRIDGE_BANK_Y - 14)) <= 24) {
+        telescopeOverlayOpen = true; sfxDing(); return;
+      }
+      // 2. Crane Lift Hook drag (STRICTLY blocked if car is currently on the bridge span!)
+      const midBridgeX = (ev.leftEdgeX + ev.rightEdgeX) / 2;
+      const hookY = 122 - bridge.liftOffset * 0.55;
+      if (wPt.x >= midBridgeX - 54 && wPt.x <= midBridgeX + 54 && wPt.y >= hookY - 10 && wPt.y <= hookY + 38) {
+        if (isCarOnBridgeSpan(ev)) {
+          sfxGentle(); car.shakeT = 0.35;
+          showToast("🚗 小车正在桥上呢！先把小车开到岸边再拉吊钩升桥！", 2200);
+          return;
+        }
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "bridge_crane";
+        drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+      // 3. Car Drag / Tap!
+      const cHit = hitTestCar(wPt);
+      if (cHit) {
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "bridge_car";
+        drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+      // 4. Bridge Block Place or Erase!
+      const cell = ptToCell(wPt);
+      if (bridge.editMode && cell && cell.row >= 0 && cell.row <= 2) {
+        const hitB = ev.occ.get(cell.col + "," + cell.row);
+        if (hitB) {
+          if (isCarOnBridgeSpan(ev)) {
+            sfxGentle(); showToast("🚗 先把小车开到岸边再拆桥哦！", 1800); return;
+          }
+          bridge.blocks = bridge.blocks.filter((x) => x.id !== hitB.id);
+          sfxGentle(); saveCurrentHouse(); updateUI(); return;
+        }
+        placeBridgeBlock(cell.col, cell.row);
+        return;
+      }
+      // 5. Tap Right Bank or Road -> Drive Car Across!
+      if (wPt.y >= BRIDGE_BANK_Y - 70 && wPt.y <= BRIDGE_BANK_Y + 45) {
+        bridge.carTargetX = wPt.x;
+        sfxEngineStart();
+      }
+    }
+
+    function handleBridgePointerMove(e, wPt, dx, dy) {
+      if (drag.kind === "bridge_crane") {
+        bridge.liftOffset = Math.max(0, Math.min(68, bridge.liftOffset - dy * 1.4));
+        if (bridge.liftOffset > 40) sfxWhoosh();
+        return;
+      }
+      if (drag.kind === "bridge_car" && drag.moved) {
+        const ev = evalBridge();
+        const onRightBank = bridge.carX >= ev.rightEdgeX - 4;
+        const minX = ev.canDrive ? 148 : (onRightBank ? ev.rightEdgeX + 42 : 148);
+        const maxX = ev.canDrive ? 775 : (onRightBank ? 775 : ev.leftEdgeX - 42);
+        bridge.carTargetX = null;
+        bridge.carX = Math.max(minX, Math.min(maxX, bridge.carX + dx));
+        bridge.carSpeed = Math.max(-220, Math.min(220, dx * 18));
+        if (Math.abs(dx) > 0.6) { bridge.carDir = dx >= 0 ? 1 : -1; car.direction = bridge.carDir; }
+        car.wheelRot += dx * 0.085;
+        syncCarOccupantsImmediate();
+      }
+    }
+
+    function handleBridgePointerUp(kind, wasMoved) {
+      if (kind === "bridge_crane" && !wasMoved) {
+        const ev = evalBridge();
+        if (isCarOnBridgeSpan(ev)) { sfxGentle(); return; }
+        // Short tap toggles bridge up/down smoothly!
+        bridge.liftOffset = bridge.liftOffset > 25 ? 0 : 62;
+        sfxWhoosh();
+        showToast(bridge.liftOffset > 25 ? "⬆️ 桥升起来啦！高旗小鸭船可以过去咯！" : "⬇️ 桥放平啦！小红车出发！", 2000);
+      } else if (kind === "bridge_car" && !wasMoved) {
+        const ev = evalBridge();
+        if (ev.canDrive) {
+          bridge.carTargetX = bridge.carX < 440 ? 740 : 170;
+          sfxHonk(false);
+        } else {
+          sfxHonk(false);
+          showToast(ev.connected ? "⬇️ 先把吊钩拉下来放平桥面，小车才能过！" : "🧱 先把河面缺口拼好再过河哦！", 2000);
+        }
+      }
+    }
+
+    // ==================== V6.1: LAUNCHPAD + FLIGHT + MOON ENGINE ====================
+    function initLaunchpadDefault() {
+      launchpad.inited = true;
+      // Pre-build Pad Base (4x1), 7-tall Elevator Tower, 3-tall Rocket Body, Left 2-Booster -> leaving 2 fun gaps (1 Dome + Right 2 Booster)!
+      launchpad.blocks = [
+        { id: nextId++, num: 4, shapeIdx: 1, col: 4, row: 0, cells: getAbsCells(4, 1, 4, 0), role: "pad", bounce: 0 },
+        { id: nextId++, num: 7, shapeIdx: 0, col: 2, row: 0, cells: getAbsCells(7, 0, 2, 0), role: "tower", bounce: 0 },
+        { id: nextId++, num: 3, shapeIdx: 0, col: 5, row: 1, cells: getAbsCells(3, 0, 5, 1), role: "body", bounce: 0 },
+        { id: nextId++, num: 2, shapeIdx: 0, col: 4, row: 1, cells: getAbsCells(2, 0, 4, 1), role: "boosterL", bounce: 0 }
+      ];
+    }
+
+    function evalLaunchpad() {
+      const occ = new Map();
+      for (const b of launchpad.blocks) for (const [c, r] of b.cells) occ.set(c + "," + r, b);
+      const hasPad = [4, 5, 6, 7].every((c) => occ.has(c + ",0"));
+      const hasTower = [0, 1, 2, 3, 4, 5, 6].every((r) => occ.has("2," + r));
+      const hasBody = [1, 2, 3].every((r) => occ.has("5," + r));
+      const hasDome = occ.has("5,4");
+      const hasBoosterL = occ.has("4,1") && occ.has("4,2");
+      const hasBoosterR = occ.has("6,1") && occ.has("6,2");
+      const symmetric = hasBoosterL && hasBoosterR;
+      const asymmetric = hasBoosterL !== hasBoosterR;
+      const canLaunch = hasTower && hasPad && hasBody && hasDome;
+      return { occ, hasPad, hasTower, hasBody, hasDome, hasBoosterL, hasBoosterR, symmetric, asymmetric, canLaunch };
+    }
+
+    function boardRocket(res) {
+      if (!res || launchpad.phase !== "pad") return;
+      if (launchpad.crewKeys.includes(res.key)) { sfxPop(); return; }
+      if (launchpad.crewKeys.length >= 4) { showToast("🚀 飞船坐满 4 位宇航员啦！", 1800); return; }
+      if (res.inCar) removeResidentFromCar(res);
+      if (res.roomId) { const prev = res.roomId; res.roomId = null; reassignRoomSlots(prev); }
+      res.parkSpot = null;
+      res.visible=true;res.arrived=true;launchpad.crewKeys.push(res.key);
+      // Slide elevator up to row 4 & snap gangway out!
+      launchpad.elevY = GROUND_Y - 5 * CELL + 12;
+      launchpad.gangway = 1;
+      if (res.key === "cat") {
+        launchpad.catTailT = 0.95; // Hilarious Kitty tail sticks out of hatch then zips inside!
+        sfxMeow();
+        showToast("🐱 小橘猫的尾巴卡在舱门外一秒，“嗖”地缩进飞船啦！", 2400);
+      } else {
+        sfxDing();
+        showToast(`🚀 ${res.name}乘电梯走过廊桥坐进飞船啦！(${launchpad.crewKeys.length}/4)`, 2000);
+      }
+      spawnSparkles(GRID_X + 5.5 * CELL, GROUND_Y - 4.5 * CELL, res.color, 14);
+      updateUI();
+    }
+
+    function startLaunchCountdown() {
+      const ev = evalLaunchpad();
+      if (!ev.canLaunch) {
+        launchpad.editMode=true; updateUI();sfxGentle();showToast(document.getElementById("stepDesc").textContent,2000);return;
+      }
+      if (launchpad.crewKeys.length === 0) {
+        // Friendly auto-board #5 & Kitty so kid can always experience launch!
+        const r5 = residents.find((r) => r.key === "r5");
+        const cat = residents.find((r) => r.key === "cat");
+        if (r5) boardRocket(r5);
+        if (cat) boardRocket(cat);
+      }
+      launchpad.phase = "countdown";
+      launchpad.countdown = 5;
+      launchpad.countdownT = 0;
+      launchpad.sneezeT = 0;
+      launchpad.gangway = 0;
+      playTone(220, 0.2, "triangle", 0.16);
+      showToast("🚀 5 — 4 — 3 — 2 — 1 点火倒计时开始！", 2600);
+    }
+
+    function updateLaunchpad(dt, now) {
+      const ev = evalLaunchpad();
+      for (const b of launchpad.blocks) if (b.bounce > 0.01) b.bounce *= Math.pow(0.02, dt); else b.bounce = 0;
+      if (launchpad.catTailT > 0) launchpad.catTailT = Math.max(0, launchpad.catTailT - dt);
+      syncCarOccupantsImmediate();
+
+      // Asymmetric booster tilt gag!
+      const targetTilt = ev.asymmetric ? (ev.hasBoosterL ? -0.15 : 0.15) : 0;
+      launchpad.tiltAngle += (targetTilt - launchpad.tiltAngle) * Math.min(1, dt * 6);
+      if (ev.asymmetric) launchpad.luggageSlideX += (Math.sign(targetTilt) * 32 - launchpad.luggageSlideX) * Math.min(1, dt * 4);
+      else launchpad.luggageSlideX += (0 - launchpad.luggageSlideX) * Math.min(1, dt * 6);
+
+      if (launchpad.phase === "pad") {
+        const hatchY = GROUND_Y - 5 * CELL + 12;
+        const nearHatch = Math.abs(launchpad.elevY - hatchY) < 28 && ev.hasTower && ev.hasDome;
+        launchpad.gangway += ((nearHatch ? 1 : 0) - launchpad.gangway) * Math.min(1, dt * 10);
+        return;
+      }
+
+      if (launchpad.phase === "countdown") {
+        launchpad.countdownT += dt;
+        if (launchpad.countdownT >= 0.58) {
+          launchpad.countdownT = 0;
+          launchpad.countdown--;
+          if (launchpad.countdown >= 1) {
+            playTone(220 + (5 - launchpad.countdown) * 65, 0.16, "triangle", 0.16);
+          } else {
+            // Kitty sneezes -> IGNITION!!
+            const hasCat=launchpad.crewKeys.includes("cat"); launchpad.sneezeT = hasCat?.8:0;
+            launchpad.phase = "liftoff";
+            launchpad.rocketY = GROUND_Y - CELL;
+            launchpad.rocketVy = -35;
+            sfxWin();
+            spawnFloat(GRID_X + 5.5 * CELL, GROUND_Y - 5.2 * CELL, hasCat?"🐱 阿嚏!!":"🚀 呼！", "#fde047");
+            showToast(hasCat?"🐱 阿嚏！出发啦！":"🚀 飞向月球！", 1600);
+          }
+        }
+        return;
+      }
+
+      if (launchpad.phase === "liftoff") {
+        launchpad.rocketVy -= 260 * dt;
+        launchpad.rocketY += launchpad.rocketVy * dt;
+        spawnSparkles(launchpad.rocketX + (Math.random() - 0.5) * 30, launchpad.rocketY + 12, Math.random() < 0.5 ? "#f97316" : "#facc15", 4);
+        if (launchpad.rocketY < -140) {
+          // Enter Space Flight Star-Catching phase!
+          launchpad.phase = "flight";
+          launchpad.flightT = 0;
+          launchpad.rocketX = 440;
+          launchpad.rocketY = 335;
+          launchpad.starsCaught = 0;
+          launchpad.flightStars = Array.from({ length: 12 }, (_, i) => ({
+            x: 140 + ((i * 157) % 600),
+            y: -40 - i * 88,
+            caught: false
+          }));
+          showToast("⭐ 左右拖动飞船接住金色小星星吧！", 2400);
+        }
+        return;
+      }
+
+      if (launchpad.phase === "flight") {
+        launchpad.flightT += dt;
+        for (const st of launchpad.flightStars) {
+          if (st.caught) continue;
+          st.y += 175 * dt;
+          if (Math.hypot(st.x - launchpad.rocketX, st.y - launchpad.rocketY) < 44) {
+            st.caught = true;
+            launchpad.starsCaught++;
+            sfxDing();
+            spawnSparkles(st.x, st.y, "#fde047", 10);
+            spawnFloat(st.x, st.y - 16, "⭐ +1", "#fde047");
+          }
+        }
+        if (launchpad.flightT >= 3.6) {
+          launchpad.phase = "landing";
+          launchpad.landingChoice = null;
+          launchpad.landingT = 0;
+          showToast("🌙 到月球上空啦！点左坑或右坑降落吧！", 2400);
+        }
+        return;
+      }
+
+      if (launchpad.phase === "landing") {
+        launchpad.landingT += dt;
+        if (launchpad.landingChoice === null && launchpad.landingT > 2.4) {
+          launchpad.landingChoice = 0; // Gentle auto-land so kid never fails!
+        }
+        if (launchpad.landingChoice !== null) {
+          const tx = launchpad.landingChoice === 0 ? 290 : 590;
+          launchpad.rocketX += (tx - launchpad.rocketX) * Math.min(1, dt * 5);
+          launchpad.rocketY += (410 - launchpad.rocketY) * Math.min(1, dt * 3.5);
+          if (Math.abs(launchpad.rocketY - 410) < 8) {
+            town.side=launchpad.landingChoice||0;
+            town.lost=[];town.roverX=102;town.round++;
+            enterScene("moon");
+          }
+        }
+      }
+    }
+
+    function drawLaunchpadScene(c, now) {
+      // Space Flight & Landing Sub-Scenes!
+      if (launchpad.phase === "flight" || launchpad.phase === "landing") {
+        const spGrad = c.createLinearGradient(0, 0, 0, canvas.height);
+        spGrad.addColorStop(0, "#020617"); spGrad.addColorStop(1, "#1e1b4b");
+        c.fillStyle = spGrad; c.fillRect(0, 0, canvas.width, canvas.height);
+        // Rushing background stars
+        c.fillStyle = "#e2e8f0";
+        for (let i = 0; i < 45; i++) {
+          const sx = (i * 97) % 880;
+          const sy = ((i * 61) + now * 0.22) % 548;
+          c.fillRect(sx, sy, 2.5, 6);
+        }
+        if (launchpad.phase === "flight") {
+          for (const st of launchpad.flightStars) {
+            if (st.caught) continue;
+            c.fillStyle = "#fde047"; drawStar(c, st.x, st.y, 13, 6); c.fill();
+          }
+          c.fillStyle = "#fde047"; c.font = '900 18px "Microsoft YaHei", sans-serif'; c.textAlign = "left";
+          c.fillText(`⭐ ${launchpad.starsCaught}`, 22, 34);
+        } else {
+          // Moon surface rising with 2 wide glowing landing pads!
+          c.fillStyle = "#cbd5e1";
+          c.beginPath(); c.ellipse(440, 560, 520, 145, 0, Math.PI, 0); c.fill();
+          [[290, "🌙 左降落点"], [590, "🌙 右降落点"]].forEach(([px, lbl], idx) => {
+            const chosen = launchpad.landingChoice === idx;
+            c.fillStyle = chosen ? "rgba(34,197,94,0.45)" : "rgba(250,204,21,0.35)";
+            c.strokeStyle = chosen ? "#22c55e" : "#facc15"; c.lineWidth = 3.5;
+            c.beginPath(); c.ellipse(px, 462, 74, 22, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = "#0f172a"; c.font = '900 13px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+            c.fillText(lbl, px, 466);
+          });
+        }
+        drawFlyingRocketSprite(c, launchpad.rocketX, launchpad.rocketY, now, true);
+        return;
+      }
+
+      const ev = evalLaunchpad();
+      // Earth Launchpad Sky & Ground!
+      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, nightMode ? "#0f172a" : "#60a5fa");
+      sky.addColorStop(1, nightMode ? "#312e81" : "#dbeafe");
+      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Moon beckoning in upper right sky!
+      c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(760, 88, 34, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#e2e8f0"; c.beginPath(); c.arc(750, 82, 7, 0, Math.PI * 2); c.arc(772, 98, 5, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = nightMode ? "#14532d" : "#4ade80"; c.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      c.fillStyle = "#94a3b8"; c.fillRect(0, GROUND_Y + 6, canvas.width, 28);
+
+      // Draw Faint 10x7 Launchpad Grid when editing or missing pieces
+      if (launchpad.editMode || !ev.canLaunch || ev.asymmetric) {
+        for (let r = 0; r < ROWS; r++) {
+          for (let col = 2; col <= 7; col++) {
+            c.strokeStyle = "rgba(15,23,42,0.1)"; c.lineWidth = 1;
+            c.strokeRect(GRID_X + col * CELL, GROUND_Y - (r + 1) * CELL, CELL, CELL);
+          }
+        }
+      }
+
+      // Highlight missing Rocket Guide Slots (Dome 1 & Right Booster 2)!
+      const guides = [];
+      if (!ev.hasPad) guides.push({ col: 4, row: 0, num: 4, shapeIdx: 1, icon: "⬛" });
+      if (!ev.hasTower) guides.push({ col: 2, row: 0, num: 7, shapeIdx: 0, icon: "⬆️" });
+      if (!ev.hasBody) guides.push({ col: 5, row: 1, num: 3, shapeIdx: 0, icon: "🚀" });
+      if (!ev.hasDome) guides.push({ col: 5, row: 4, num: 1, shapeIdx: 0, icon: "🔴" });
+      if (!ev.hasBoosterR) guides.push({ col: 6, row: 1, num: 2, shapeIdx: 0, icon: "🔥" });
+      if (!ev.hasBoosterL) guides.push({ col: 4, row: 1, num: 2, shapeIdx: 0, icon: "🔥" });
+      for (const g of guides) {
+        const tCells = getAbsCells(g.num, g.shapeIdx, g.col, g.row);
+        tCells.forEach(([cc, cr]) => {
+          rrect(c, GRID_X + cc * CELL + 3, GROUND_Y - (cr + 1) * CELL + 3, CELL - 6, CELL - 6, 9);
+          c.fillStyle = "rgba(250,204,21,0.22)"; c.fill();
+          c.strokeStyle = "#f59e0b"; c.lineWidth = 2.6; c.setLineDash([6, 4]); c.stroke(); c.setLineDash([]);
+        });
+        c.fillStyle = "#0f172a"; c.font = '900 15px sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(`${g.icon}${g.num}`, GRID_X + (g.col + 0.5) * CELL, GROUND_Y - (g.row + 0.5) * CELL);
+      }
+
+      // Draw PERMANENT Ground Structures (Launch Pad Base + 7-tall Elevator Tower — ALWAYS stay on Earth!)
+      for (const b of launchpad.blocks) {
+        if (b.role !== "pad" && b.role !== "tower") continue;
+        b.cells.forEach(([cc, cr], idx) => {
+          rrect(c, GRID_X + cc * CELL + 1.5, GROUND_Y - (cr + 1) * CELL + 1.5, CELL - 3, CELL - 3, 9);
+          c.fillStyle = cellColor(b.num, idx); c.fill();
+          c.strokeStyle = NB[b.num].border; c.lineWidth = 2.2; c.stroke();
+        });
+      }
+
+      // Boarding Glass Elevator Cabin + Retractable Gangway Bridge on Tower (col 2)!
+      if (ev.hasTower) {
+        const tx = GRID_X + 2 * CELL;
+        // Big Unobstructed Launch Ignition Console right beside Tower (below toast zone!)
+        const lampX = tx + CELL + 14, lampY = 74;
+        c.strokeStyle = "#475569"; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(tx + CELL, lampY + 18); c.lineTo(lampX, lampY + 18); c.stroke();
+        rrect(c, lampX, lampY, 96, 36, 14);
+        c.fillStyle = ev.canLaunch ? "#dc2626" : "#475569"; c.fill();
+        c.strokeStyle = "#fde047"; c.lineWidth = 3; c.stroke();
+        c.fillStyle = "#fff"; c.font = '900 14px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(launchpad.phase === "countdown" ? `⏳ ${launchpad.countdown}` : "🚀 点火!", lampX + 48, lampY + 18.5);
+
+        // Countdown 5 glowing blocks!
+        if (launchpad.phase === "countdown") {
+          for (let i = 0; i < 5; i++) {
+            const lit = i < launchpad.countdown;
+            c.fillStyle = lit ? "#fde047" : "rgba(15,23,42,0.5)";
+            c.beginPath(); c.arc(tx + CELL + 16, GROUND_Y - (i + 1.5) * CELL, 9, 0, Math.PI * 2); c.fill();
+          }
+        }
+
+        // Retractable Gangway Bridge (col 2 -> col 5 at row 4!)
+        if (launchpad.gangway > 0.05) {
+          const gwY = GROUND_Y - 4.4 * CELL;
+          const gwW = (3 * CELL - 12) * launchpad.gangway;
+          rrect(c, tx + CELL - 4, gwY, gwW, 12, 4);
+          c.fillStyle = "#facc15"; c.fill(); c.strokeStyle = "#b45309"; c.lineWidth = 2; c.stroke();
+        }
+        // Elevator Cabin
+        rrect(c, tx + 9, launchpad.elevY, CELL - 18, 42, 8);
+        c.fillStyle = "#fef08a"; c.fill(); c.strokeStyle = "#f59e0b"; c.lineWidth = 2.6; c.stroke();
+      }
+
+      // Draw ROCKET (separates cleanly from Pad during liftoff!)
+      if (launchpad.phase === "liftoff") {
+        drawFlyingRocketSprite(c, launchpad.rocketX, launchpad.rocketY, now, true);
+      } else {
+        c.save();
+        const pivotX = GRID_X + 5.5 * CELL, pivotY = GROUND_Y - CELL;
+        c.translate(pivotX, pivotY);
+        c.rotate(launchpad.tiltAngle);
+        c.translate(-pivotX, -pivotY);
+        for (const b of launchpad.blocks) {
+          if (b.role === "pad" || b.role === "tower") continue;
+          b.cells.forEach(([cc, cr], idx) => {
+            const bx = GRID_X + cc * CELL, by = GROUND_Y - (cr + 1) * CELL;
+            if (b.role === "dome") {
+              // Red pointed space nosecone dome!
+              c.beginPath(); c.moveTo(bx + 4, by + CELL); c.quadraticCurveTo(bx + CELL / 2, by - 14, bx + CELL - 4, by + CELL); c.closePath();
+              c.fillStyle = "#ef4444"; c.fill(); c.strokeStyle = "#991b1b"; c.lineWidth = 2.4; c.stroke();
+              // Glowing Round Capsule Hatch Porthole!
+              c.fillStyle = "#bae6fd"; c.strokeStyle = "#facc15"; c.lineWidth = 3;
+              c.beginPath(); c.arc(bx + CELL / 2, by + CELL * 0.62, 16, 0, Math.PI * 2); c.fill(); c.stroke();
+              // Crew peeking inside porthole!
+              launchpad.crewKeys.slice(0, 3).forEach((ck, ci) => {
+                const res = residents.find((r) => r.key === ck);
+                if (!res) return;
+                c.fillStyle = res.color;
+                c.beginPath(); c.arc(bx + CELL / 2 + (ci - (Math.min(3, launchpad.crewKeys.length) - 1) / 2) * 10, by + CELL * 0.64, 6, 0, Math.PI * 2); c.fill();
+              });
+              // Cute Kitty tail sticking out of hatch before zipping in!
+              if (launchpad.catTailT > 0) {
+                c.strokeStyle = "#fb923c"; c.lineWidth = 4.5; c.lineCap = "round";
+                c.beginPath(); c.moveTo(bx + CELL / 2 - 14, by + CELL * 0.66); c.quadraticCurveTo(bx - 6, by + CELL * 0.5 + Math.sin(now * 0.03) * 8, bx - 14, by + CELL * 0.64); c.stroke();
+              }
+            } else {
+              rrect(c, bx + 2, by + 2, CELL - 4, CELL - 4, 9);
+              c.fillStyle = cellColor(b.num, idx); c.fill();
+              c.strokeStyle = NB[b.num].border; c.lineWidth = 2.2; c.stroke();
+            }
+          });
+        }
+        // Symmetric Ready Lights on Twin Boosters!
+        if (ev.symmetric) {
+          c.fillStyle = Math.floor(now / 260) % 2 === 0 ? "#4ade80" : "#fde047";
+          c.beginPath(); c.arc(GRID_X + 4.5 * CELL, GROUND_Y - 2.5 * CELL, 6, 0, Math.PI * 2);
+          c.arc(GRID_X + 6.5 * CELL, GROUND_Y - 2.5 * CELL, 6, 0, Math.PI * 2); c.fill();
+        }
+        // Sliding red suitcase comedy gag when asymmetric!
+        if (ev.asymmetric) {
+          rrect(c, pivotX - 8 + launchpad.luggageSlideX, pivotY - 14, 16, 12, 3);
+          c.fillStyle = "#b45309"; c.fill();
+        }
+        // Attached Cargo Icon right on Rocket Body!
+        if (ev.hasBody) {
+          c.font = "18px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(launchpad.cargoMode === "picnic" ? "🧺" : "📷", GRID_X + 5.5 * CELL, GROUND_Y - 2.5 * CELL);
+        }
+        c.restore();
+      }
+
+      // Mission Cargo Crate beside pad (tap to switch Camera vs Picnic Basket!)
+      const crateX = GRID_X + 7.5 * CELL, crateY = GROUND_Y - 46;
+      rrect(c, crateX, crateY, 64, 44, 10);
+      c.fillStyle = launchpad.cargoMode === "picnic" ? "#fef3c7" : "#e0e7ff"; c.fill();
+      c.strokeStyle = "#f59e0b"; c.lineWidth = 2.4; c.stroke();
+      c.font = "20px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(launchpad.cargoMode === "picnic" ? "🧺" : "📷", crateX + 32, crateY + 18);
+      c.fillStyle = "#0f172a"; c.font = '900 10px "Microsoft YaHei", sans-serif';
+      c.fillText(launchpad.cargoMode === "picnic" ? "带野餐篮" : "带相机", crateX + 32, crateY + 35);
+
+      railGate(c,now);
+      // Parked Car waiting nicely on left of Launchpad!
+      drawConvertibleCar(c, now);
+
+      // In-Canvas Scene Buttons
+      for (const b of getLaunchpadCanvasButtons()) {
+        rrect(c, b.x, b.y, b.w, b.h, 9);
+        c.fillStyle = b.bg; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.8; c.stroke();
+        c.fillStyle = "#fff"; c.font = '900 11.5px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 0.5);
+      }
+    }
+
+    function drawFlyingRocketSprite(c, rx, ry, now, flames) {
+      c.save();
+      c.translate(rx, ry);
+      if (flames) {
+        const flH = 26 + Math.sin(now * 0.06) * 10;
+        c.fillStyle = "#f97316";
+        c.beginPath(); c.moveTo(-22, 8); c.lineTo(0, 8 + flH); c.lineTo(22, 8); c.closePath(); c.fill();
+        c.fillStyle = "#fef08a";
+        c.beginPath(); c.moveTo(-11, 8); c.lineTo(0, 8 + flH * 0.65); c.lineTo(11, 8); c.closePath(); c.fill();
+      }
+      // Twin orange boosters
+      rrect(c, -36, -34, 18, 42, 6); c.fillStyle = "#fb923c"; c.fill(); c.strokeStyle = "#c2410c"; c.lineWidth = 2; c.stroke();
+      rrect(c, 18, -34, 18, 42, 6); c.fillStyle = "#fb923c"; c.fill(); c.stroke();
+      // Yellow 3-body
+      rrect(c, -18, -62, 36, 70, 8); c.fillStyle = "#facc15"; c.fill(); c.strokeStyle = "#ca8a04"; c.lineWidth = 2.2; c.stroke();
+      // Red Nosecone Dome
+      c.beginPath(); c.moveTo(-19, -62); c.quadraticCurveTo(0, -104, 19, -62); c.closePath();
+      c.fillStyle = "#ef4444"; c.fill(); c.strokeStyle = "#991b1b"; c.lineWidth = 2.2; c.stroke();
+      // Window with crew faces!
+      c.fillStyle = "#bae6fd"; c.strokeStyle = "#fff"; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(0, -40, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+      launchpad.crewKeys.slice(0, 2).forEach((ck, i) => {
+        const res = residents.find((r) => r.key === ck);
+        if (!res) return;
+        c.fillStyle = res.color;
+        c.beginPath(); c.arc(i === 0 ? -5 : 5, -39, 5.5, 0, Math.PI * 2); c.fill();
+      });
+      c.restore();
+    }
+
+    function getLaunchpadCanvasButtons() {
+      return [
+        { id: "go_bridge", x: 16,  y: 16, w: 86, h: 28, label: "← 🌉 桥",    bg: "rgba(234,88,12,0.92)" },
+        { id: "go_home",   x: 110, y: 16, w: 86, h: 28, label: "← 🏡 回家",  bg: "rgba(15,23,42,0.86)" },
+        { id: "lp_edit",   x: 762, y: 16, w: 102, h: 28, label: launchpad.editMode ? "🚀 去登舱" : "🏗️ 改建火箭", bg: "rgba(245,158,11,0.94)" }
+      ];
+    }
+
+    function handleLaunchpadPointerDown(e, wPt) {
+      if (launchpad.phase === "flight") {
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "flight_rocket";
+        drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+      if (launchpad.phase === "landing") {
+        launchpad.landingChoice = wPt.x < 440 ? 0 : 1;
+        sfxDing(); return;
+      }
+      if (launchpad.phase !== "pad") return;
+
+      if(wPt.x>=30 && wPt.x<=224 && wPt.y>=228 && wPt.y<345){enterScene("rail");return}
+      for (const b of getLaunchpadCanvasButtons()) {
+        if (wPt.x >= b.x && wPt.x <= b.x + b.w && wPt.y >= b.y && wPt.y <= b.y + b.h) {
+          if (b.id === "go_home") enterScene("home");
+          else if (b.id === "go_bridge") enterScene("bridge");
+          else if (b.id === "lp_edit") {
+            if(launchpad.editMode && !evalLaunchpad().canLaunch){sfxGentle();showToast(document.getElementById("stepDesc").textContent);return}
+            launchpad.editMode = !launchpad.editMode; sfxPop(); updateUI();
+          }
+          return;
+        }
+      }
+      const ev = evalLaunchpad();
+      // 1. Tower Big Launch Ignition Console (beside tower, completely clear of toast bar!)
+      const tx = GRID_X + 2 * CELL, lampX = tx + CELL + 14, lampY = 74;
+      if (ev.hasTower && wPt.x >= lampX - 6 && wPt.x <= lampX + 102 && wPt.y >= lampY - 6 && wPt.y <= lampY + 42) {
+        startLaunchCountdown(); return;
+      }
+      // 2. Mission Cargo Crate Toggle!
+      const crateX = GRID_X + 7.5 * CELL, crateY = GROUND_Y - 46;
+      if (wPt.x >= crateX - 4 && wPt.x <= crateX + 68 && wPt.y >= crateY - 4 && wPt.y <= crateY + 48) {
+        launchpad.cargoMode = launchpad.cargoMode === "picnic" ? "camera" : "picnic";
+        sfxPop();
+        showToast(launchpad.cargoMode === "picnic" ? "🧺 装上野餐篮！到月球吃飘浮草莓！" : "📷 轻装带相机！到月球拍全家跳跃合影！", 2200);
+        saveCurrentHouse(); return;
+      }
+      // 3. Selected Resident from Bottom Dock -> Board Rocket Hatch!
+      if (selectedResidentKey) {
+        const selR = residents.find((r) => r.key === selectedResidentKey);
+        if (selR) { selectedResidentKey = null; boardRocket(selR); return; }
+      }
+      // 4. Tap Rocket Dome Hatch directly to board next waiting resident!
+      const domeX = GRID_X + 5.5 * CELL, domeY = GROUND_Y - 4.5 * CELL;
+      if (!launchpad.editMode && ev.hasDome && Math.hypot(wPt.x - domeX, wPt.y - domeY) <= 34) {
+        const nextR = residents.find((r) => !launchpad.crewKeys.includes(r.key) && (r.key === "r5" || r.key === "cat" || r.num > 0));
+        if (nextR) boardRocket(nextR);
+        return;
+      }
+      // 5. Drag Boarding Elevator Cabin on Tower (col 2)!
+      if (ev.hasTower && !launchpad.editMode && wPt.x >= tx && wPt.x <= tx + CELL && wPt.y >= launchpad.elevY - 10 && wPt.y <= launchpad.elevY + 52) {
+        drag.active = true; drag.pointerId = e.pointerId; drag.kind = "lp_elev";
+        drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+      // 6. Place or Edit Rocket / Pad / Tower Blocks!
+      const cell = ptToCell(wPt);
+      if (cell && cell.col >= 2 && cell.col <= 7) {
+        if (launchpad.editMode && ev.occ.has(cell.col + "," + cell.row)) {
+          const hitB = ev.occ.get(cell.col + "," + cell.row);
+          launchpad.blocks = launchpad.blocks.filter((x) => x.id !== hitB.id);
+          sfxGentle(); saveCurrentHouse(); updateUI(); return;
+        }
+        // Determine role cleanly!
+        let role = null, num = selectedNum, sIdx = shapeIndices[selectedNum], pc = cell.col, pr = cell.row;
+        if (!ev.hasDome && cell.col === 5 && cell.row === 4 && num === 1) role = "dome";
+        else if (!ev.hasBoosterR && cell.col === 6 && (cell.row === 1 || cell.row === 2) && num === 2) { role = "boosterR"; pr = 1; sIdx = pickVerticalShapeIdx(2); }
+        else if (!ev.hasBoosterL && cell.col === 4 && (cell.row === 1 || cell.row === 2) && num === 2) { role = "boosterL"; pr = 1; sIdx = pickVerticalShapeIdx(2); }
+        else if (!ev.hasBody && cell.col === 5 && cell.row >= 1 && cell.row <= 3 && num === 3) { role = "body"; pr = 1; sIdx = pickVerticalShapeIdx(3); }
+        else if (!ev.hasPad && cell.row === 0 && cell.col >= 4 && cell.col <= 7 && (num === 4 || num === 2)) { role = "pad"; sIdx = pickHorizontalShapeIdx(num); }
+        else if (!ev.hasTower && cell.col === 2 && (num === 7 || num === 4 || num === 3)) { role = "tower"; sIdx = pickVerticalShapeIdx(num); }
+
+        if (role) {
+          const cells = getAbsCells(num, sIdx, pc, pr);
+          if(role==="tower" || role==="pad"){
+            const span=role==="tower"?7:4;
+            const offset=role==="tower"?0:4;
+            const runs=[];
+            for(let start=offset;start<=offset+span-num;start++){
+              const tmp=getAbsCells(num,sIdx,role==="tower"?2:start,role==="tower"?start:0);
+              if((start===offset||start===offset+span-num) && tmp.every(([x,y])=>!ev.occ.has(x+","+y)))runs.push(tmp);
+            }
+            if(!runs.length){sfxGentle();return}
+            const snap=runs.find(c=>c.some(([x,y])=>x===cell.col && y===cell.row)) || runs[0];
+            cells.splice(0,cells.length,...snap);[pc,pr]=cells[0];
+          }
+          if (cells.every(([cc, cr]) => cc>=0 && cc<COLS && cr>=0 && cr<ROWS && !ev.occ.has(cc + "," + cr))) {
+            launchpad.blocks.push({ id: nextId++, num, shapeIdx: sIdx, col: pc, row: pr, cells, role, bounce: 1 });
+            sfxSnap(num); spawnSparkles(GRID_X + (pc + 0.5) * CELL, GROUND_Y - (pr + 0.5) * CELL, cellColor(num, 0), 16);
+            const ev2 = evalLaunchpad();
+            if (ev2.canLaunch && ev2.symmetric) {
+              launchpad.editMode = false; sfxWin();
+              showToast("🚀 火箭全部拼好啦！左右挂舱亮绿灯！请小人登舱后点顶灯发射！", 3000);
+            } else if (ev2.canLaunch) {
+              showToast("🚀 舱顶装好啦！可以补上另一侧 2 号挂舱，也可以现在试飞！", 2600);
+            }
+            saveCurrentHouse(); updateUI();
+            return;
+          }
+        }
+        sfxGentle(); showToast("👆 选对应数字积木点进发光虚线格里哦！", 1800);
+      }
+    }
+
+    function handleLaunchpadPointerMove(e, wPt, dx, dy) {
+      if (drag.kind === "flight_rocket") {
+        launchpad.rocketX = Math.max(100, Math.min(780, launchpad.rocketX + dx));
+      } else if (drag.kind === "lp_elev") {
+        launchpad.elevY = Math.max(GROUND_Y - 7 * CELL + 10, Math.min(GROUND_Y - CELL + 12, wPt.y - 21));
+      }
+    }
+
+    function handleLaunchpadPointerUp(kind, wasMoved) {
+      if (kind === "lp_elev") {
+        const hatchY = GROUND_Y - 5 * CELL + 12;
+        if (evalLaunchpad().hasDome && Math.abs(launchpad.elevY - hatchY) < 36) {
+          launchpad.elevY = hatchY;
+          launchpad.gangway = 1;
+          sfxDing();
+          const nextR = residents.find((r) => !launchpad.crewKeys.includes(r.key) && (r.inCar || r.key === "r5" || r.key === "cat"));
+          if (nextR) boardRocket(nextR);
+        }
+      }
+    }
+
+    // ==================== MOON SURFACE (7x7 GRID + INTERACTIVE HABITAT PODS + PHOTO & PICNIC) ====================
+    function ptToMoonCell(wPt) {
+      const col = Math.floor((wPt.x - MOON_GRID_X) / MOON_CELL);
+      const row = Math.floor((GROUND_Y - wPt.y) / MOON_CELL);
+      if (col < 0 || col >= MOON_COLS || row < 0 || row >= MOON_ROWS) return null;
+      return { col, row };
+    }
+
+    function getMoonBlockRect(b) {
+      const minC = Math.min(...b.cells.map((x) => x[0])), maxC = Math.max(...b.cells.map((x) => x[0]));
+      const minR = Math.min(...b.cells.map((x) => x[1])), maxR = Math.max(...b.cells.map((x) => x[1]));
+      return {
+        x: MOON_GRID_X + minC * MOON_CELL,
+        y: GROUND_Y - (maxR + 1) * MOON_CELL,
+        w: (maxC - minC + 1) * MOON_CELL,
+        h: (maxR - minR + 1) * MOON_CELL
+      };
+    }
+
+    function snapMoonPhoto() {
+      moon.flashT = 0.65;
+      moon.photoTakenThisTrip = true;
+      // Everyone jumps in low gravity & Kitty floats across frame!
+      Object.values(moon.crewPos).forEach((p, idx) => { p.vy = -125 - idx * 14; });
+      const eatenAny = moon.floatingFruits.some((f) => f.eaten);
+      moonPhoto = {
+        crewKeys: [...launchpad.crewKeys],
+        hasPicnic: launchpad.cargoMode === "picnic" && (moon.basketOpen || eatenAny),
+        berries: moon.floatingFruits.length || 3,
+        sceneCells: moon.blocks.flatMap(b=>b.cells.map(([x,y],i)=>[x,y,cellColor(b.num,i)])),
+        moonBlocks: moon.blocks.length,
+        stars: launchpad.starsCaught
+      };
+      sfxWin();
+      spawnSparkles(600, 380, "#ffffff", 22);
+      showToast("📸 咔嚓！月球全家福拍好啦！回客厅墙上就能看到相框哦！", 3000);
+      saveCurrentHouse();
+    }
+
+    function openMoonBasket() {
+      if (moon.basketOpen) {
+        // Launch another playful zero-G fruit bounce!
+        moon.floatingFruits.forEach((f) => { if (!f.eaten) f.vy = -48 - Math.random() * 25; });
+        moon.catJumpMissT = 1.2;
+        sfxPop(); return;
+      }
+      moon.basketOpen = true;
+      moon.catJumpMissT = 1.4;
+      const realFood = launchpad.picnicFruits.length > 0;
+      const fruits = realFood ? launchpad.picnicFruits : ["strawberry", "strawberry", "apple"];
+      moon.floatingFruits = fruits.map((type, i) => ({
+        id: i + 1, type, realFood,
+        x: 500 + (i%3) * 78, y: 371 - Math.floor(i/3)*48,
+        vx: (i%3 - 1) * 14, vy: -52 - i * 5,
+        eaten: false
+      }));
+      if(moon.crewPos.cat) sfxMeow(); else sfxPop();
+      showToast("🍓 水果飘起来啦，快接住！",1800);
+    }
+
+    function updateMoon(dt, now) {
+      if (moon.flashT > 0) moon.flashT = Math.max(0, moon.flashT - dt * 1.4);
+      if (moon.catJumpMissT > 0) moon.catJumpMissT = Math.max(0, moon.catJumpMissT - dt);
+      for (const b of moon.blocks) if (b.bounce > 0.01) b.bounce *= Math.pow(0.05, dt); else b.bounce = 0;
+
+      // Low-gravity lunar crew bounce & Moon Base Habitat Pod occupancy!
+      for (const [key, pos] of Object.entries(moon.crewPos)) {
+        if (drag.active && drag.kind === "moon_res" && drag.resKey === key) continue;
+        if (pos.inBlockId) {
+          const hb = moon.blocks.find((b) => b.id === pos.inBlockId);
+          if (hb) {
+            const br = getMoonBlockRect(hb);
+            const seats=Object.values(moon.crewPos).filter(v=>v.inBlockId===hb.id);
+            const spot=(seats.indexOf(pos)+0.5)/seats.length;
+            pos.x += (br.x + br.w * spot - pos.x) * Math.min(1, dt * 10);
+            pos.y += (br.y + br.h - 6 - pos.y) * Math.min(1, dt * 10);
+            pos.vx = 0; pos.vy = 0;
+          } else { pos.inBlockId = null; }
+        } else {
+          pos.vy += 120 * dt; // Dreamy Moon gravity (1/3 Earth!)
+          pos.x = Math.max(MOON_GRID_X + 14, Math.min(720, pos.x + pos.vx * dt));
+          pos.y += pos.vy * dt;
+          if (pos.y >= 462) {
+            pos.y = 462; pos.vy = 0; pos.vx *= 0.8;
+          }
+        }
+        const r = residents.find((x) => x.key === key);
+        if (r) { r.x = pos.x; r.y = pos.y; }
+      }
+
+      // Floating zero-G strawberries & apples!
+      for (const f of moon.floatingFruits) {
+        if (f.eaten) continue;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.vy += Math.sin(now * 0.003 + f.id) * 14 * dt; // gentle float drift!
+        const j=f.id-1,fx=503+(j%3)*82,fy=j<3?374:323;
+        if (f.y < fy-6) { f.y = fy-6; f.vy = Math.abs(f.vy) * 0.6; }
+        if (f.y > fy+7) { f.y = fy+7; f.vy = -Math.abs(f.vy) * 0.6; }
+        if (f.x < fx-15 || f.x > fx+15){f.x=clamp7(f.x,fx-15,fx+15); f.vx = -f.vx;}
+      }
+
+      // Return to Earth transition!
+      if (moon.returning) {
+        moon.returnT += dt;
+        if (moon.returnT >= 0.9) {
+          const got = town.samples;
+          if (!moon.photoTakenThisTrip) snapMoonPhoto();
+          moon.returning = false;
+          enterScene("launchpad");
+          showToast(got?"💎 已带回月光石！到家点左上角的灯吧":"🌍 回家看看客厅里的合影吧！",2400);
+        }
+      }
+    }
+
+    function drawMoonScene(c, now) {
+      // Deep Starry Lunar Sky
+      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e293b");
+      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+      for (const st of bgStars) {
+        c.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + st.ph))})`;
+        c.beginPath(); c.arc((st.x + 200) % 880, st.y, st.r, 0, Math.PI * 2); c.fill();
+      }
+      // Glowing Blue Earth in Sky!
+      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(760, 86, 36, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#22c55e";
+      c.beginPath(); c.arc(750, 78, 12, 0, Math.PI * 2); c.arc(772, 95, 10, 0, Math.PI * 2); c.fill();
+
+      // Cratered Silver Moon Surface!
+      c.fillStyle = "#cbd5e1"; c.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      c.fillStyle = "#94a3b8";
+      [[190, 495, 36, 10], [420, 512, 46, 12], [650, 492, 32, 9], [810, 518, 28, 8]].forEach(([cx, cy, rx2, ry2]) => {
+        c.beginPath(); c.ellipse(cx, cy, rx2, ry2, 0, 0, Math.PI * 2); c.fill();
+      });
+
+      // 7x7 Lunar Cyan Free-Building Grid (54x54px touch cells — fits BOTH 1x7 & 7x1 rainbow #7!)
+      for (let r = 0; r < MOON_ROWS; r++) {
+        for (let col = 0; col < MOON_COLS; col++) {
+          c.strokeStyle = "rgba(56, 189, 248, 0.17)"; c.lineWidth = 1;
+          c.strokeRect(MOON_GRID_X + col * MOON_CELL, GROUND_Y - (r + 1) * MOON_CELL, MOON_CELL, MOON_CELL);
+        }
+      }
+      c.fillStyle = "rgba(186,230,253,0.82)"; c.font = '900 11px "Microsoft YaHei", sans-serif'; c.textAlign = "left";
+      c.fillText("🧱 7×7 月球基地（1–7 号横竖都能搭，还能拖小人住进舱里！）", MOON_GRID_X + 2, GROUND_Y - MOON_ROWS * MOON_CELL - 8);
+
+      // Draw Moon Free-Built Numberblocks (glows golden habitat window when resident moves inside!)
+      const blink = (Math.floor(now / 230) % 16) === 0;
+      for (const b of moon.blocks) {
+        const byLift = -b.bounce * 12;
+        const hasGuest = Object.values(moon.crewPos).some((p) => p.inBlockId === b.id);
+        b.cells.forEach(([cc, cr], idx) => {
+          const bx = MOON_GRID_X + cc * MOON_CELL, by = GROUND_Y - (cr + 1) * MOON_CELL + byLift;
+          rrect(c, bx + 1.5, by + 1.5, MOON_CELL - 3, MOON_CELL - 3, 8);
+          c.fillStyle = cellColor(b.num, idx); c.fill();
+          c.strokeStyle = hasGuest ? "#fde047" : "#e0f2fe"; c.lineWidth = hasGuest ? 3 : 2; c.stroke();
+        });
+        if (hasGuest) {
+          const br = getMoonBlockRect(b);
+          rrect(c, br.x + 8, br.y + 8 + byLift, br.w - 16, br.h - 16, 7);
+          c.fillStyle = "rgba(254, 249, 195, 0.82)"; c.fill();
+        }
+        const fbx = MOON_GRID_X + b.cells[0][0] * MOON_CELL, fby = GROUND_Y - (b.cells[0][1] + 1) * MOON_CELL + byLift;
+        drawNbCornerBadge(c, fbx + 3, fby + 3, 22, b.num, blink);
+      }
+
+      // Moon 7x7 Hover Ghost
+      if (hoverCell && hoverCell.col >= 0 && hoverCell.col < MOON_COLS && hoverCell.row >= 0 && hoverCell.row < MOON_ROWS && !moon.eraseMode && !drag.active) {
+        const sh = NB[selectedNum].shapes[shapeIndices[selectedNum]];
+        const maxDc = Math.max(...sh.cells.map((x) => x[0])), maxDr = Math.max(...sh.cells.map((x) => x[1]));
+        const ac = Math.max(0, Math.min(hoverCell.col, MOON_COLS - 1 - maxDc));
+        const ar = Math.max(0, Math.min(hoverCell.row, MOON_ROWS - 1 - maxDr));
+        const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
+        c.save(); c.globalAlpha = 0.45;
+        cells.forEach(([cc, cr], idx) => {
+          rrect(c, MOON_GRID_X + cc * MOON_CELL + 2, GROUND_Y - (cr + 1) * MOON_CELL + 2, MOON_CELL - 4, MOON_CELL - 4, 8);
+          c.fillStyle = cellColor(selectedNum, idx); c.fill();
+        });
+        c.restore();
+      }
+
+      // Landed Rocket on right with Glowing Return-to-Earth Hatch (`🌍 回家`)!
+      const rkY = moon.returning ? (438 - moon.returnT * 380) : 438;
+      drawFlyingRocketSprite(c, 775, rkY, now, moon.returning);
+      if (!moon.returning) {
+        rrect(c, 730, 315, 90, 28, 12);
+        c.fillStyle = "#0ea5e9"; c.fill(); c.strokeStyle = "#fde047"; c.lineWidth = 2.4; c.stroke();
+        c.fillStyle = "#fff"; c.font = '900 12px "Microsoft YaHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("🌍 飞回地球", 775, 329);
+      }
+
+      drawMoonGarage(c,now);
+      c.save();c.translate(0,-141);
+      // Moon Tripod Camera (`📷`)!
+      c.strokeStyle = "#94a3b8"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(696, 462); c.lineTo(706, 422); c.lineTo(716, 462); c.stroke();
+      rrect(c, 690, 404, 32, 22, 6); c.fillStyle = "#334155"; c.fill(); c.strokeStyle = "#facc15"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(706, 415, 6, 0, Math.PI * 2); c.fill();
+
+      c.restore(); c.save();c.translate(-30,-183);
+      // Moon Picnic Basket (`🧺`)!
+      if (launchpad.cargoMode === "picnic") {
+        rrect(c, 622, 434, 42, 28, 7); c.fillStyle = "#d97706"; c.fill(); c.strokeStyle = "#78350f"; c.lineWidth = 2; c.stroke();
+        c.font = "18px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("🧺", 643, 448);
+      }
+
+      c.restore();
+      // Draw Low-Gravity Crew (Glass Space Helmet outdoors; cozy helmet-off inside glowing Moon Habitat Pod!)
+      for (const k of launchpad.crewKeys) {
+        const res = residents.find((r) => r.key === k);
+        const pos = moon.crewPos[k];
+        if (!res || !pos) continue;
+        const jump=leap(k,pos);
+        c.save();c.translate(jump.x,jump.y);
+        res.x = pos.x; res.y = pos.y;
+        drawResident(c, res, now);
+        if (!pos.inBlockId) {
+          c.save();
+          const hy = res.key === "cat" ? pos.y - 23 : pos.y - (res.num * 13) - 2;
+          c.strokeStyle = "rgba(186,230,253,0.9)"; c.fillStyle = "rgba(186,230,253,0.22)"; c.lineWidth = 2;
+          c.beginPath(); c.arc(pos.x, hy, 15, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.restore();
+        }
+        c.restore();
+      }
+      if (moon.catJumpMissT > 0 && moon.crewPos.cat && !moon.crewPos.cat.inBlockId) {
+        c.fillStyle = "#fde047"; c.font = '900 13px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+        c.fillText("🐱 扑空啦! 哈哈!", 590, 310);
+      }
+
+      // Floating Zero-G Fruits!
+      for (const f of moon.floatingFruits) {
+        if (f.eaten) continue;
+        c.save();
+        c.fillStyle = "rgba(255,255,255,0.2)"; c.beginPath(); c.arc(f.x, f.y, 14, 0, Math.PI * 2); c.fill();
+        c.font = "20px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(PROP_ICONS[f.type] || "🍓", f.x, f.y);
+        c.restore();
+      }
+
+      // Camera Shutter Flash!
+      if (moon.flashT > 0) {
+        c.fillStyle = `rgba(255,255,255,${moon.flashT})`;
+        c.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function handleMoonPointerDown(e, wPt) {
+      if (moon.returning) return;
+      if (wPt.x>477 && wPt.x<704 && wPt.y>88 && wPt.y<209){enterScene('rover');return}
+      // 1. Return to Earth hatch button!
+      if (wPt.x >= 720 && wPt.x <= 830 && wPt.y >= 305 && wPt.y <= 460) {
+        moon.returning = true; moon.returnT = 0; sfxEngineStart();
+        showToast("🌍 点火返航！带好月球合影回温暖的家啦！", 2000);
+        return;
+      }
+      // 2. Moon Camera Tripod!
+      if (Math.hypot(wPt.x - 706, wPt.y - 274) <= 28) { snapMoonPhoto(); return; }
+      // 3. Moon Picnic Basket!
+      if (launchpad.cargoMode === "picnic" && wPt.x >= 580 && wPt.x <= 646 && wPt.y >= 233 && wPt.y <= 296) {
+        openMoonBasket(); return;
+      }
+      // 4. Tap Floating Zero-G Fruit -> Catch & Feed Crew!
+      for (const f of moon.floatingFruits) {
+        if (!f.eaten && Math.hypot(wPt.x - f.x, wPt.y - f.y) <= 25) {
+          f.eaten = true;
+          const idx = launchpad.picnicFruits.indexOf(f.type);
+          if (f.realFood && idx >= 0) {
+            launchpad.picnicFruits.splice(idx,1);
+            const source=town.packed.includes(f.type)?town.packed:car.cargo;
+            const j=source.indexOf(f.type);
+            if(j>=0)source.splice(j,1);
+          }
+          sfxChew(); spawnSparkles(f.x, f.y, "#ef4444", 14);
+          spawnFloat(f.x, f.y - 14, `${PROP_ICONS[f.type]} 接住啦!`, "#fde047");
+          moon.catJumpMissT=0;
+          saveCurrentHouse(); return;
+        }
+      }
+      // 5. Drag OR Tap Lunar Crew -> Drag into Moon Base Habitat Pod, or Tap for Low-Gravity Bounce!
+      for (const [k, pos] of Object.entries(moon.crewPos)) {
+        if (Math.hypot(wPt.x - pos.x-leap(k,pos).x, wPt.y - (pos.y - 20)-leap(k,pos).y) <= 29) {
+          drag.active = true; drag.pointerId = e.pointerId; drag.kind = "moon_res"; drag.resKey = k;
+          drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
+      }
+      // 6. Free Numberblocks Building on Moon 7x7 Grid (fits 1x7 & 7x1!)
+      const cell = ptToMoonCell(wPt);
+      if (cell) {
+        const occ = new Map();
+        for (const b of moon.blocks) for (const [cc, cr] of b.cells) occ.set(cc + "," + cr, b);
+        const hit = occ.get(cell.col + "," + cell.row);
+        if (moon.eraseMode) {
+          if (hit) {
+            Object.values(moon.crewPos).forEach((p) => { if (p.inBlockId === hit.id) p.inBlockId = null; });
+            moon.blocks = moon.blocks.filter((x) => x.id !== hit.id); sfxGentle(); saveCurrentHouse(); updateUI();
+          }
+          return;
+        }
+        if (hit) {
+          // Tapping an occupied Moon Habitat Pod makes it sparkle & bounce!
+          hit.bounce = 0.85; sfxDing();
+          const br = getMoonBlockRect(hit);
+          spawnSparkles(br.x + br.w / 2, br.y + br.h / 2, "#fde047", 14);
+          return;
+        }
+        const sh = NB[selectedNum].shapes[shapeIndices[selectedNum]];
+        const maxDc = Math.max(...sh.cells.map((x) => x[0])), maxDr = Math.max(...sh.cells.map((x) => x[1]));
+        const ac = Math.max(0, Math.min(cell.col, MOON_COLS - 1 - maxDc));
+        const ar = Math.max(0, Math.min(cell.row, MOON_ROWS - 1 - maxDr));
+        const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
+        if (cells.every(([cc, cr]) => !occ.has(cc + "," + cr))) {
+          moon.blocks.push({ id: nextId++, num: selectedNum, shapeIdx: shapeIndices[selectedNum], col: ac, row: ar, cells, bounce: 1 });
+          sfxSnap(selectedNum);
+          spawnSparkles(MOON_GRID_X + (ac + 0.5) * MOON_CELL, GROUND_Y - (ar + 0.5) * MOON_CELL, "#bae6fd", 14);
+          saveCurrentHouse(); updateUI();
+        } else { sfxGentle(); }
+      }
+    }
+
+    function handleMoonPointerMove(e, wPt) {
+      if (drag.kind === "moon_res" && drag.moved) {
+        const pos = moon.crewPos[drag.resKey];
+        if (pos) { pos.inBlockId = null; pos.x = wPt.x; pos.y = wPt.y; pos.vx = 0; pos.vy = 0; }
+      }
+    }
+
+    function handleMoonPointerUp(kind, wasMoved, dropW, resKey) {
+      if (kind !== "moon_res") return;
+      const pos = moon.crewPos[resKey];
+      if (!pos) return;
+      if (!wasMoved) {
+        pos.inBlockId = null; pos.vy = -145; pos.vx = (Math.random() - 0.5) * 40;
+        sfxPop(); spawnSparkles(pos.x, pos.y, "#e2e8f0", 8); return;
+      }
+      // Dropped onto a Moon Base Numberblock -> Move inside glowing Lunar Habitat Pod!
+      const cell = ptToMoonCell(dropW);
+      if (cell) {
+        const hitB = moon.blocks.find((b) => b.cells.some(([cc, cr]) => cc === cell.col && cr === cell.row));
+        if (hitB) {
+          const inPod=Object.values(moon.crewPos).filter(p=>p.inBlockId===hitB.id).length;
+          if(inPod>=Math.max(1,Math.floor(getMoonBlockRect(hitB).w/54))){
+            pos.x=482+62*launchpad.crewKeys.indexOf(resKey);pos.y=462;pos.inBlockId=null;
+            sfxGentle();showToast("这间住满啦，旁边再搭一间吧！");return;
+          }
+          pos.inBlockId = hitB.id;
+          hitB.bounce = 0.9;
+          sfxDing();
+          const br = getMoonBlockRect(hitB);
+          spawnSparkles(br.x + br.w / 2, br.y + br.h / 2, "#fde047", 16);
+          const res = residents.find((r) => r.key === resKey);
+          showToast(`🏠 ${res ? res.name : "小宇航员"}住进发光的月球积木舱里啦！`, 2200);
+          return;
+        }
+      }
+      pos.inBlockId = null;
+    }
+
+    // ==================== INTERACTIVE BRASS TELESCOPE (`🔭`) & LENS OVERLAY ====================
+    function drawBrassTelescopeIcon(c, x, y, now) {
+      c.save();
+      c.translate(x, y);
+      // Tripod legs
+      c.strokeStyle = "#78350f"; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(-8, 14); c.lineTo(0, 0); c.lineTo(8, 14); c.stroke();
+      // Shiny brass tube angled toward sky!
+      c.rotate(-0.45);
+      rrect(c, -12, -5, 26, 9, 4); c.fillStyle = "#f59e0b"; c.fill();
+      c.strokeStyle = "#78350f"; c.lineWidth = 1.6; c.stroke();
+      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(14, -0.5, 4.5, 0, Math.PI * 2); c.fill();
+      // Subtle twinkle
+      if (Math.sin(now * 0.008) > 0.4) {
+        c.fillStyle = "#fef08a"; drawStar(c, 16, -9, 5, 2); c.fill();
+      }
+      c.restore();
+    }
+
+    function drawTelescopeOverlay(c, now) {
+      if (!telescopeOverlayOpen) return;
+      c.save();
+      c.fillStyle = "rgba(2, 6, 23, 0.88)"; c.fillRect(0, 0, canvas.width, canvas.height);
+      const cx = 440, cy = 264, R = 192;
+      c.save();
+      c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip();
+      const g = c.createRadialGradient(cx, cy, 20, cx, cy, R);
+      g.addColorStop(0, "#1e1b4b"); g.addColorStop(1, "#020617");
+      c.fillStyle = g; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+      // Sparkling stars inside telescope lens!
+      for (let i = 0; i < 36; i++) {
+        const sx = cx - R + ((i * 73) % (R * 2));
+        const sy = cy - R + ((i * 59) % (R * 2));
+        c.fillStyle = `rgba(254,240,138,${0.4 + 0.6 * Math.abs(Math.sin(now * 0.003 + i))})`;
+        c.beginPath(); c.arc(sx, sy, 1.8 + (i % 3), 0, Math.PI * 2); c.fill();
+      }
+      // Close-up Glowing Moon with Craters & Mini Preview of Your Moon Base Blocks!!
+      c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(cx, cy + 28, 108, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#cbd5e1";
+      [[cx - 42, cy + 22, 18], [cx + 38, cy + 48, 22], [cx + 12, cy - 18, 12]].forEach(([x2, y2, r2]) => {
+        c.beginPath(); c.arc(x2, y2, r2, 0, Math.PI * 2); c.fill();
+      });
+      // Live mini Moon Base blocks visible right through the telescope!
+      miniBase(c,moon.blocks.flatMap(b=>b.cells.map(([x,y],i)=>[x,y,cellColor(b.num,i)])),cx-70,cy+87,20);
+      // Shooting star streak inside lens!
+      const stX = cx - 140 + ((now * 0.14) % 280);
+      c.strokeStyle = "#fde047"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(stX, cy - 110); c.lineTo(stX - 30, cy - 122); c.stroke();
+      c.restore();
+      // Brass circular eyepiece rim
+      c.strokeStyle = "#f59e0b"; c.lineWidth = 10;
+      c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = "#fde047"; c.font = '900 16px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+      c.fillText(`🔭 望远镜看月球！（已建 ${moon.blocks.length} 块月球基地 · 点任意处收起）`, cx, cy + R + 32);
+      c.restore();
+    }
+
+    // ==================== LIVING ROOM POLAROID PHOTO OVERLAY & SHARED EFFECTS ====================
+    function drawPhotoOverlay(c, now) {
+      if (!photoOverlayOpen || !moonPhoto) return;
+      c.save();
+      c.fillStyle = "rgba(15, 23, 42, 0.72)";
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      const px = 220, py = 74, pw = 440, ph = 390;
+      rrect(c, px, py, pw, ph, 18); c.fillStyle = "#ffffff"; c.fill();
+      c.strokeStyle = "#f59e0b"; c.lineWidth = 4; c.stroke();
+      // Photo inner lunar scene!
+      rrect(c, px + 22, py + 22, pw - 44, ph - 98, 12); c.fillStyle = "#0f172a"; c.fill();
+      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(px + pw - 74, py + 72, 26, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#cbd5e1"; c.fillRect(px + 22, py + ph - 126, pw - 44, 50);
+      // Crew posing happily inside the keepsake photo!
+      moonPhoto.crewKeys.forEach((ck, i) => {
+        const r = residents.find((x) => x.key === ck);
+        if (!r) return;
+        const rx = px + 140 + i * 62, ry = py + ph - 110 - (r.key === "cat" ? 24 : 0);
+        c.fillStyle = r.color; c.strokeStyle = "#fff"; c.lineWidth = 2.5;
+        rrect(c, rx - 16, ry - 36, 32, 36, 8); c.fill(); c.stroke();
+        c.fillStyle = "#fff"; c.font = '900 14px sans-serif'; c.textAlign = "center";
+        c.fillText(r.key === "cat" ? "🐱" : String(r.num), rx, ry - 14);
+      });
+      if(moonPhoto.sceneCells) miniBase(c,moonPhoto.sceneCells,px+43,py+ph-128,11);
+      if (moonPhoto.hasPicnic) {
+        c.font = "22px sans-serif"; c.fillText("🍓 🍎 🧺", px + pw / 2, py + 120);
+      }
+      c.fillStyle = "#0f172a"; c.font = '900 18px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+      c.fillText(moonPhoto.hasPicnic ? "🌙 我们的月球野餐合影！" : "🌙 全家登月大合影！", px + pw / 2, py + ph - 44);
+      c.fillStyle = "#64748b"; c.font = '700 12px "Microsoft YaHei", sans-serif';
+      c.fillText(`⭐ 接住 ${moonPhoto.stars || 0} 颗星 · 🧱 月球基地 ${moonPhoto.moonBlocks || 0} 块（点任意处关闭）`, px + pw / 2, py + ph - 20);
+      c.restore();
+    }
+
+    function drawSharedOverlays(c, dt, now) {
+      for (let i = floatingIcons.length - 1; i >= 0; i--) {
+        const fi = floatingIcons[i]; fi.t -= dt; fi.y += fi.vy * dt;
+        if (fi.t <= 0) { floatingIcons.splice(i, 1); continue; }
+        c.save(); c.globalAlpha = Math.min(1, fi.t * 1.4);
+        c.font = '900 14px "Microsoft YaHei", sans-serif'; c.textAlign = "center";
+        c.strokeStyle = "#0f172a"; c.lineWidth = 3; c.strokeText(fi.text, fi.x, fi.y);
+        c.fillStyle = fi.color; c.fillText(fi.text, fi.x, fi.y); c.restore();
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 280 * dt; pt.life -= dt * 1.6;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        c.globalAlpha = pt.life; c.fillStyle = pt.color;
+        c.beginPath(); c.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2); c.fill();
+      }
+      c.globalAlpha = 1;
+      if (telescopeOverlayOpen) drawTelescopeOverlay(c, now);
+      if (sceneFade > 0) {
+        sceneFade = Math.max(0, sceneFade - dt * 3.5);
+        c.fillStyle = `rgba(255,255,255,${sceneFade * 0.5})`;
+        c.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
     // ==================== MAIN DELTA-TIME RENDER LOOP ====================
     let lastFrameMs = performance.now();
     document.addEventListener("visibilitychange", () => {
-      isPageHidden = document.hidden;
+      isPageHidden = document.hidden; if(isPageHidden && drag.active)cancelHold();
       if (!isPageHidden) lastFrameMs = performance.now();
     });
 
     function render(now) {
       requestAnimationFrame(render);
       if (isPageHidden) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameMs) / 1000));
+      const elapsed7 = Math.max(0.001, Math.min(.25,(now - lastFrameMs) / 1000));
+      const dt = Math.min(0.05,elapsed7);
+      // Keep the journey moving even at low frame rates, without a single long physics step.
+      function stepTrip(fn){
+        let remaining=elapsed7;
+        const scene=activeScene;
+        while(remaining>1e-6 && scene===activeScene){
+          const h=Math.min(.05,remaining);
+          fn(h,now);remaining-=h;
+        }
+      }
       lastFrameMs = now;
 
       // Smooth Camera Lerp
@@ -3212,6 +5129,44 @@
       cam.zoom += (cam.tZoom - cam.zoom) * camSpeed;
       cam.panX += (cam.tPanX - cam.panX) * camSpeed;
       cam.panY += (cam.tPanY - cam.panY) * camSpeed;
+
+      if(isTrip()){
+        stepTrip(updateTrip);
+        ctx.save();ctx.clearRect(0,0,880,548);
+        if(activeScene==="port") drawPort(ctx,now);
+        if(activeScene==="rail") drawRail(ctx,now);
+        if(activeScene==="rover") drawRover(ctx,now);
+        ctx.restore();drawSharedOverlays(ctx,dt,now);return;
+      }
+      // Dispatch V6 Partitioned Scenes cleanly (100% isolated from Home!)
+      if (activeScene === "bridge") {
+        updateBridge(dt, now);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawBridgeScene(ctx, now);
+        drawSharedOverlays(ctx, dt, now);
+        return;
+      }
+      if (activeScene === "launchpad") {
+        stepTrip(updateLaunchpad);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawLaunchpadScene(ctx, now);
+        drawSharedOverlays(ctx, dt, now);
+        return;
+      }
+      if (activeScene === "moon") {
+        stepTrip(updateMoon);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawMoonScene(ctx, now);
+        drawSharedOverlays(ctx, dt, now);
+        return;
+      }
+
+      // Driving past far-right edge of Park smoothly enters the Bridge River scene!
+      if (isDollhouseMode() && !car.parked && car.driverKey && car.x >= ROAD_MAX_X - 8) {
+        car.x = PARK_X - 20; car.speed = 0; car.targetX = null;
+        enterScene("bridge");
+        return;
+      }
 
       // Room timers & Windmill coasting & Pool ducky drift
       for (const p of pieces) {
@@ -3509,20 +5464,25 @@
         ctx.beginPath(); ctx.ellipse(pud.x, GROUND_Y + 25, pud.r, 6.5, 0, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Cute Roadside Signposts to Discover Mini Supermarket (left) & Mini Park (right)!
+      // v5.1 Raised Non-Overlapping Roadside Signposts (above car + auto-lift when car approaches!)
       if (isDollhouseMode()) {
-        // Compute house left/right edges so both signposts are clearly visible in zoomed view!
+        for (const sp of getHomeSignposts()) {
+          ctx.save();
+          // Wooden post down to grass
+          ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(sp.x + sp.w / 2, sp.y + sp.h); ctx.lineTo(sp.x + sp.w / 2, GROUND_Y + 4); ctx.stroke();
+          rrect(ctx, sp.x, sp.y, sp.w, sp.h, 7); ctx.fillStyle = sp.bg; ctx.fill();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = "#ffffff"; ctx.font = '900 10.5px "Microsoft YaHei", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + 0.5);
+          ctx.restore();
+        }
+      }
+
+      // Interactive Brass Telescope in Yard once gifted by Duck Boat!
+      if (telescopeAwarded && isDollhouseMode()) {
         const minHX = pieces.length ? Math.min(...pieces.map((p) => getPieceRect(p).x)) : 254;
-        const maxHX = pieces.length ? Math.max(...pieces.map((p) => getPieceRect(p).x + getPieceRect(p).w)) : 564;
-        const leftSignX = Math.max(76, minHX - 68);
-        const rightSignX = Math.min(760, maxHX + 56);
-        rrect(ctx, leftSignX, GROUND_Y - 22, 58, 19, 6); ctx.fillStyle = "rgba(22,163,74,0.92)"; ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = "#fff"; ctx.font = '900 10px "Microsoft YaHei", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("← 🏪超市", leftSignX + 29, GROUND_Y - 12.5);
-        rrect(ctx, rightSignX, GROUND_Y - 22, 58, 19, 6); ctx.fillStyle = "rgba(14,165,233,0.92)"; ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = "#fff"; ctx.fillText("公园🌳 →", rightSignX + 29, GROUND_Y - 12.5);
+        drawBrassTelescopeIcon(ctx, Math.max(145, minHX - 26), GROUND_Y - 12, now);
       }
 
       // Draw P2 Mini Supermarket (Left) & Mini Park (Right)!
@@ -3713,6 +5673,14 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+      drawHomeExtras(ctx,now);
+      drawPhotoOverlay(ctx, now);
+      drawTelescopeOverlay(ctx, now);
+      if (sceneFade > 0) {
+        sceneFade = Math.max(0, sceneFade - dt * 3.5);
+        ctx.fillStyle = `rgba(255,255,255,${sceneFade * 0.5})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     }
 
     // ==================== UNIFIED POINTER EVENTS (Strict 10px Threshold & Zero Conflict!) ====================
@@ -4001,10 +5969,25 @@
       e.preventDefault();
       unlockAudio();
       lastInteractAt = performance.now();
-      if (e.button === 2) { doMorph(); return; }
-      if (drag.active) return;
+      if (e.button === 2) { if(!isTrip())doMorph(); return; }
+      if (drag.active || e.isPrimary===false) return;
 
       const wPt = eventToWorld(e);
+
+      // V6 Polaroid Keepsake / Telescope Overlays close cleanly on any tap!
+      if (photoOverlayOpen) { photoOverlayOpen = false; sfxPop(); return; }
+      if (telescopeOverlayOpen) { telescopeOverlayOpen = false; sfxPop(); return; }
+      if(isTrip()){tripDown(e,wPt);return}
+      if(activeScene==="home"){
+        const sx=wPt.x*cam.zoom+cam.panX,sy=wPt.y*cam.zoom+cam.panY;
+        if(sx>743 && sy<93 && sx<875 && sy>5){enterScene('port');return}
+        if(town.lights && sx<122 && (sy<114||(sy>395&&sy<470&&town.flowers.length>0))){town.tint=(town.tint+1)%3;sfxDing();saveCurrentHouse();return}
+      }
+      takeHold();
+      // V6 Partitioned Scene Pointer Dispatch!
+      if (activeScene === "bridge") { handleBridgePointerDown(e, wPt); return; }
+      if (activeScene === "launchpad") { handleLaunchpadPointerDown(e, wPt); return; }
+      if (activeScene === "moon") { handleMoonPointerDown(e, wPt); return; }
 
       // 0a. Blown-off hat tap -> return to resident!
       if (blownHat && Math.hypot(wPt.x - blownHat.x, wPt.y - blownHat.y) <= 22) {
@@ -4074,6 +6057,24 @@
         }
       }
 
+      // 2b. Foreground Open Car Trunk Cargo Strip ALWAYS takes priority over background room props!
+      if (car.trunkOpen > 0.5 && car.cargo.length > 0) {
+        const cOrig = getCarWorldOrigin();
+        if (cOrig) {
+          const cSlots = getCarCargoSlotRects(cOrig);
+          for (let i = cSlots.length - 1; i >= 0; i--) {
+            if (Math.hypot(wPt.x - cSlots[i].x, wPt.y - cSlots[i].y) <= 16 * cOrig.scale) {
+              drag.active = true; drag.pointerId = e.pointerId; drag.kind = "item";
+              drag.itemData = { source: "trunk", type: "cargo", cargoIdx: i, cargoItem: car.cargo[i] };
+              drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt;
+              drag.moved = false; drag.isTouch = (e.pointerType === "touch");
+              try { canvas.setPointerCapture(e.pointerId); } catch {}
+              return;
+            }
+          }
+        }
+      }
+
       // 3. Dedicated Interactive Props FIRST (Fixes 4.2 Kitchen Bowl vs Resident click conflict!)
       const propHit = hitTestInteractiveProp(wPt);
       if (propHit) {
@@ -4115,6 +6116,7 @@
         if (propHit.kind === "market_good" || propHit.kind === "item") {
           drag.active = true; drag.pointerId = e.pointerId; drag.kind = "item";
           drag.itemData = {
+            source: propHit.kind === "market_good" ? "market" : (propHit.piece && propHit.piece.room === "kitchen" ? "kitchen" : "room"),
             type: propHit.type,
             roomId: propHit.piece ? propHit.piece.id : null,
             dishType: propHit.dishType || null,
@@ -4127,9 +6129,65 @@
         }
       }
 
-      // 4. Convertible Car Hit (Headlights / Trunk / Seated Occupant / Hood / Body)!
+      // 3b. v5.1 Raised Roadside Signposts Hit-Test BEFORE Car (so clicking signpost NEVER honks horn!)
+      if (isDollhouseMode()) {
+        for (const sp of getHomeSignposts()) {
+          if (wPt.x >= sp.x - 4 && wPt.x <= sp.x + sp.w + 4 && wPt.y >= sp.y - 4 && wPt.y <= sp.y + sp.h + 4) {
+            if (sp.scene) {
+              enterScene(sp.scene);
+              return;
+            }
+            if (car.driverKey) {
+              if (car.parked) {
+                const gp = getGaragePiece();
+                car.parked = false;
+                if (gp) car.x = getPieceRect(gp).x + getPieceRect(gp).w / 2;
+              }
+              car.targetX = sp.destX; car.parkOnArrive = false;
+              sfxEngineStart(); spawnSparkles(sp.destX, ROAD_Y, "#facc15", 8);
+              updateCameraTarget(sp.destX);
+            } else if (getGaragePiece()) {
+              car.shakeT = 0.4; sfxGentle();
+              showToast("🚗 先把一位数字小人拖进驾驶座才能开车去哦！", 2000);
+            }
+            return;
+          }
+        }
+      }
+
+      // 3c. Living Room Moon Photo Frame Click -> Full Polaroid Keepsake Preview!
+      if (moonPhoto) {
+        const livP = pieces.find((p) => p.room === "living");
+        if (livP) {
+          const lay = getRoomInteractiveLayout(livP);
+          if (!lay.small && lay.iw >= 70) {
+            const fx = lay.ix + lay.iw - 34, fy = lay.iy + 6;
+            if (wPt.x >= fx - 4 && wPt.x <= fx + 30 && wPt.y >= fy - 4 && wPt.y <= fy + 24) {
+              photoOverlayOpen = true; sfxDing(); return;
+            }
+          }
+        }
+      }
+
+      // 3d. Interactive Brass Telescope Click in Yard -> Moon-Zoom Lens View!
+      if (telescopeAwarded && isDollhouseMode()) {
+        const minHX = pieces.length ? Math.min(...pieces.map((p) => getPieceRect(p).x)) : 254;
+        if (Math.hypot(wPt.x - Math.max(145, minHX - 26), wPt.y - (GROUND_Y - 12)) <= 24) {
+          telescopeOverlayOpen = true; sfxDing(); return;
+        }
+      }
+
+      // 4. Convertible Car Hit (Cargo Slot / Headlights / Trunk / Seated Occupant / Hood / Body)!
       const carHit = hitTestCar(wPt);
       if (carHit) {
+        if (carHit.part === "cargo_slot") {
+          drag.active = true; drag.pointerId = e.pointerId; drag.kind = "item";
+          drag.itemData = { source: "trunk", type: "cargo", cargoIdx: carHit.cargoIdx, cargoItem: carHit.cargoItem };
+          drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt;
+          drag.moved = false; drag.isTouch = (e.pointerType === "touch");
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
         if (carHit.part === "headlight") {
           car.headlightsOn = !car.headlightsOn;
           sfxPop();
@@ -4138,10 +6196,10 @@
         }
         if (carHit.part === "trunk") {
           if (car.trunkOpen > 0.5 && car.cargo.length > 0) {
-            // Drag item out of open trunk!
-            const cargoItem = car.cargo[car.cargo.length - 1];
+            // Drag last item out of open trunk!
+            const cIdx = car.cargo.length - 1;
             drag.active = true; drag.pointerId = e.pointerId; drag.kind = "item";
-            drag.itemData = { type: "cargo", cargoItem };
+            drag.itemData = { source: "trunk", type: "cargo", cargoIdx: cIdx, cargoItem: car.cargo[cIdx] };
             drag.startClient = { x: e.clientX, y: e.clientY }; drag.startW = wPt; drag.pointerW = wPt; drag.lastW = wPt; drag.moved = false; drag.isTouch = (e.pointerType === "touch");
             try { canvas.setPointerCapture(e.pointerId); } catch {}
             return;
@@ -4194,35 +6252,25 @@
         }
       }
 
-      // 7. Roadside Signposts (Left -> Market, Right -> Park) OR Tap anywhere on Road -> Auto-Drive if Driver seated!
-      if (isDollhouseMode() && wPt.y >= GROUND_Y - 26 && wPt.y <= GROUND_Y + 46) {
-        const minHX = pieces.length ? Math.min(...pieces.map((p) => getPieceRect(p).x)) : 254;
-        const maxHX = pieces.length ? Math.max(...pieces.map((p) => getPieceRect(p).x + getPieceRect(p).w)) : 564;
-        const leftSignX = Math.max(76, minHX - 68);
-        const rightSignX = Math.min(760, maxHX + 56);
-        let destX = null;
-        if (wPt.x >= leftSignX - 4 && wPt.x <= leftSignX + 62 && wPt.y <= GROUND_Y) destX = 12;
-        else if (wPt.x >= rightSignX - 4 && wPt.x <= rightSignX + 62 && wPt.y <= GROUND_Y) destX = 875;
-        else if (wPt.y >= GROUND_Y + 4 && wPt.y <= GROUND_Y + 44) destX = Math.max(ROAD_MIN_X + 40, Math.min(ROAD_MAX_X - 40, wPt.x));
-
-        if (destX !== null) {
-          if (car.driverKey) {
-            if (car.parked) {
-              const gp = getGaragePiece();
-              car.parked = false;
-              if (gp) car.x = getPieceRect(gp).x + getPieceRect(gp).w / 2;
-            }
-            car.targetX = destX;
-            car.parkOnArrive = false;
-            sfxEngineStart();
-            spawnSparkles(destX, ROAD_Y, "#facc15", 8);
-            updateCameraTarget(destX);
-            return;
-          } else if (getGaragePiece()) {
-            car.shakeT = 0.4; sfxGentle();
-            showToast("🚗 先把一位数字小人拖进驾驶座才能开车出发哦！", 2200);
-            return;
+      // 7. Tap anywhere on Road -> Auto-Drive if Driver seated!
+      if (isDollhouseMode() && wPt.y >= GROUND_Y + 4 && wPt.y <= GROUND_Y + 46) {
+        const destX = Math.max(ROAD_MIN_X + 40, Math.min(ROAD_MAX_X - 40, wPt.x));
+        if (car.driverKey) {
+          if (car.parked) {
+            const gp = getGaragePiece();
+            car.parked = false;
+            if (gp) car.x = getPieceRect(gp).x + getPieceRect(gp).w / 2;
           }
+          car.targetX = destX;
+          car.parkOnArrive = false;
+          sfxEngineStart();
+          spawnSparkles(destX, ROAD_Y, "#facc15", 8);
+          updateCameraTarget(destX);
+          return;
+        } else if (getGaragePiece()) {
+          car.shakeT = 0.4; sfxGentle();
+          showToast("🚗 先把一位数字小人拖进驾驶座才能开车出发哦！", 2200);
+          return;
         }
       }
 
@@ -4243,6 +6291,11 @@
         const dy = wPt.y - drag.lastW.y;
         drag.lastW = wPt;
         drag.pointerW = wPt;
+
+        if(isTrip()){tripMove(wPt);return}
+        if (activeScene === "bridge") { handleBridgePointerMove(e, wPt, dx, dy); return; }
+        if (activeScene === "launchpad") { handleLaunchpadPointerMove(e, wPt, dx, dy); return; }
+        if (activeScene === "moon") { handleMoonPointerMove(e, wPt); return; }
 
         if (drag.kind === "resident" && drag.moved) {
           const res = residents.find((r) => r.key === drag.resKey);
@@ -4361,15 +6414,16 @@
         }
         return;
       }
-      hoverCell = ptToCell(wPt);
+      hoverCell = activeScene === "moon" ? ptToMoonCell(wPt) : ptToCell(wPt);
     });
 
     function endDrag(e, cancelled) {
       if (!drag.active || e.pointerId !== drag.pointerId) return;
+      if(cancelled){cancelHold();return}
       const kind = drag.kind;
       const wasMoved = drag.moved;
       const hoverT = drag.hoverTarget;
-      const dropW = drag.pointerW;
+      const dropW = isTrip()?eventToWorld(e):drag.pointerW;
       const resKey = drag.resKey;
       const elevId = drag.elevPieceId;
       const itemData = drag.itemData;
@@ -4377,6 +6431,11 @@
 
       drag.active = false; drag.pointerId = null; drag.kind = null; drag.hoverTarget = null; drag.itemData = null; drag.inPoolOrigin = false;
       try { canvas.releasePointerCapture(e.pointerId); } catch {}
+
+      if(isTrip()){tripUp(kind,wasMoved,dropW);return}
+      if (activeScene === "bridge") { handleBridgePointerUp(kind, wasMoved); return; }
+      if (activeScene === "launchpad") { handleLaunchpadPointerUp(kind, wasMoved); return; }
+      if (activeScene === "moon") { handleMoonPointerUp(kind, wasMoved, dropW, resKey); return; }
 
       if (kind === "car") {
         if (!wasMoved) {
@@ -4424,8 +6483,70 @@
       }
 
       if (kind === "item" && itemData) {
+        const src = itemData.source || (itemData.roomId ? "kitchen" : "market");
         const kp = itemData.roomId ? pieces.find((x) => x.id === itemData.roomId) : null;
-        if (itemData.type === "egg" || itemData.type === "milk") {
+
+        // v5.1 FIX: Dispatch FIRST by source so Supermarket milk/egg NEVER get swallowed by Kitchen!
+        if (src === "market") {
+          const carHit = hitTestCar(dropW);
+          const hitR = hitTestResident(dropW);
+          if (carHit) {
+            if (car.cargo.length < 6) {
+              car.cargo.push(itemData.type);
+              car.trunkTarget = 1;
+              sfxPop(); spawnSparkles(carHit.orig.x - 42 * car.direction, carHit.orig.y - 24, "#22c55e", 10);
+              showToast(`🏪 ${PROP_ICONS[itemData.type]} 装进后备箱啦！(共 ${car.cargo.length} 件)`, 1800);
+              saveCurrentHouse();
+            } else { showToast("🧳 后备箱装满 6 件商品啦！开车回家吧！", 2000); }
+          } else if (hitR) {
+            feedResident(hitR, itemData.type);
+          }
+          return;
+        }
+
+        if (src === "trunk") {
+          const idx = typeof itemData.cargoIdx === "number" ? itemData.cargoIdx : (car.cargo.length - 1);
+          const item = (idx >= 0 && idx < car.cargo.length) ? car.cargo[idx] : null;
+          if (!item) return;
+          if (!wasMoved) { car.trunkTarget = 0; sfxDoorOpen(); return; }
+          // 1. Drop milk / egg / strawberry from trunk directly into Kitchen bowl!
+          const kitRoom = findBestRoomForPoint(dropW);
+          if (kitRoom && kitRoom.room === "kitchen" && (item === "milk" || item === "egg" || item === "strawberry")) {
+            ensureRoomProps(kitRoom);
+            const lay = getRoomInteractiveLayout(kitRoom);
+            if (item === "milk" || item === "egg") {
+              addKitchenIngredient(kitRoom, item);
+              car.cargo.splice(idx, 1);
+              saveCurrentHouse(); return;
+            } else if (item === "strawberry") {
+              kitRoom.kitchen.berries = Math.min(12, (kitRoom.kitchen.berries || 0) + 1);
+              car.cargo.splice(idx, 1);
+              sfxPop(); spawnSparkles(lay.bowl.x, lay.bowl.y - 8, "#dc2626", 12);
+              spawnFloat(lay.bowl.x, lay.bowl.y - 20, "🍓 +1!", "#ef4444");
+              showToast("🍓 超市大草莓放进厨房啦！", 1800);
+              saveCurrentHouse(); return;
+            }
+          }
+          // 2. Drop onto Resident -> feed or give!
+          const hitR = hitTestResident(dropW);
+          if (hitR) {
+            car.cargo.splice(idx, 1);
+            if (FOOD_PROPS.has(item)) feedResident(hitR, item);
+            else { hitR.prop = item; sfxPop(); }
+            saveCurrentHouse(); updateUI(); return;
+          }
+          // 3. Drop onto Park Picnic Mat!
+          if (dropW.x > PARK_X - 65 && dropW.x < PARK_X + 85) {
+            car.cargo.splice(idx, 1);
+            parkState.picnicItems.push(item);
+            sfxWin(); showToast(`🧺 ${PROP_ICONS[item]} 摆上野餐垫啦！`, 1800);
+            saveCurrentHouse(); return;
+          }
+          // Dropped in empty space -> KEEP cargo intact (zero accidental loss!)
+          return;
+        }
+
+        if (src === "kitchen" && (itemData.type === "egg" || itemData.type === "milk")) {
           if (!wasMoved) {
             if (kp) addKitchenIngredient(kp, itemData.type);
           } else {
@@ -4461,7 +6582,7 @@
             if (car.cargo.length < 6) {
               car.cargo.push(kp.kitchen.dishType || "cake");
               kp.kitchen.cakeReady = false; kp.kitchen.stage = 0; kp.kitchen.hasEgg = false; kp.kitchen.hasMilk = false; kp.kitchen.berries = 0;
-              car.trunkTarget = 1; setTimeout(() => { car.trunkTarget = 0; }, 1100);
+              car.trunkTarget = 1; afterPlay(() => { car.trunkTarget = 0; }, 1100);
               sfxPop(); showToast("🧳 美味蛋糕放进小红车后备箱啦！", 2000);
               saveCurrentHouse();
             }
@@ -4510,40 +6631,6 @@
             kp.props.duckPresent = false; hitR.prop = "duck";
             if (activeWish && activeWish.resKey === hitR.key && activeWish.item === "duck") fulfillWish(hitR);
             sfxPop(); showToast(`🐥 ${hitR.name}抱起可爱的小黄鸭！`, 2000); saveCurrentHouse(); updateUI();
-          }
-          return;
-        }
-        if (["strawberry","milk","egg","apple","fish"].includes(itemData.type) && !itemData.roomId) {
-          // Supermarket grocery dropped into car trunk OR onto resident!
-          const carHit = hitTestCar(dropW);
-          const hitR = hitTestResident(dropW);
-          if (carHit) {
-            if (car.cargo.length < 6) {
-              car.cargo.push(itemData.type);
-              car.trunkTarget = 1;
-              sfxPop(); spawnSparkles(carHit.orig.x - 42 * car.direction, carHit.orig.y - 24, "#22c55e", 10);
-              showToast(`🏪 ${PROP_ICONS[itemData.type]} 装进后备箱啦！(共 ${car.cargo.length} 件)`, 1800);
-              saveCurrentHouse();
-            } else { showToast("🧳 后备箱装满 6 件商品啦！开车回家吧！", 2000); }
-          } else if (hitR) {
-            feedResident(hitR, itemData.type);
-          }
-          return;
-        }
-        if (itemData.type === "cargo") {
-          const hitR = hitTestResident(dropW);
-          if (hitR && car.cargo.length > 0) {
-            const it = car.cargo.pop();
-            if (FOOD_PROPS.has(it)) feedResident(hitR, it);
-            else { hitR.prop = it; sfxPop(); }
-            saveCurrentHouse(); updateUI();
-          } else if (dropW.x > PARK_X - 65 && dropW.x < PARK_X + 85 && car.cargo.length > 0) {
-            const it = car.cargo.pop();
-            parkState.picnicItems.push(it);
-            sfxWin(); showToast(`🧺 ${PROP_ICONS[it]} 摆上野餐垫啦！`, 1800);
-            saveCurrentHouse();
-          } else if (!wasMoved) {
-            car.trunkTarget = 0; sfxDoorOpen();
           }
           return;
         }
@@ -4601,6 +6688,9 @@
 
     canvas.addEventListener("pointerup", (e) => endDrag(e, false));
     canvas.addEventListener("pointercancel", (e) => endDrag(e, true));
+    canvas.addEventListener("lostpointercapture", (e)=>{if(drag.active && drag.pointerId===e.pointerId)cancelHold()});
+    window.addEventListener("blur",()=>{if(drag.active)cancelHold()});
+    window.addEventListener("orientationchange",()=>{if(drag.active)cancelHold()});
     canvas.addEventListener("pointerleave", () => { if (!drag.active) hoverCell = null; });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -4657,6 +6747,8 @@
     }
 
     function getResidentLocationBadge(res) {
+      if(isTrip())return {text:visit.operator===res.key?"⭐ 当班":"换我",isCar:visit.operator===res.key};
+      if (launchpad.crewKeys.includes(res.key)) return { text: activeScene === "moon" ? "🌙 月球" : "🚀 飞船", isCar: true };
       if (res.inCar) {
         if (res.carRole === "driver") return { text: "🚗 驾驶", isCar: true };
         if (res.carRole === "copilot") return { text: "🚘 副驾", isCar: true };
@@ -4683,7 +6775,7 @@
 
     function updateUI() {
       const totalBlocks = pieces.reduce((sum, p) => sum + p.cells.length, 0);
-      document.getElementById("blockCounter").textContent = `🔢 ${totalBlocks} 块`;
+      document.getElementById("blockCounter").textContent = activeScene==='port'?'吊臂 '+span7(town.beam)+' / 7':activeScene==='rail'?'轨道 '+span7(town.track)+' / 5':activeScene==='rover'?'💎 '+town.lost.length+' / 3':activeScene==='home'?('🔢 '+totalBlocks+' 块'):'🏠 '+totalBlocks+' 块';
 
       const bar = document.getElementById("bookletBar");
       bar.textContent = "";
@@ -4694,7 +6786,7 @@
         const ico = document.createElement("span"); ico.className = "b-ico"; ico.textContent = b.icon;
         const lbl = document.createElement("span"); lbl.textContent = b.short;
         btn.append(ico, lbl);
-        btn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse(b.id); });
+        btn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse(b.id);saveCurrentHouse(); });
         bar.appendChild(btn);
       }
       const freeBtn = document.createElement("button");
@@ -4703,7 +6795,7 @@
       const fIco = document.createElement("span"); fIco.className = "b-ico"; fIco.textContent = "🎨";
       const fLbl = document.createElement("span"); fLbl.textContent = "自由设计";
       freeBtn.append(fIco, fLbl);
-      freeBtn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse("free"); });
+      freeBtn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse("free");saveCurrentHouse(); });
       bar.appendChild(freeBtn);
 
       const book = getBooklet();
@@ -4771,36 +6863,110 @@
         }
       }
 
-      // Bottom Dock (Building Blocks OR 6-Card Resident Dock with live icon location!)
+      // Bottom Dock & Scene Header Adaptation (V6 Bridge / Launchpad / Moon vs Home!)
       const tray = document.getElementById("nbTray");
       tray.textContent = "";
-      if (finished) {
-        tray.classList.add("resident-dock");
-        for (const res of residents) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.dataset.resKey = res.key;
-          btn.className = "nb-card" + (selectedResidentKey === res.key ? " selected" : "");
-          if (res.prop && PROP_ICONS[res.prop]) {
-            const pr = document.createElement("span"); pr.className = "res-prop"; pr.textContent = PROP_ICONS[res.prop];
-            btn.appendChild(pr);
+      tray.style.gridTemplateColumns = "";
+      tray.style.justifyContent="";
+      document.getElementById('undoBtn').classList.remove("hidden");
+      document.getElementById('resetBtn').textContent=activeScene==='rover'?'🔄 重装':'🔄 重搭';
+
+      if (activeScene !== "home") {
+        roomPicker.classList.add("hidden");
+        partyBtn.classList.add("hidden");
+        card.classList.add("finished");
+        dotsEl.textContent = "";
+        prevEl.textContent = "";
+        if(isTrip()){tripTray(tray);requestAnimationFrame(fitCanvasToStage);return}
+        if (activeScene === "bridge") {
+          const evB = evalBridge();
+          document.getElementById("stepNum").textContent = "🌉";
+          document.getElementById("stepSub").textContent = bridge.gapMode + "格河";
+          prevEl.textContent = "⛵"; prevEl.style.fontSize = "1.4rem";
+          document.getElementById("stepTitle").textContent = bridge.gapMode === 7 ? "彩虹 7 格大河造桥" : "彩虹 5 格小河造桥";
+          document.getElementById("stepDesc").textContent = evB.connected ? "桥通啦！开小车过河，或拖黄色吊钩升桥放高旗小鸭船！" : "选横放积木点进河面缺口拼桥！（点已放积木可拆）";
+          morphBtn.classList.toggle("hidden", !bridge.editMode);
+          eraseBtn.classList.add("hidden");
+          const nums = bridge.gapMode === 7 ? [1, 2, 3, 4, 5, 7] : [1, 2, 3, 4, 5];
+          if (bridge.editMode) {
+            tray.classList.remove("resident-dock");
+            tray.style.gridTemplateColumns = `repeat(${nums.length}, minmax(0, 1fr))`;
+            for (const n of nums) {
+              const btn = document.createElement("button"); btn.type = "button";
+              btn.className = "nb-card" + (selectedNum === n ? " selected" : "");
+              const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
+              const miniEl = document.createElement("div"); miniEl.className = "nb-mini"; miniEl.appendChild(buildMiniSvg(n, pickHorizontalShapeIdx(n), 32));
+              const lblEl = document.createElement("div"); lblEl.className = "nb-lbl"; lblEl.textContent = NB[n].shapes[pickHorizontalShapeIdx(n)].label;
+              btn.append(numEl, miniEl, lblEl);
+              btn.addEventListener("click", () => {
+                unlockAudio(); selectedNum = n; shapeIndices[n] = pickHorizontalShapeIdx(n);
+                playTone(NB[n].note, 0.12, "triangle", 0.14); updateUI();
+              });
+              tray.appendChild(btn);
+            }
+          } else {
+            renderResidentDockCards(tray);
           }
-          const nameEl = document.createElement("div"); nameEl.className = "nb-num"; nameEl.textContent = res.name;
-          const mini = document.createElement("div"); mini.className = "nb-mini"; mini.appendChild(buildResidentAvatarSvg(res));
-          const badge = getResidentLocationBadge(res);
-          const loc = document.createElement("span");
-          loc.className = "res-loc" + (badge.isCar ? " in-car" : "");
-          loc.textContent = badge.text;
-          btn.append(nameEl, mini, loc);
-          btn.addEventListener("click", () => {
-            unlockAudio(); lastInteractAt = performance.now();
-            selectedResidentKey = (selectedResidentKey === res.key) ? null : res.key;
-            playTone(res.note, 0.12, "triangle", 0.15);
-            if (selectedResidentKey) showToast(`👋 选中了 ${res.shortName}！点房间、汽车或小伙伴！`, 1800);
-            updateUI();
-          });
-          tray.appendChild(btn);
+        } else if (activeScene === "launchpad") {
+          const evL = evalLaunchpad();
+          document.getElementById("stepNum").textContent = "🚀";
+          document.getElementById("stepSub").textContent = "发射场";
+          prevEl.textContent = launchpad.cargoMode === "picnic" ? "🧺" : "📷"; prevEl.style.fontSize = "1.4rem";
+          document.getElementById("stepTitle").textContent = evL.canLaunch ? "火箭就位！准备登舱发射" : "拼装数字火箭与发射塔";
+          document.getElementById("stepDesc").textContent = !evL.hasTower ? "补上彩虹电梯，7 或 4＋3 都行" : !evL.hasPad ? "先搭 4 格底座" : !evL.hasBody ? "用 3 号搭飞船" : !evL.hasDome ? "把 1 号红顶装上去" : launchpad.editMode ? "补齐两侧挂舱，或点红灯直接试飞" : "点乘客登舱，再点红灯出发！";
+          morphBtn.classList.toggle("hidden", !launchpad.editMode);
+          eraseBtn.classList.add("hidden");
+          if (launchpad.editMode || !evL.canLaunch) {
+            tray.classList.remove("resident-dock");
+            tray.style.gridTemplateColumns = "repeat(5, minmax(0, 1fr))";
+            for (const n of [1, 2, 3, 4, 7]) {
+              const btn = document.createElement("button"); btn.type = "button";
+              btn.className = "nb-card" + (selectedNum === n ? " selected" : "");
+              const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
+              const sIdx = n === 4 ? pickHorizontalShapeIdx(4) : pickVerticalShapeIdx(n);
+              const miniEl = document.createElement("div"); miniEl.className = "nb-mini"; miniEl.appendChild(buildMiniSvg(n, sIdx, 32));
+              const lblEl = document.createElement("div"); lblEl.className = "nb-lbl"; lblEl.textContent = NB[n].shapes[sIdx].label;
+              btn.append(numEl, miniEl, lblEl);
+              btn.addEventListener("click", () => {
+                unlockAudio(); selectedNum = n; shapeIndices[n] = sIdx;
+                playTone(NB[n].note, 0.12, "triangle", 0.14); updateUI();
+              });
+              tray.appendChild(btn);
+            }
+          } else {
+            renderResidentDockCards(tray);
+          }
+        } else if (activeScene === "moon") {
+          document.getElementById("stepNum").textContent = "🌙";
+          document.getElementById("stepSub").textContent = "月球";
+          prevEl.textContent = "🌍"; prevEl.style.fontSize = "1.4rem";
+          document.getElementById("stepTitle").textContent = "月球低重力野餐 & 自由建基地";
+          document.getElementById("stepDesc").textContent = "点 📷 拍照 · 点 🧺 飘草莓 · 选积木在月球搭基地 · 点 🌍 回家！";
+          morphBtn.classList.remove("hidden");
+          eraseBtn.classList.remove("hidden");
+          eraseBtn.classList.toggle("erase-on", moon.eraseMode);
+          tray.classList.remove("resident-dock");
+          for (let n = 1; n <= 7; n++) {
+            const btn = document.createElement("button"); btn.type = "button";
+            btn.className = "nb-card" + (!moon.eraseMode && selectedNum === n ? " selected" : "");
+            const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
+            const miniEl = document.createElement("div"); miniEl.className = "nb-mini"; miniEl.appendChild(buildMiniSvg(n, shapeIndices[n], 32));
+            const lblEl = document.createElement("div"); lblEl.className = "nb-lbl"; lblEl.textContent = NB[n].shapes[shapeIndices[n]].label;
+            btn.append(numEl, miniEl, lblEl);
+            btn.addEventListener("click", () => {
+              unlockAudio(); moon.eraseMode = false;
+              if (selectedNum === n && NB[n].shapes.length > 1) doMorph();
+              else { selectedNum = n; playTone(NB[n].note, 0.12, "triangle", 0.14); updateUI(); }
+            });
+            tray.appendChild(btn);
+          }
         }
+        requestAnimationFrame(fitCanvasToStage);
+        return;
+      }
+
+      if (finished) {
+        renderResidentDockCards(tray);
       } else {
         tray.classList.remove("resident-dock");
         const guidedNum = (book && currentStepIdx < book.steps.length) ? book.steps[currentStepIdx].num : null;
@@ -4824,9 +6990,60 @@
       requestAnimationFrame(fitCanvasToStage);
     }
 
+    function renderResidentDockCards(tray) {
+      tray.classList.add("resident-dock");
+      const who=activeScene==="rover"?launchpad.crewKeys.map(k=>residents.find(r=>r.key===k)).filter(Boolean):residents;
+      if(activeScene==="rover"){tray.style.gridTemplateColumns='repeat('+who.length+',minmax(0,128px))';tray.style.justifyContent="center"}
+      for (const res of who) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.resKey = res.key;
+        btn.className = "nb-card" + (selectedResidentKey === res.key ? " selected" : "");
+        if (res.prop && PROP_ICONS[res.prop]) {
+          const pr = document.createElement("span"); pr.className = "res-prop"; pr.textContent = PROP_ICONS[res.prop];
+          btn.appendChild(pr);
+        }
+        const nameEl = document.createElement("div"); nameEl.className = "nb-num"; nameEl.textContent = res.name;
+        const mini = document.createElement("div"); mini.className = "nb-mini"; mini.appendChild(buildResidentAvatarSvg(res));
+        const badge = getResidentLocationBadge(res);
+        const loc = document.createElement("span");
+        loc.className = "res-loc" + (badge.isCar ? " in-car" : "");
+        loc.textContent = badge.text;
+        btn.append(nameEl, mini, loc);
+        btn.addEventListener("click", () => {
+          unlockAudio(); lastInteractAt = performance.now();
+          if(isTrip()){chooseOperator(res);return}
+          if (activeScene === "launchpad" && launchpad.phase === "pad") {
+            boardRocket(res); return;
+          }
+          selectedResidentKey = (selectedResidentKey === res.key) ? null : res.key;
+          playTone(res.note, 0.12, "triangle", 0.15);
+          if (selectedResidentKey) showToast(`👋 选中了 ${res.shortName}！点房间、汽车或小伙伴！`, 1800);
+          updateUI();
+        });
+        tray.appendChild(btn);
+      }
+    }
+
     // ==================== BUTTON WIRING ====================
     document.getElementById("morphBtn").addEventListener("click", doMorph);
     document.getElementById("undoBtn").addEventListener("click", () => {
+      if(drag.active)cancelHold();
+      if(isTrip()){tripEdit("undo");return}
+      if (activeScene === "bridge") {
+        const evB = evalBridge();
+        if (isCarOnBridgeSpan(evB)) { sfxGentle(); showToast("🚗 先把小车开下桥再撤回哦！", 1800); return; }
+        if (bridge.blocks.length > 0) { bridge.blocks.pop(); bridge.editMode=!evalBridge().connected; sfxGentle(); saveCurrentHouse(); updateUI(); }
+        return;
+      }
+      if (activeScene === "launchpad") {
+        if (launchpad.blocks.length > 0 && launchpad.phase === "pad") { launchpad.blocks.pop(); launchpad.editMode=true; sfxGentle(); saveCurrentHouse(); updateUI(); }
+        return;
+      }
+      if (activeScene === "moon") {
+        if (moon.blocks.length > 0) { const removed=moon.blocks.pop();for(const p of Object.values(moon.crewPos))if(p.inBlockId===removed.id)p.inBlockId=null; sfxGentle(); saveCurrentHouse(); updateUI(); }
+        return;
+      }
       const snap = undoStack.pop();
       if (!snap) { showToast("已经是最开始啦！"); return; }
       pieces = snap.pieces;
@@ -4841,10 +7058,28 @@
       updateCameraTarget(); saveCurrentHouse(); sfxGentle(); updateUI();
     });
     document.getElementById("eraseBtn").addEventListener("click", () => {
+      if (activeScene === "moon") {
+        moon.eraseMode = !moon.eraseMode;
+        showToast(moon.eraseMode ? "🧹 点月球积木拆掉" : "🧱 回到月球搭积木"); updateUI(); return;
+      }
       freeEraseMode = !freeEraseMode; selectedResidentKey = null;
       showToast(freeEraseMode ? "🧹 点不想要的房间拆掉" : "回到盖房模式"); updateUI();
     });
     document.getElementById("resetBtn").addEventListener("click", () => {
+      if(drag.active)cancelHold();
+      if(isTrip()){tripEdit("reset");return}
+      if (activeScene === "bridge") {
+        if(isCarOnBridgeSpan(evalBridge())){showToast("先把车开到岸边");return}
+        bridge.blocks = []; bridge.liftOffset = 0; bridge.carX = 170; bridge.carCrossed = false; bridge.editMode = true;
+        sfxGentle(); saveCurrentHouse(); updateUI(); return;
+      }
+      if (activeScene === "launchpad") {
+        releaseAstronauts(); initLaunchpadDefault(); launchpad.phase = "pad"; launchpad.crewKeys = []; launchpad.editMode = true;
+        sfxGentle(); saveCurrentHouse(); updateUI(); return;
+      }
+      if (activeScene === "moon") {
+        moon.blocks = [];for(const p of Object.values(moon.crewPos))p.inBlockId=null; sfxGentle(); saveCurrentHouse(); updateUI(); return;
+      }
       currentStepIdx = 0; pieces = []; undoStack = []; clickableBubbles = []; flyingBerries = []; pairAnims = []; activeWish = null; blownHat = null;
       parkState.swingResKey = null; parkState.slideResKey = null; parkState.picnicItems = [];
       resetCarState(); initResidents(0);
@@ -4872,7 +7107,7 @@
     document.getElementById("nightBtn").addEventListener("click", (e) => {
       nightMode = !nightMode;
       e.target.classList.toggle("night-on", nightMode);
-      stageWrap.classList.toggle("night-stage", nightMode);
+      stageWrap.classList.toggle("night-stage", nightMode || ["moon","rover"].includes(activeScene));
       e.target.textContent = nightMode ? "☀️ 白天" : "🌙 夜晚";
       playTone(nightMode ? 330 : 523, 0.14, "sine", 0.13);
       saveCurrentHouse();
@@ -4890,7 +7125,28 @@
       const poolP = pieces.find((p) => p.room === "pool");
       const roofP = pieces.find((p) => p.room === "roof");
       return {
-        activeMode, currentStepIdx, finished: isDollhouseMode(), nightMode,
+        activeMode, activeScene, v7: JSON.parse(JSON.stringify({town,visit})), currentStepIdx, finished: isDollhouseMode(), nightMode,
+        moonPhoto, photoOverlayOpen, telescopeAwarded, telescopeOverlayOpen,
+        bridge: {
+          gapMode: bridge.gapMode, editMode: bridge.editMode, liftOffset: bridge.liftOffset,
+          carX: bridge.carX, carCrossed: bridge.carCrossed, blockCount: bridge.blocks.length,
+          boat: { ...bridge.boat },
+          eval: (() => { const e = evalBridge(); return { connected: e.connected, deckRow: e.deckRow, clearance: e.clearance, canDrive: e.canDrive, missingCount: e.missingCols.length }; })()
+        },
+        launchpad: {
+          editMode: launchpad.editMode, phase: launchpad.phase, countdown: launchpad.countdown,
+          crewKeys: [...launchpad.crewKeys], cargoMode: launchpad.cargoMode,
+          picnicFruits: [...launchpad.picnicFruits], starsCaught: launchpad.starsCaught,
+          gangway: launchpad.gangway, tiltAngle: launchpad.tiltAngle,
+          eval: (() => { const e = evalLaunchpad(); return { hasPad: e.hasPad, hasTower: e.hasTower, hasBody: e.hasBody, hasDome: e.hasDome, symmetric: e.symmetric, asymmetric: e.asymmetric, canLaunch: e.canLaunch }; })()
+        },
+        moon: {
+          blockCount: moon.blocks.length, basketOpen: moon.basketOpen,
+          blocks: moon.blocks.map((b) => ({ id: b.id, num: b.num, cells: b.cells })),
+          crewInBlocks: Object.entries(moon.crewPos).filter(([, p]) => p.inBlockId).map(([k, p]) => ({ key: k, blockId: p.inBlockId })),
+          floatingFruits: moon.floatingFruits.map((f) => ({ id: f.id, type: f.type, x: f.x, y: f.y, eaten: f.eaten })),
+          photoTakenThisTrip: moon.photoTakenThisTrip, crewKeys: [...launchpad.crewKeys]
+        },
         cam: { zoom: cam.zoom, panX: cam.panX, panY: cam.panY },
         car: {
           parked: car.parked, x: car.x, direction: car.direction, speed: car.speed,
@@ -4923,7 +7179,729 @@
       };
     };
 
+    // VII · Starlight Harbour. Store durable toys with the house. Motion lives only during a visit.
+    const clamp7=(v,a,b)=>Math.min(b,Math.max(a,v));
+    const gemPaint=['#6ffbe4','#ffbd49','#e997fc'];
+    function newTown(){return {beam:[5],track:[3],freight:'',ship:'kit',packed:[],kit:false,engine:'r5',wheels:0,lost:[],flowers:[],samples:0,lights:0,tint:0,side:0,branch:0,round:0,roverX:102}}
+    function freshVisit(){return {operator:null,lift:null,hx:192,hy:306,carX:167,run:0,angle:0,travel:0,wait:0,pick:null,hint:0,trail:[],jump:0,selected:-1,shake:0,dir:1,dust:0,word:'',arrived:false}}
+    function isTrip(){return ['port','rail','rover'].includes(activeScene)}
+    function resetJourney(){
+      if(drag.active)cancelHold();
+      activeScene='home';photoOverlayOpen=telescopeOverlayOpen=telescopeAwarded=false; moonPhoto=null;
+      sceneFade=0;selectedResidentKey=hoverCell=null;particles=[];fireworks=[];
+      const b=JSON.parse(baseState);
+      Object.assign(bridge,b.bridge);Object.assign(launchpad,b.launchpad);Object.assign(moon,b.moon);
+      visit=freshVisit();town=newTown();riverBook={};nextId=1;
+      Object.assign(cam,{zoom:1,tZoom:1,panX:0,panY:0,tPanX:0,tPanY:0});
+      for(const k in shapeIndices)shapeIndices[k]=0;
+      stageWrap.classList.toggle("night-stage",nightMode);
+      toastEl.classList.remove('show');clearTimeout(toastTimer);
+    }
+    function storeRiver(){
+      return {blocks:bridge.blocks.map(({id,num,shapeIdx,col,row,cells})=>({id,num,shapeIdx,col,row,cells})),
+        carCrossed:bridge.carCrossed,passCount:bridge.passCount,tallFlag:bridge.boat.tallFlag};
+    }
+    function finishRestore(){
+      const groups=[pieces,bridge.blocks,launchpad.blocks,moon.blocks];
+      for(const n of [5,7])if(n!==bridge.gapMode && riverBook[n])groups.push(riverBook[n].blocks);
+      const all=groups.flat(),seen=new Set();
+      nextId=Math.max(0,...all.map(b=>Number.isSafeInteger(b.id)?b.id:0))+1;
+      for(const b of all){if(!Number.isSafeInteger(b.id)||b.id<=0||seen.has(b.id))b.id=nextId++;seen.add(b.id)}
+      bridge.boat.gaveTelescope=telescopeAwarded;
+      // Salvage a legacy tower whose top was written off the grid.
+      for(const b of launchpad.blocks)if(b.role==='tower'&&b.num===7 && b.cells.some(([x,y])=>y>=7)){
+        b.row=0;b.cells=getAbsCells(7,0,2,0);
+      }
+      if(town.samples){town.lights=Math.min(3,town.lights+town.samples);town.samples=0}
+    }
+    function swapRiver(){
+      riverBook[bridge.gapMode]=storeRiver();
+      const n=bridge.gapMode===5?7:5, old=riverBook[n]||{};
+      Object.assign(bridge,JSON.parse(baseState).bridge,{gapMode:n,passCount:old.passCount||0,
+        carCrossed:!!old.carCrossed,blocks:(old.blocks||[]).map(b=>({...b,litT:0,bounce:0}))});
+      bridge.boat.tallFlag=!!old.tallFlag;bridge.boat.gaveTelescope=telescopeAwarded;
+      bridge.editMode=!evalBridge().connected;syncCarOccupantsImmediate();
+    }
+    function releaseAstronauts(){
+      for(const k of launchpad.crewKeys){const r=residents.find(r=>r.key===k);if(r&&!r.inCar){Object.assign(r,{x:r.homeX,y:YARD_Y,tx:r.homeX,ty:YARD_Y,state:'idle',carState:null})}}
+      launchpad.crewKeys=[];moon.crewPos={};launchpad.gangway=0;launchpad.phase='pad';launchpad.elevY=416;
+    }
+    function switchCarDriver(){
+      const r=residents.find(r=>r.key===selectedResidentKey);selectedResidentKey=null;
+      if(!r)return;
+      if(r.key==='cat'){if(!r.inCar && car.passengerKeys.length<3){r.inCar=true;r.roomId=null;r.parkSpot=null;car.passengerKeys.push(r.key)}sfxMeow()}
+      else{
+        let old=car.driverKey;
+        car.passengerKeys=car.passengerKeys.filter(k=>k!==r.key);
+        if(old && old!==r.key){
+          if(car.passengerKeys.length<3)car.passengerKeys.push(old);
+          else {const p=residents.find(x=>x.key===old);removeResidentFromCar(p);p.x=p.tx=p.homeX;p.y=p.ty=YARD_Y}
+        }
+        car.driverKey=r.key;r.inCar=true;r.roomId=null;r.parkSpot=null;car.engineState="running";sfxHonk(r.num===2)
+      }
+      for(const o of getCarOccupantKeys()){const z=residents.find(v=>v.key===o.key);z.carRole=o.role;z.carState=o.seatIdx?'passenger':'driving'}
+      syncCarOccupantsImmediate();saveCurrentHouse();updateUI();
+    }
+    function takeHold(){
+      crewBeforeCancel={lift:bridge.liftOffset,bx:bridge.carX,y:launchpad.elevY,rx:launchpad.rocketX,
+        motion:[visit.carX,visit.dir,visit.angle,visit.arrived],rocks:[town.roverX,town.lost.slice(),town.samples],pos:JSON.parse(JSON.stringify(moon.crewPos)),car:{...car,passengerKeys:car.passengerKeys.slice()},
+        people:residents.map(r=>({...r}))};
+    }
+    function cancelHold(){
+      const p=drag.pointerId;
+      if(drag.active && crewBeforeCancel){
+        const b=crewBeforeCancel;
+        if(isTrip()){
+          [visit.carX,visit.dir,visit.angle,visit.arrived]=b.motion;
+          [town.roverX,town.lost,town.samples]=b.rocks;if(activeScene==='rover')document.getElementById('blockCounter').textContent='💎 '+town.lost.length+' / 3';
+          Object.assign(visit,{lift:null,pick:null,hx:192,hy:306,selected:-1,run:0,travel:0});
+        }
+        if(activeScene==='bridge'){bridge.liftOffset=b.lift;bridge.carX=b.bx;bridge.carSpeed=0;bridge.carTargetX=null}
+        if(activeScene==='launchpad'){launchpad.elevY=b.y;launchpad.rocketX=b.rx}
+        if(activeScene==='moon')moon.crewPos=b.pos;
+        if(activeScene==='home' && ['resident','car'].includes(drag.kind)){Object.assign(car,b.car);residents.forEach((r,i)=>Object.assign(r,b.people[i]))}
+      }
+      Object.assign(drag,{active:false,pointerId:null,kind:null,itemData:null,hoverTarget:null,moved:false});
+      try{canvas.releasePointerCapture(p)}catch{}
+    }
+    function leap(k,p){
+      const a=moon.catJumpMissT;
+      if(!a||p.inBlockId||k!=='cat'||drag.active)return {x:0,y:0};
+      const q=clamp7((1.19-a)/1.19,0,1),t=Math.sin(q*Math.PI);
+      return {x:t*(552-p.x)*.58,y:a>1.19?6*Math.sin((a-1.19)*15):-94*t};
+    }
+    function miniBase(c,blocks,x,y,d){
+      for(const [i,j,col] of blocks)box7(c,x+i*d,y-(j+1)*d,d-1,d-1,3,col,'#32476b',1)
+    }
+    function releaseOperator(){
+      const r=residents.find(x=>x.key===visit.operator);
+      if(r&&!r.inCar){r.state='idle';r.x=r.tx=r.homeX;r.y=r.ty=YARD_Y}
+      visit.operator=null
+    }
+    function chooseOperator(r){
+      if(!r)return;
+      if(activeScene==='rover'){if(!launchpad.crewKeys.includes(r.key))return; visit.operator=r.key;sfxDing();updateUI();return}
+      releaseOperator();
+      if(r.inCar)removeResidentFromCar(r);
+      const prev=r.roomId;r.roomId=null;r.parkSpot=null;r.inCar=false;r.state='idle';r.visible=true;r.arrived=true;
+      if(prev)reassignRoomSlots(prev);
+      visit.operator=town.engine=r.key;sfxDing();saveCurrentHouse();updateUI();
+    }
+    function enterTrip(){
+      if(activeScene==='rover'){
+        visit.operator=launchpad.crewKeys[0]||'r5';visit.carX=town.roverX;
+        if(!town.kit)visit.carX=102;
+      }else{
+        const r=residents.find(r=>r.key===town.engine)||residents[4];
+        if(!r.visible){r.visible=true;r.arrived=true}
+        chooseOperator(r);
+      }
+      selectedNum=2;
+    }
+    function tripTray(tray){
+      const port=activeScene==='port',rail=activeScene==='rail';
+      const at=(id)=>document.getElementById(id);
+      const list=port?town.beam:town.track,need=(port?7:5)-span7(list),build=(port||rail)&&need>0;
+      at("stepNum").textContent=port?'⚓':rail?'🚂':'🌒';
+      at("stepSub").textContent=port?'港口':rail?'铁路':'探月';
+      at('stepPreview').textContent=build?'🧱':port?'🪝':rail?'🚦':'🛞';
+      at('stepTitle').textContent=port?'星光港吊车':rail?'山谷小火车':town.side?'月背 · 紫晶谷':'月海 · 薄荷湾';
+      at('stepDesc').textContent=build?(port?'接长吊臂，够到火车':'接好彩虹轨道，点车头出发'):(port?'把箱子吊到火车上，点火车出发':rail?'点道岔换站，点车头开停，也能拖着开':town.kit&&town.wheels!==3?'把两只轮子装上月球车':'点地面或拖车去探险，点车蹦起来');
+      at('morphBtn').classList.add('hidden');at('eraseBtn').classList.add('hidden');at('undoBtn').classList.toggle('hidden',activeScene==='rover');
+      if(build){
+        tray.classList.remove("resident-dock");tray.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
+        for(const n of [1,2,3,4,5]){
+          const btn=document.createElement('button');btn.className='nb-card'+(selectedNum===n?' selected':'');
+          const lab=document.createElement('div');lab.className='nb-num';lab.textContent=String(n);
+          btn.append(lab,buildMiniSvg(n,pickHorizontalShapeIdx(n),35));
+          btn.addEventListener("click",()=>{unlockAudio();selectedNum=n;sfxPop();updateUI()});tray.appendChild(btn)
+        }
+      }else renderResidentDockCards(tray);
+    }
+    function tripEdit(action){
+      if(activeScene==='rover'){
+        visit.carX=town.roverX=102;visit.travel=visit.jump=0;visit.pick=null;visit.selected=-1;
+        if(town.kit)town.wheels=0;
+      }else{
+        if(activeScene==='rail' && (visit.run||visit.carX>169)){sfxGentle();visit.nextBranch=null;visit.run=-1;showToast('先开回站台再修轨道');return}
+        const list=activeScene==='port'?town.beam:town.track;
+        visit.lift=null;visit.pick=null;visit.hx=192;visit.hy=306;
+        if(action==='undo')list.pop();else list.length=0;
+        selectedNum=activeScene==='port'?Math.min(5,7-span7(list)):Math.min(5,5-span7(list));
+      }
+      sfxGentle();saveCurrentHouse();updateUI()
+    }
+    const span7=arr=>arr.reduce((s,n)=>s+n,0);
+    function addSpan(port){
+      const arr=port?town.beam:town.track,left=(port?7:5)-span7(arr);
+      if(!left)return;
+      if(selectedNum>left){visit.shake=.38;selectedNum=left;sfxGentle();updateUI();return}
+      arr.push(selectedNum);sfxSnap(selectedNum);selectedNum=Math.min(5,left-selectedNum)||2;
+      if(left===arr[arr.length-1]){sfxWin();visit.hint=2}
+      saveCurrentHouse();updateUI()
+    }
+    // Gestures are committed on release. The package stays on the boat until a legal landing.
+    function tripDown(e,p){
+      takeHold();
+      Object.assign(drag,{active:true,pointerId:e.pointerId,kind:'trip',startW:p,lastW:p,pointerW:p,moved:false,startClient:{x:e.clientX,y:e.clientY}});
+      try{canvas.setPointerCapture(e.pointerId)}catch{}
+      const {x,y}=p;
+      if(y<74)return;
+      if(activeScene==='port'){
+        if(visit.pick)return;
+        if((x<300&&y>258&&y<446)||(Math.hypot(x-visit.hx,y-visit.hy)<56)){
+          if(span7(town.beam)===7 && !town.freight){drag.kind='hook';visit.lift=town.ship;visit.pick=null;visit.hx=192;visit.hy=318}
+          else{visit.shake=.36;sfxGentle()}
+        }
+      }else if(activeScene==='rail'){
+        if(!(visit.arrived&&y<railY(visit.carX)-87)&&Math.abs(x-visit.carX)<82&&Math.abs(y-railY(visit.carX)+42)<82)drag.kind="train";
+      }else if(!roverReady()){
+        for(let i=0;i<2;i++)if(!(town.wheels&(1<<i))&&Math.hypot(x-(337+i*206),y-436)<60){
+          visit.selected=i;drag.kind="wheel";visit.pick=p
+        }
+      }else if(Math.abs(x-visit.carX)<84 && Math.abs(y-roverY(visit.carX)+42)<78)drag.kind='rover';
+    }
+    function tripMove(p){
+      if(!drag.moved)return;
+      if(drag.kind==='hook'){visit.hx=clamp7(p.x,192,672);visit.hy=clamp7(p.y-22,202,362)}
+      if(drag.kind==='wheel')visit.pick=p;
+      if(drag.kind==='train'&&span7(town.track)===5){visit.run=0;moveTrain(clamp7(p.x,167,790))}
+      if(drag.kind==='rover'){visit.travel=0;moveRover(clamp7(p.x,84,796));if(roverY(p.x)-p.y>115 && !visit.jump)hop7()}
+    }
+    function tripUp(kind,moved,p){
+      const {x,y}=p;
+      if(!moved && y<=76 && x<166){enterScene(activeScene==='rover'?'moon':activeScene==='rail'?'port':'home');return}
+      if(!moved && y<=76 && x>705){
+        if(activeScene==='rover'){enterScene('moon');moon.returning=true;moon.returnT=0;sfxEngineStart()}
+        else enterScene(activeScene==='rail'?'launchpad':'bridge');
+        return
+      }
+      if(activeScene==='port'){
+        if(kind==='hook'){
+          if(!moved){if(visit.lift)sendBox('train')}
+          else if(y>238&&y<483 && x>559)sendBox('train');
+          else if(y>258&&y<478 && x>380&&x<556)sendBox('car');
+          else resetHook();
+          return
+        }
+        if(moved||visit.pick)return;
+        if(y>77&&y<208&&x>116&&x<764&&span7(town.beam)<7){addSpan(true);return}
+        if(x>554 && y>248){enterScene('rail');return}
+        if(x<302&&y>245){if(span7(town.beam)<7){visit.shake=.55;return}if(town.freight){showToast('🚂 火车装好啦！');return}sendBox("train");return}
+        if(x>374&&x<555&&y>290){if(town.ship!=='kit'&&span7(town.beam)===7&&!town.freight)sendBox("car");else sfxHonk(false)}
+      }else if(activeScene==='rail'){
+        if(moved){if(kind==='train'){if(visit.carX>754)moveTrain(790);saveCurrentHouse()}return}
+        if(kind==="train"){
+          if(span7(town.track)<5){visit.shake=.38;sfxGentle();return}
+          visit.run=visit.run?0:visit.carX>780?-1:visit.dir;
+          whistle();return
+        }
+        if(x>680&&y>100&&y<470){
+          const branch=y<301?0:1;
+          if(visit.carX>540 && town.branch!==branch){visit.run=-1;visit.nextBranch=branch;return}
+          if(visit.arrived){enterScene(branch?'home':'launchpad');return}
+          town.branch=branch;saveCurrentHouse();if(span7(town.track)===5){visit.run=1;whistle()}return
+        }
+        if(Math.hypot(x-554,y-228)<60||(x>465&&x<650&&y>=103&&y<=174)){
+          if(visit.carX>539){visit.run=-1;visit.nextBranch=1-town.branch;showToast('先退回，再换站');return}
+          town.branch^=1;sfxDoorOpen();saveCurrentHouse();return
+        }
+        if(x>201&&x<567&&y>287&&y<418&&span7(town.track)<5){addSpan(false);return}
+        if(y>290 && x<165){if(visit.carX<172)enterScene('port');else visit.run=-1}
+      }else{
+        if(!roverReady()){
+          if(moved && kind!=='wheel')return;
+          if(kind==='wheel'&&!moved){installWheel(visit.selected);return}
+          const slot= x<440?0:1;
+          if(Math.hypot(x-(365+150*slot),y-304)<71)installWheel(slot);
+          else{visit.pick=null;visit.selected=-1;sfxGentle()}
+          return
+        }
+        if(moved){town.roverX=visit.carX;saveCurrentHouse();return}
+        for(let i=0;i<3;i++){
+          const ax=rock7(i),ay=roverY(ax);
+          if(town.lost.includes(i)&&Math.hypot(x-ax-12,y-ay+55)<42){
+            if(!town.flowers.includes(i))town.flowers.push(i);
+            visit.bloom=i;visit.bloomT=.95;
+            playTone([392,494,587][i],.22,'sine',.12);spawnSparkles(ax,ay-57,gemPaint[i],19);
+            saveCurrentHouse();return
+          }
+        }
+        if(kind==='rover'){hop7();return}
+        
+        visit.travel=clamp7(x,84,796);if(y<248)hop7();
+      }
+    }
+    function whistle(){playTone(510,.26,'sine',.12,680);afterPlay(()=>playTone(660,.28,'sine',.12,570),190)}
+    function resetHook(){visit.lift=null;visit.hx=192;visit.hy=306;visit.pick=null}
+    function sendBox(to){
+      if(town.freight||visit.pick||span7(town.beam)<7){resetHook();return}
+      if(to==='car' && (town.ship==='kit'||!getGaragePiece()||car.cargo.length===6)){showToast('🚂 送到小火车上吧！',1400);resetHook();return}
+      visit.lift=town.ship;
+      visit.pick={to,t:0,x:visit.hx,y:visit.hy};playTone(360,.16,'triangle',.08,680)
+    }
+    function moveTrain(x){
+      const d=x-visit.carX;visit.dir=d===0?visit.dir:Math.sign(d);visit.carX=x;
+      visit.angle+=d/17;
+      if(x<=167){visit.run=0;visit.dir=1;visit.arrived=false}
+      if(x<775)visit.arrived=false;
+      if(x<=518 && visit.nextBranch!=null){
+        town.branch=visit.nextBranch; visit.nextBranch=null; visit.run=visit.dir=1;
+        sfxDoorOpen();saveCurrentHouse()
+      }
+      if(x>=787&&!visit.arrived&&!(drag.active&&drag.kind==='train')){
+        visit.run=0;visit.arrived=true;visit.dir=-1;
+        const q=town.freight;
+        if(q==='kit' && town.branch){
+          showToast("🛞 轮子要送到火箭站！回去拨一下道岔吧");sfxGentle()
+        }else if(q==='kit'){
+          town.kit=true;town.wheels=0;town.freight='';sfxWin();showToast("🛞 轮子装上火箭啦！点火箭去登月")
+        }else if(q && town.branch && car.cargo.length<6 && getGaragePiece()){
+          car.cargo.push(q);town.freight='';sfxWin();showToast("🍎 水果送到小红车了！")
+        }else if(q && !town.branch && town.packed?.length!==6){
+          (town.packed??=[]).push(q);town.freight='';sfxWin();showToast("🧺 到月球野餐吧！")
+        }else if(q){showToast(town.branch?"🚂 车库没空位，试试火箭站":"🧺 篮子满啦，先去野餐吧")}
+        else sfxDoorbell();
+        spawnSparkles(730,railY(790)-82,'#facc15',22);saveCurrentHouse();updateUI()
+      }
+    }
+    function roverReady(){return !town.kit || town.wheels===3}
+    function installWheel(i){
+      if(i<0)return;
+      if(town.wheels & 1<<i){visit.pick=null;return}
+      town.wheels|=1<<i;visit.pick=null;visit.selected=-1;sfxSnap(i+2);
+      if(roverReady()){sfxWin();town.roverX=visit.carX=102;visit.jump=.9}
+      saveCurrentHouse();updateUI()
+    }
+    function hop7(){visit.jump=.92;sfxPop()}
+    function moveRover(x){
+      const old=visit.carX;visit.carX=town.roverX=x;visit.angle+=(x-old)/21;
+      if(old!==x)visit.dir=old<x?1:-1;
+      for(let i=0;i<3;i++){
+        const a=rock7(i);
+        if(!town.lost.includes(i)&&Math.min(x,old)-36<=a&&Math.max(x,old)+36>=a){
+          town.lost.push(i);town.samples++;document.getElementById('blockCounter').textContent='💎 '+town.lost.length+' / 3';playTone([523,659,784][i],.26,'sine',.17);
+          spawnSparkles(a,roverY(a)-54,gemPaint[i],22);
+          if(town.lost.length===3){sfxWin();showToast('💎 集齐啦！点点小旗，种月亮花！')}
+          if(!drag.active)saveCurrentHouse()
+        }
+      }
+    }
+    function updateTrip(dt,now){
+      const v=visit;v.shake=Math.max(0,v.shake-dt);v.hint=Math.max(0,v.hint-dt);
+      if(activeScene==='port' && v.pick && !drag.active){
+        const p=v.pick;p.t=Math.min(1,p.t+dt*.94);
+        const a=clamp7((p.t-.2)/.6,0,1);v.hx=p.x+((p.to==='train'?672:464)-p.x)*a*a*(3-2*a);
+        v.hy=p.t<.2?p.y+(202-p.y)*p.t*5:202+Math.max(0,p.t-.8)*5*128;
+        if(p.t>=1){
+          if(p.to==='train')town.freight=town.ship;else car.cargo.push(town.ship);
+          town.ship=town.ship==='apple'?'strawberry':'apple';sfxDing();spawnSparkles(v.hx,328,'#ffca42',16);
+          resetHook();saveCurrentHouse();updateUI()
+        }
+      }
+      if(activeScene==='rail' && v.run && span7(town.track)===5){
+        moveTrain(clamp7(v.carX+v.run*156*dt,167,790));v.dust-=dt;
+        if(v.dust<0){v.dust=.35;playTone(99,.07,'triangle',.035,65)}
+      }
+      if(activeScene==='rover'){
+        v.jump=Math.max(0,v.jump-dt);v.bloomT=Math.max(0,(v.bloomT||0)-dt);
+        if(v.travel){
+          const delta=v.travel-v.carX;moveRover(v.carX+clamp7(delta,-dt*(town.kit?250:174),dt*(town.kit?250:174)));
+          if(Math.abs(delta)<2){v.travel=0;saveCurrentHouse()}
+        }
+      }
+    }
+    // Painted toys. Everything is drawn on the original 880 × 548 canvas.
+    const ink7='#203e61';
+    function box7(c,x,y,w,h,r,col,stroke,sw=2.5){
+      rrect(c,x,y,w,h,r);c.fillStyle=col;c.fill();if(stroke){c.lineWidth=sw;c.strokeStyle=stroke;c.stroke()}
+    }
+    function dot7(c,x,y,r,col,line,w=2){
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=col;c.fill();if(line){c.strokeStyle=line;c.lineWidth=w;c.stroke()}
+    }
+    function path7(c,pts,col,line,w=3){
+      c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+      if(col){c.closePath();c.fillStyle=col;c.fill()}if(line){c.strokeStyle=line;c.lineWidth=w;c.stroke()}
+    }
+    function text7(c,s,x,y,size=15,color=ink7){
+      c.font='900 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y)
+    }
+    function wash7(c,y,h,a,b){
+      const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,y,880,h)
+    }
+    function cap7(c,x,y,w,t,fill=ink7){
+      box7(c,x,y+4,w,46,19,'#2339564d');box7(c,x,y,w,46,19,fill,'white',3);
+      text7(c,t,x+w/2,y+24,17,'white')
+    }
+    function wheel7(c,x,y,r,angle=0,accent='#ffd66b'){
+      c.save();c.translate(x,y);c.rotate(angle);
+      dot7(c,0,0,r,ink7,'#10273f',2);dot7(c,0,0,r*.73,accent);
+      for(let i=0;i<6;i++){c.rotate(Math.PI/3);box7(c,-r*.07,-r*.71,r*.14,r*.5,1.2,'#91476094')}
+      dot7(c,0,0,r*.28,'#fff5c8',ink7,1.7);c.restore()
+    }
+    function helper7(c,x,y,s,key,now){
+      const r=residents.find(r=>r.key===key);if(!r)return;
+      c.save();c.translate(x,y);c.scale(s,s);
+      drawResident(c,{...r,x:0,y:0,roomId:null,state:'idle',visible:true},now,{seated:true});c.restore()
+    }
+    function flower7(c,x,y,s,i,t){
+      c.save();c.translate(x,y);c.scale(s,s);c.lineCap='round';
+      const sway=Math.sin(t*.003+i)*.08;
+      c.rotate(sway);
+      path7(c,[[0,0],[0,-54]],null,'#21585c',7);
+      path7(c,[[-1,-14],[-22,-30],[-2,-25]],'#82efb7','#236558',2.2);
+      path7(c,[[1,-22],[23,-35],[1,-35]],'#69eaaa','#236558',2.2);
+      c.translate(0,-54);c.rotate(sway*1.7);
+      for(let k=0;k<5;k++){c.rotate(2*Math.PI/5);dot7(c,0,-12,10,gemPaint[i],'#fffbd4',1.8)}
+      dot7(c,0,0,10,'#fff2a1',ink7,2);for(const h of [-4,4])dot7(c,h,-1,1.6,ink7);
+      path7(c,[[-3,3],[0,5],[3,3]],null,ink7,1.5);c.restore()
+    }
+    function gem7(c,x,y,r,i){
+      const color=gemPaint[i%3];
+      c.save();c.translate(x,y);c.scale(r/20,r/20);c.shadowBlur=17;c.shadowColor=color;
+      path7(c,[[-22,-5],[-13,-17],[12,-17],[22,-5],[0,22]],color,'#f5ffff',2.4);c.shadowBlur=0;
+      path7(c,[[-22,-5],[22,-5],[0,22]],'#315da74d');
+      path7(c,[[-10,-5],[0,-16],[10,-5],[0,22]],'#ffffff77');
+      path7(c,[[-18,-6],[-10,-15],[0,-15],[-10,-6]],'white');c.restore()
+    }
+    function hint7(c,x,y,t){
+      const a=y+4*Math.sin(t*.006);path7(c,[[x-12,a],[x,a+12],[x+12,a]],null,ink7,10);
+      path7(c,[[x-12,a],[x,a+12],[x+12,a]],null,'#fff8ce',6)
+    }
+    function clouds7(c,t,sea=false){
+      c.lineCap='round';c.lineJoin='round';
+      wash7(c,0,548,nightMode?'#152249':'#73cfff',nightMode?'#5f86b7':'#fff8db');
+      dot7(c,634,82,50,'#fff6c63b');dot7(c,634,82,35,nightMode?'#ffefb7':'#ffdd74');
+      if(nightMode)dot7(c,647,70,29,'#263b60');
+      for(let i=0;i<5;i++){
+        const x=(70+i*237+t*.006)%1150-110,y=85+(i%3)*36;
+        c.save();c.globalAlpha=nightMode?.14:.73;
+        dot7(c,x,y,23,'white');dot7(c,x+33,y-12,32,'white');dot7(c,x+72,y+3,19,'white');box7(c,x-19,y,108,23,10,'white');c.restore()
+      }
+      for(let i=0;i<55;i++){
+        const x=i*193%880,y=13+i*79%205;
+        if(nightMode)dot7(c,x,y,1.1+Math.sin(t*.003+i)*.7,'#fff9cd')
+      }
+      for(let layer=0;layer<2;layer++){
+        c.beginPath();c.moveTo(0,480);
+        for(let x=0;x<=885;x+=5)c.lineTo(x,227+layer*51+Math.sin(x/67+layer*2)*32+Math.sin(x/47)*23);
+        c.lineTo(885,548);c.lineTo(0,548);c.closePath();c.fillStyle=(nightMode?['#476592','#364d78']:['#a3dcd2','#7dc5b5'])[layer];c.fill()
+      }
+      if(sea){
+        wash7(c,326,222,nightMode?'#446ca4':'#4aceda',nightMode?'#132c5e':'#188cb9');
+        for(let i=0;i<40;i++){
+          const x=(23+i*137+t*.015)%940-50,y=334+i*43%212;
+          box7(c,x,y,15+13*(i%4),4,2,'#cbfbff77')
+        }
+      }
+    }
+    function duckBoat7(c,x,y,s,t){
+      c.save();c.translate(x,y+Math.sin(t*.0025)*3);c.scale(s,s);
+      box7(c,-92,-30,50,41,8,'#ffdb72',ink7);
+      box7(c,-100,-36,62,11,4,'#f06b4d',ink7);
+      dot7(c,-66,-57,21,'#ffdb48',ink7,3);
+      dot7(c,-59,-62,3.5,ink7);box7(c,-53,-56,19,9,4,'#ff883d',ink7);
+      box7(c,-87,-84,39,12,5,'#fafafa',ink7);box7(c,-90,-75,50,5,2,ink7);
+      path7(c,[[-112,0],[117,0],[88,46],[-87,46]],'#ec594c',ink7,4);
+      path7(c,[[-102,17],[105,17],[99,27],[-98,27]],'#ffefb4');
+      box7(c,-119,-7,243,12,6,'#fff8dc',ink7,3);
+      for(let i=-1;i<=1;i++)dot7(c,i*45,23,8,'#4787ab','#fff8d6',4);
+      box7(c,-104,46,213,7,4,'#c4fcff');c.restore()
+    }
+    function homePortXY(){return {x:802,y:47}}
+    function drawHomeExtras(c,t){
+      c.save();c.lineJoin='round';c.lineCap='round';
+      const {x,y}=homePortXY();
+      if(town.lights)for(const i of town.flowers)flower7(c,27+34*i,465,.65,i,t);
+      box7(c,x-62,y-31,132,70,28,'#24436b33');
+      box7(c,x-62,y-35,132,70,28,'#fff7de','#ffffff',4);
+      dot7(c,x-28,y,27,'#a1e6ec');duckBoat7(c,x-27,y+6,.23,t);
+      text7(c,'港口',x+32,y-7,18);path7(c,[[x+15,y+12],[x+46,y+12],[x+40,y+6],[x+46,y+12],[x+40,y+18]],null,'#db652e',3);
+      if(town.lights){
+        const a=gemPaint[town.tint],x=54;
+        box7(c,16,13,76,95,28,nightMode?'#122441':'#294865','#fffbd2',3);
+        const g=c.createRadialGradient(x,61,4,x,61,nightMode?118:43);g.addColorStop(0,a+'de');g.addColorStop(1,a+'00');dot7(c,x,61,nightMode?118:43,g);
+        gem7(c,x,55+Math.sin(t*.002)*3,19,town.tint);
+        for(let i=0;i<3;i++)dot7(c,37+17*i,90,5,i<town.lights?gemPaint[(town.tint+i)%3]:'#6c87a1')
+      }
+      c.restore()
+    }
+    function portGate(c,t){
+      c.save();box7(c,708,192,146,78,25,'#fff7d4','white',3);
+      duckBoat7(c,750,240,.29,t);text7(c,'港口',812,221,18);
+      text7(c,'→',812,243,22,'#de6845');c.restore()
+    }
+    function railGate(c,t){
+      c.save();c.lineJoin='round';box7(c,39,252,176,66,23,'#fff7de','white',3);
+      loco7(c,84,305,.6,0,0,t,null);text7(c,town.kit?'轮子已到':'去车站',165,285,15);
+      if(town.kit&&town.wheels!==3){drawBox7(c,125,211,'kit');path7(c,[[174,210],[226,210],[216,200],[226,210],[216,220]],null,'#feec90',5)}c.restore()
+    }
+    function drawMoonGarage(c,t){
+      c.save();const color=town.kit?'#fdc34d':'#8fcde9';
+      box7(c,482,103,214,95,29,'#1d305b',color,3);
+      miniRover(c,546,176,.61,t,null);text7(c,town.kit?town.wheels===3?'开月球车':'装月球车':'月球试驾',633,139,16,'white');
+      text7(c,'→',633,165,26,color);c.restore()
+    }
+    function drawBox7(c,x,y,kind){
+      c.save();c.translate(x,y);
+      box7(c,-35,-28,70,56,9,'#c3793d','#693d27',3);
+      box7(c,-30,-24,60,40,5,'#ffdb91');
+      for(let i=-1;i<=1;i+=2)box7(c,i*29-2,-23,4,45,2,'#a25e34');
+      if(kind==='kit'){wheel7(c,-12,-7,13,0);wheel7(c,12,4,13,.4)}
+      else text7(c,PROP_ICONS[kind],0,-3,29);
+      c.restore()
+    }
+    function spanDraw(c,a,length,x,y,w,h,now){
+      let col=0;
+      for(const n of a){
+        for(let i=0;i<n;i++){
+          box7(c,x+col*w+1,y,w-2,h,9,cellColor(n,i),NB[n].border,3);
+          dot7(c,x+(col+.5)*w,y+h*.48,6,'#ffffff75');col++
+        }
+        text7(c,String(n),x+(col-n*.5)*w,y+h/2,19,'#fff');
+      }
+      for(;col<length;col++){
+        const left=x+w*col+3+(visit.shake>0?Math.sin(now*.044)*5:0);
+        c.setLineDash([8,5]);box7(c,left,y,w-6,h,9,'#fffbcaad','#bd7212',3);c.setLineDash([]);
+        text7(c,'＋',left+w*.5-3,y+h*.5,21,'#986426');
+      }
+    }
+    function loco7(c,x,y,s,ang,rot,t,key){
+      c.save();c.translate(x,y);c.rotate(ang);c.scale(s,s);
+      for(let i=0;i<3;i++){
+        const q=(t*.00064+i/3)%1;c.save();c.globalAlpha=.85*(1-q);
+        dot7(c,24-q*27,-85-49*q,8+9*q,'#ffffff');c.restore()
+      }
+      box7(c,12,-74,18,35,5,ink7);
+      box7(c,7,-81,28,11,4,'#ffc33a',ink7);
+      box7(c,-46,-77,48,58,6,'#097d94',ink7,3);
+      box7(c,-39,-68,34,39,7,'#9de9f3',ink7,2);
+      if(key)helper7(c,-22,-36,.78,key,t);
+      box7(c,-52,-86,60,14,6,'#fa6555',ink7,3);
+      box7(c,-7,-52,59,35,12,'#f75b4f',ink7,3);
+      box7(c,31,-51,8,35,3,'#ffbf44');
+      dot7(c,49,-35,11,'#ffef9f',ink7,3);dot7(c,49,-35,5,'white');
+      box7(c,-53,-29,109,14,5,'#ffb436',ink7,3);
+      for(const k of [-32,0,32])wheel7(c,k,-13,14,rot);
+      box7(c,-33+4*Math.cos(rot),-16+4*Math.sin(rot),68,6,3,'#f6f4e3',ink7,1.6);c.restore()
+    }
+    function cart7(c,x,y,ang,rot,cargo){
+      c.save();c.translate(x,y);c.rotate(ang);
+      for(const k of [-31,31])wheel7(c,k,-12,12,rot,'#e2ebef');
+      box7(c,-55,-34,110,17,6,'#07888b',ink7,3);
+      for(const k of [-51,46])box7(c,k,-51,7,20,3,'#ffc655',ink7,2);
+      if(cargo)drawBox7(c,0,-63,cargo);c.restore()
+    }
+    function drawPort(c,t){
+      clouds7(c,t,true);
+      // Clifftop lighthouse, distant warehouses and a wind vane
+      for(let i=0;i<5;i++){
+        const x=473+i*83,h=34+i%3*14;
+        box7(c,x,326-h,76,h,5,['#ffe1a9','#fff4ce','#ffb2a3'][i%3]);
+        path7(c,[[x-5,328-h],[x+37,301-h],[x+81,328-h]],'#4a80a6');
+        for(let n=0;n<3;n++)box7(c,x+8+n*22,331-h,12,19,3,nightMode?'#ffe08a':'#79acb5')
+      }
+      path7(c,[[33,326],[52,209],[77,209],[94,326]],'#fff5cf','#364e71');
+      for(let y of [230,272])path7(c,[[50-(y-230)*.16,y],[80+(y-230)*.16,y],[82+(y-230)*.16,y+20],[47-(y-230)*.16,y+20]],'#f46258');
+      box7(c,43,184,42,28,5,'#ffec93',ink7);
+      path7(c,[[37,185],[64,162],[91,185]],'#dd5247',ink7);
+      if(nightMode)path7(c,[[68,199],[282,120+40*Math.sin(t*.001)],[266,202+40*Math.sin(t*.001)]],'#fffbc945');
+      for(let x=380;x<900;x+=73)box7(c,x,400,25,101,8,'#63473b',ink7);
+      box7(c,335,393,590,42,9,'#c97e46',ink7,3);
+      for(let x=337;x<900;x+=46)box7(c,x,393,43,14,3,'#f6ba70',ink7,2);
+      path7(c,[[341,395],[350,131],[380,131],[397,395]],'#ffcd49',ink7,4);
+      for(let y=141;y<365;y+=45)path7(c,[[352,y],[382,y+22],[352,y+45]],null,'#ba6c21',6);
+      box7(c,320,348,80,45,6,'#40688e',ink7);
+      box7(c,320,187,90,78,12,'#f5ac29',ink7,4);box7(c,331,198,67,51,8,'#c4f5ff',ink7);
+      helper7(c,367,245,.89,visit.operator,t);
+      const span=span7(town.beam);
+      path7(c,[[155,145],[152+span*80,145]],null,ink7,10);
+      spanDraw(c,town.beam,7,152,99,80,40,t);
+      if(span<7)hint7(c,152+span*80+40,75,t);
+      duckBoat7(c,178,373,1.13,t);
+      if(!visit.lift)drawBox7(c,192,335,town.ship);
+      // The garage's little delivery car
+      box7(c,416,347,103,34,13,'#ef5346',ink7,3);
+      path7(c,[[462,347],[470,319],[494,319],[510,347]],'#b5edff',ink7);
+      dot7(c,512,359,5,'#fff6ad');
+      for(const x of [438,493])wheel7(c,x,383,11,0);
+      if(town.ship!=='kit' && !town.freight && getGaragePiece() && car.cargo.length<6)text7(c,'＋',438,329,21,'#11694f');
+      cart7(c,672,393,0,0,town.freight);loco7(c,780,393,1,0,0,t,null);
+      if(town.freight)hint7(c,780,268,t);
+      if(!town.freight&&span===7){
+        c.setLineDash([7,6]);box7(c,634,301,76,54,10,'#fff3a878','#ffee8c',3);c.setLineDash([]);
+        if(!visit.lift)hint7(c,201,226,t)
+      }
+      if(span){
+        const x=visit.hx,y=visit.hy-(visit.lift?32:0);
+        box7(c,x-27,136,54,24,7,'#315679',ink7);
+        for(const a of [-8,8])path7(c,[[x+a,158],[x+a,y-17]],null,'#243d5b',3);
+        box7(c,x-24,y-25,48,26,7,'#ffb93b',ink7);
+        for(const a of [-13,0,13])path7(c,[[x+a-4,y-7],[x+a+4,y-20]],null,ink7,5);
+        c.beginPath();c.arc(x,y+7,9,-.6,Math.PI*1.5);c.strokeStyle=ink7;c.lineWidth=5;c.stroke();
+        if(visit.lift)drawBox7(c,x,visit.hy,visit.lift);
+      }
+      cap7(c,16,16,132,"←  小屋");cap7(c,733,16,131,"彩虹桥  →");
+      cap7(c,305,481,270,span<7?'补上 '+(7-span)+' 格吊臂':town.freight?'点车头，送货出发  →':'把木箱拖到火车上  →','#195570')
+    }
+    function railY(x,k=town.branch){
+      const p=clamp7((x-540)/205,0,1);
+      return 350+(k===0?-99:80)*p*p*(3-2*p)
+    }
+    function railAngle(x){return Math.atan2(railY(x+23)-railY(x-23),46)}
+    function tracks7(c,a,b,k){
+      const arr=[];
+      for(let x=a;x<=b;x+=4)arr.push([x,railY(x,k)]);
+      path7(c,arr,null,'#3d5469',22);
+      for(let x=a+3;x<b;x+=16){
+        c.save();c.translate(x,railY(x,k));c.rotate(Math.atan2(railY(x+2,k)-railY(x-2,k),4));
+        box7(c,-4,-10,9,26,2,'#995c40','#512e2a',1);c.restore()
+      }
+      path7(c,arr,null,'#def4f3',6);
+      path7(c,arr.map(([x,y])=>[x,y+9]),null,'#7497a8',3)
+    }
+    function drawRail(c,t){
+      clouds7(c,t);
+      for(let i=0;i<4;i++){
+        c.beginPath();c.moveTo(-10,265+i*62);
+        for(let x=-10;x<=900;x+=5)c.lineTo(x,267+i*67+Math.sin(x/89+i*4.3)*35);
+        c.lineTo(890,560);c.lineTo(-10,560);c.closePath();
+        c.fillStyle=(nightMode?['#348080','#20586a','#1e495b','#163855']:['#91d18c','#66ba82','#41a687','#338273'])[i];c.fill()
+      }
+      for(let i=0;i<19;i++){
+        const x=(i*163)%905,y=247+85*(i%3)+Math.sin(i)*24;
+        box7(c,x-4,y-44,8,54,3,'#9e6246');
+        for(const j of [0,1])path7(c,[[x-22+j*3,y-12-j*21],[x,y-69-j*16],[x+22-j*3,y-12-j*21]],j?'#349878':'#237663')
+      }
+      // Two platforms are always visible. The switch only commits before the fork.
+      for(let k=0;k<2;k++){
+        const y=railY(792,k),sel=town.branch===k;
+        box7(c,730,y-98,138,103,6,sel?'#ffebb9':'#eedbb7',ink7,3);
+        for(let i=0;i<3;i++)box7(c,743+40*i,y-49,30,49,8,nightMode?'#fee892':'#74a2b3',ink7,2);
+        path7(c,[[712,y-98],[740,y-131],[855,y-131],[876,y-98]],sel?'#f15e4c':'#547797',ink7);
+        text7(c,k?'小屋':'火箭站',798,y-113,16,'white');
+        text7(c,k?'🏡':'🚀',798,y-70,34);
+        dot7(c,705,y-48,12,sel?'#72ffbe':'#ea635b',ink7,4)
+      }
+      for(let x of [220,300,380,460,540]){
+        box7(c,x-12,352,24,106,6,'#a55b32',ink7,2);
+        path7(c,[[x,396],[x+41,356]],null,'#a55936',8);
+        box7(c,x-22,446,44,13,4,'#dcc7a7',ink7,2)
+      }
+      for(const k of [1-town.branch,town.branch]){c.save();c.globalAlpha=k===town.branch?1:.6;tracks7(c,540,888,k);c.restore()}
+      tracks7(c,-10,220,0);
+      const built=span7(town.track);
+      spanDraw(c,town.track,5,220,351,64,40,t);
+      if(built) tracks7(c,220,220+built*64,0);
+      if(built<5)hint7(c,220+built*64+32,299,t);
+      box7(c,521,247,66,14,5,ink7);
+      const dir=town.branch?1:-1;
+      path7(c,[[553,247],[553+dir*20,204]],null,ink7,11);
+      dot7(c,553+dir*20,204,18,'#f15643','#fff2ae',4);
+      cap7(c,470,115,172,town.branch?'↘   小屋':'↗   火箭站',town.branch?'#265987':'#137d76');
+      const x=visit.carX,angle=railAngle(x),tx=x-109;
+      path7(c,[[tx,railY(tx)-21],[x,railY(x)-21]],null,ink7,9);
+      cart7(c,tx,railY(tx),railAngle(tx),visit.angle,town.freight);
+      loco7(c,x,railY(x),1,angle,visit.angle,t,visit.operator);
+      if(built===5&&!visit.run&&!visit.arrived)hint7(c,x,railY(x)-125,t);
+      if(visit.arrived && !(town.freight==="kit" && town.branch))hint7(c,798,railY(800)-157,t);
+      if(town.freight==='kit' && town.branch===1 && !visit.run)hint7(c,576,164,t);
+      for(let i=0;i<15;i++){
+        const x=i*141%864,y=489+36*Math.sin(i);
+        path7(c,[[x,y+20],[x,y]],null,'#236850',3);dot7(c,x,y,5,i%2?'#fff3a7':'#ffd8ca')
+      }
+      cap7(c,16,16,141,'←  港口');cap7(c,721,16,143,'发射场  →');
+      cap7(c,305,479,270, built<5?'还差 '+(5-built)+' 格轨道':visit.arrived?'点站房下车  ·  点车头返回':visit.run?'点车头停一停':'点车头开车   拨红杆换站')
+    }
+    function rock7(i){return [252,476,719][i]+(town.side?28:0)}
+    function roverY(x){return 405+29*Math.sin(x/92+town.side*2)+19*Math.cos(x/47+town.side)}
+    function miniRover(c,x,y,s,t,key,garage=false){
+      c.save();c.translate(x,y);
+      if(key&&!garage)c.rotate(Math.atan2(roverY(x+45)-roverY(x-45),90));
+      c.scale(s,s);
+      const body=town.kit?'#ffba4d':'#d5e2fb';
+      path7(c,[[-47,-58],[-64,-112]],null,'#b3dffa',4);
+      dot7(c,-64,-112,7,Math.sin(t*.007)>.1?'#fa654b':'#ffde64','#fff',2);
+      box7(c,-65,-83,32,36,6,'#60a6c6',ink7,3);
+      dot7(c,5,-72,43,'#8ee9ff6b','#d5f7ff',4);
+      if(key)helper7(c,4,key==='cat'?-64:-61,key==='cat'?1.46:1.2,key,t);
+      path7(c,[[-71,-64],[60,-64],[78,-49],[66,-29],[-60,-29]],body,ink7,4);
+      box7(c,-28,-57,55,20,8,'#275377');
+      for(let i=0;i<3;i++)dot7(c,-16+16*i,-47,5,town.lost.includes(i)?gemPaint[i]:'#0f2437');
+      box7(c,58,-56,14,11,3,'#fff9c3',ink7,2);
+      for(let i=0;i<2;i++){
+        const ax=i?46:-46;
+        if(garage&&!(town.wheels&1<<i)){
+          c.setLineDash([4,3]);dot7(c,ax,-21,21,'#ffffff35','#ffe585',3);c.setLineDash([]);text7(c,'＋',ax,-21,21,'white')
+        }else wheel7(c,ax,-21,22,visit.angle,town.kit?'#82ecdc':'#99afcd')
+      }
+      c.restore()
+    }
+    function drawRover(c,t){
+      c.lineCap='round';c.lineJoin='round';
+      const purp=town.side;
+      wash7(c,0,548,purp?'#241a55':'#101c44',purp?'#bd73af':'#3e8ab8');
+      for(let i=0;i<80;i++){
+        const x=(i*137)%880,y=(i*31)%320;
+        dot7(c,x,y,1.5+Math.sin(t*.002+i)*.85,'#eafaff')
+      }
+      c.save();c.translate(169,145);c.rotate(-.29);c.scale(1,.28);
+      c.beginPath();c.arc(0,0,93,0,Math.PI*2);c.lineWidth=19;c.strokeStyle='#b6a5f8';c.stroke();c.restore();
+      const g=c.createLinearGradient(115,99,204,180);g.addColorStop(0,'#95ecff');g.addColorStop(1,'#2e7ee1');
+      dot7(c,169,145,61,g,'#9cddff',2);
+      c.save();c.clip();
+      path7(c,[[109,124],[147,125],[161,109],[149,86],[189,85],[190,114],[171,146],[148,167],[137,154]],'#68d4ab');
+      path7(c,[[163,179],[213,136],[239,131],[200,201],[178,211]],'#67c8ab');c.restore();
+      for(let j=0;j<3;j++){
+        const pts=[[0,550]];
+        for(let x=0;x<=880;x+=8)pts.push([x,j===2?roverY(x):294+45*j+24*Math.sin(x/(60+j*41)+j)+26*Math.cos(x/38+j)]);
+        pts.push([884,548]);
+        path7(c,pts,(purp?['#754e99','#9672be','#d3aadd']:['#345285','#5376a3','#abcce1'])[j],j===2?'#e3ebff':null,6)
+      }
+      for(let i=0;i<12;i++){
+        const x=(i*223)%861,y=roverY(x)+42+Math.sin(i)*14;
+        c.save();c.translate(x,y);c.scale(1,.26);dot7(c,0,0,16+i%4*6,'#20275436','#eef9ff75',4);c.restore()
+      }
+      if(!roverReady()){
+        box7(c,240,93,400,277,44,'#152947e8','#a8caf6',3);
+        text7(c,'给月球车装上两只轮子',440,130,21,'#ecf8ff');
+        miniRover(c,440,338,1.63,t,visit.operator,true);
+        for(let i=0;i<2;i++){
+          if(town.wheels&1<<i)continue;
+          const pt=visit.selected===i && visit.pick && drag.moved ? visit.pick : {x:337+i*206,y:436};
+          wheel7(c,pt.x,pt.y,41,t*.0005,'#81ebcf');
+          if(!drag.moved)text7(c,'↑',pt.x,pt.y-58,28,'white')
+        }
+      }else{
+        for(let i=0;i<3;i++){
+          const x=rock7(i),y=roverY(x);
+          if(!town.lost.includes(i))gem7(c,x,y-42+Math.sin(t*.003+i)*6,21,i);
+          else if(town.flowers.includes(i)){
+            flower7(c,x,y,1+(visit.bloom===i?Math.sin((visit.bloomT||0)*10)*visit.bloomT*.31:0),i,t)
+          }else{
+            path7(c,[[x,y],[x,y-57]],null,'#f8faff',4);
+            path7(c,[[x,y-58],[x+33,y-47],[x,y-35]],gemPaint[i])
+          }
+        }
+        const v=visit,x=v.carX,y=roverY(x),dy=84*Math.sin(v.jump/.92*Math.PI);
+        if(town.kit && (drag.active||visit.travel)){
+          for(let i=0;i<5;i++)dot7(c,x-v.dir*(65+10*i),y-dy-40+5*Math.sin(t*.01+i),8-i,gemPaint[i%3]);
+        }
+        miniRover(c,x,y-dy,1,t,v.operator);
+        box7(c,351,25,178,63,25,'#0e1a3fb3','#6993ca');
+        for(let i=0;i<3;i++)if(town.lost.includes(i))gem7(c,386+i*54,57,15,i);else dot7(c,386+i*54,57,15,'#172751','#91b8dd');
+        const seed=town.lost.find(i=>!town.flowers.includes(i)&&Math.abs(rock7(i)-visit.carX)>84);
+        if(seed!=null)hint7(c,rock7(seed)+13,roverY(rock7(seed))-96,t);
+        else if(town.lost.length===3)hint7(c,788,81,t);
+        cap7(c,285,480,310,town.lost.length && town.lost.some(i=>!town.flowers.includes(i))?'点小旗，种月亮花':town.lost.length===3?'把月光石带回家  ↑':town.kit?'拖动车身  ·  点一下跳起来':'试驾中  ·  到港口运来彩虹轮','#243a6a')
+      }
+      cap7(c,16,16,137,'←  基地');cap7(c,714,16,150,'回地球  →', '#127c85')
+    }
+
     // Boot
+    if (typeof location!=="undefined" && (location.protocol==="file:"||location.pathname==='/'||location.pathname.endsWith('/index.html'))) {
+      const lobby=document.querySelector(".nav-left a");lobby.textContent="🏠 回小屋";lobby.href="#";lobby.onclick=e=>{e.preventDefault();if(activeScene==="home")return;if(activeScene==="rover")enterScene("moon");enterScene("home")};
+    }
     const initSaves = loadAllSaves();
     if (initSaves._nightMode) {
       nightMode = true;
@@ -4931,7 +7909,8 @@
       nb.classList.add("night-on"); nb.textContent = "☀️ 白天";
       stageWrap.classList.add("night-stage");
     }
-    restoreHouse("villa");
+    const lastHouse=loadAllSaves()._lastHouse;
+    restoreHouse([...BOOKLETS.map(b=>b.id),"free"].includes(lastHouse)?lastHouse:"villa");
     fitCanvasToStage();
     requestAnimationFrame(render);
   })();
