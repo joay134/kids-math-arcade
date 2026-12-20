@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>数字小屋 v7.0 · 星光港、山谷铁路与月球车</title>
+  <title>数字小屋 v8.0 · 自由工坊</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -346,14 +346,45 @@
     canvas {touch-action:none}
     @media(max-width:700px){.topbar h1{display:none}.book-btn span:last-child{display:none}}
 
-  </style>
+      .nb-tray {grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+    .nb-tray.resident-dock {grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+    .nb-mini svg {max-width:100%;display:block}
+    .nb-mini {max-width:100%}
+    .nb-lbl,.res-loc {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .room-picker {grid-template-columns:repeat(7,minmax(0,1fr))}
+    .atelier .big-btn {padding:8px 10px;min-height:38px}
+    .atelier .party-btn {background:#207c87;box-shadow:0 3px #154660;color:white}
+    .atelier .party-btn.paint8 {background:#ffbf48;color:#283450;box-shadow:0 3px #bd6720}
+    .piece8 {touch-action:none;-webkit-touch-callout:none}
+    .piece8.selected {background:#fff4bd;border-color:#d87423}
+    @media(max-width:900px) {
+      .atelier .big-btn {padding:6px 5px;font-size:13px}
+      .atelier .lego-piece-preview {display:none}
+      .nb-tray, .nb-tray.resident-dock {gap:3px}
+      .nb-lbl {font-size:10px}
+    }
+    @media(max-width:670px) {
+      .atelier .lego-left {display:none}
+      .atelier .lego-actions {margin:auto;width:100%;justify-content:center}
+      .atelier .big-btn {padding:6px 3px;font-size:12px;flex:1}
+      .nb-lbl,.res-loc {display:none}
+      .room-picker {grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+      .nb-card {padding:2px 0;border-width:1px}
+      .nb-num {font-size:12px}
+      .nb-tray,.nb-tray.resident-dock {gap:2px}
+      .resident-dock .nb-num {font-size:10px;white-space:nowrap}
+      .resident-dock .res-prop {display:none}
+      .atelier.finished {display:none}
+    }
+
+    </style>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <div class="nav-left">
         <a class="mini-btn" href="./index.html">🏠 游乐场</a>
-        <h1>数字小屋 · 星光港</h1>
+        <h1>数字小屋 · 自由工坊</h1>
       </div>
       <div class="nav-right">
         <span id="blockCounter">🔢 0 块</span>
@@ -417,7 +448,7 @@
 
     const WIN_KEY = "kids_arcade_wins_house";
     const DONE_KEY = "kids_arcade_house_v2_done";
-    const LEGACY_SAVE_KEY="kids_arcade_house_v4_saves", SAVE_KEY="kids_arcade_house_v7_saves"; // Backward-compatible with v4 saves!
+    const LEGACY_SAVE_KEY="kids_arcade_house_v4_saves", SAVE_KEY="kids_arcade_house_v8_saves"; // Backward-compatible with v4 saves!
 
     const DRAG_THRESHOLD_CSS = 10;
     const MAX_PARTICLES = 120;
@@ -439,6 +470,14 @@
       }
     };
 
+    function slab8(w,h){
+      return {label:w+' × '+h,cells:Array.from({length:w*h},(_,i)=>[i%w,Math.floor(i/w)])}
+    }
+    Object.assign(NB,{
+      8:{name:'8 号海星',color:'#fb7185',border:'#be123c',note:587.33,shapes:[slab8(4,2),slab8(2,4),slab8(8,1)]},
+      9:{name:'9 号薄荷',color:'#14b8a6',border:'#0f766e',note:659.25,shapes:[slab8(3,3),slab8(9,1)]},
+      10:{name:'10 号桃子',color:'#f087d6',border:'#a21caf',note:783.99,shapes:[slab8(5,2),slab8(2,5),slab8(10,1)]}
+    });
     const ROOM_TYPES = [
       { id: "garage", icon: "🚗", name: "车库" },
       { id: "elevator", icon: "⬆️", name: "电梯" },
@@ -446,6 +485,7 @@
       { id: "kitchen", icon: "🍳", name: "厨房" },
       { id: "living", icon: "🛋️", name: "客厅" },
       { id: "roof", icon: "⛺", name: "屋顶" }
+      , {id:"toilet",icon:"🚽",name:"厕所"}
     ];
 
     const PROP_ICONS = {
@@ -464,6 +504,13 @@
       { key: "cat", num: 0, name: "小橘猫", shortName: "捣蛋小猫", color: "#fb923c", border: "#9a3412", homeX: 620, note: 587.33, wish: "fish",   dish: "fish" }
     ];
 
+    for(let n=6;n<=10;n++){
+      const b=NB[n];
+      RESIDENT_DEFS.push({key:'r'+n,num:n,name:n+' 号',shortName:b.name,color:b.color,border:b.border,note:b.note,
+        wish:['duck','cake','milk','pillow','car'][n-6],dish:['icecream','biscuit','cake','sandwich','eggdish'][n-6]})
+    }
+    for(const r of RESIDENT_DEFS)r.homeX=161+51*((r.num||11)-1);
+    const rowCounts8={6:[2,2,2],7:[3,3,1],8:[3,3,2],9:[3,3,3],10:[3,3,3,1]};
     const BOOKLETS = [
       {
         id: "villa", icon: "🏡", short: "车库小别墅", name: "阳光车库泳池别墅",
@@ -527,7 +574,7 @@
     let isPageHidden = false;
 
     let selectedNum = 4;
-    let shapeIndices = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 };
+    let shapeIndices = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0, 10:0 };
     let selectedRoom = "garage";
 
     // Smooth Auto-Zoom & Horizontal Road-Follow Camera
@@ -940,7 +987,7 @@
     function loadAllSaves() {
       if(temporaryHouses)return JSON.parse(temporaryHouses);
       try {
-        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY) || "{}");
+        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("kids_arcade_house_v7_saves") || localStorage.getItem(LEGACY_SAVE_KEY) || "{}");
         return raw && typeof raw === "object" ? raw : {};
       } catch { return {}; }
     }
@@ -1011,7 +1058,7 @@
       try {
         all._nightMode = nightMode; all._lastHouse=activeMode;
         all[activeMode] = {
-          v: 7,
+          v: 8,
           step: currentStepIdx,
           pieces: pieces.map((p) => ({
             id: p.id, num: p.num, shapeIdx: p.shapeIdx, col: p.col, row: p.row,
@@ -1368,6 +1415,12 @@
     // P0-4.6 Dynamic Anti-Crowding Multi-Resident Positioning!
     function getRoomSlotPos(p, slotIdx, isCat) {
       const r = getPieceRect(p);
+      const group=residents.filter(a=>a.roomId===p.id);
+      if(group.length>5 && p.room!=='elevator'){
+        const i=Math.max(0,group.findIndex(a=>isCat?a.key==='cat':a.key!=='cat'&&a.slotIdx===slotIdx));
+        const k=Math.ceil(group.length/2);
+        return {x:r.x+r.w*((i%k)+.5)/k,y:r.y+r.h-6-(i<k?Math.min(34,r.h*.44):0)};
+      }
       if (p.room === "elevator") {
         const cabY = p.elev ? p.elev.y : (r.y + r.h - 46);
         const mates = residents.filter((x) => x.roomId === p.id);
@@ -2050,7 +2103,7 @@
       residents.forEach((res, idx) => {
         res.visible = true; res.arrived = false; res.roomId = null; res.inCar = false; res.carRole = null; res.parkSpot = null;
         res.state = "entering"; res.suitcase = true;
-        res.homeX = Math.min(720, Math.max(145, baseHomeX + idx * 54));
+        res.homeX = RESIDENT_DEFS[idx].homeX;
         res.x = res.key === "cat" ? 860 : -40 - idx * 45;
         res.y = YARD_Y; res.tx = res.homeX; res.ty = YARD_Y;
       });
@@ -2059,8 +2112,8 @@
 
     function maybeRevealFreeModeResidents() {
       if (activeMode !== "free" || pieces.length === 0) return;
-      const targetVisible = Math.min(6, pieces.length + 1);
-      const order = ["r1", "cat", "r2", "r3", "r4", "r5"];
+      const targetVisible = residents.length;
+      const order = residents.map(r=>r.key);
       let newly = false;
       for (let i = 0; i < targetVisible; i++) {
         const r = residents.find((x) => x.key === order[i]);
@@ -2070,7 +2123,7 @@
           newly = true;
         }
       }
-      if (newly && pieces.length === 1) { sfxDoorbell(); showToast("🔔 1 号和小橘猫来串门啦！", 2400); }
+      if (newly && pieces.length === 1) { sfxDoorbell(); showToast("🔔 数字朋友和小橘猫来串门啦！", 2400); }
     }
 
     function reassignRoomSlots(roomId) {
@@ -2078,7 +2131,7 @@
     }
 
     function fulfillWish(res) {
-      if (!activeWish || activeWish.resKey !== res.key) return;
+      if (extra8()||!activeWish || activeWish.resKey !== res.key) return;
       activeWish = null;
       wishCooldown = 16 + Math.random() * 10;
       sfxWin();
@@ -2160,7 +2213,9 @@
 
       const pairKeys = [a.key, b.key].sort().join("+");
       let kind = "highfive", msg = `✨ ${a.name}和${b.name}开心击掌！`;
-      if (pairKeys === "r1+r2") { kind = "handhold"; msg = "🤝 1 号和 2 号手拉手散步去啦！"; }
+      if(a.num && b.num && a.num+b.num===10){
+        msg='✨ '+a.num+' + '+b.num+' = 10！';spawnFloat(b.x,b.y-50,msg,'#ffe863');spawnSparkles(b.x,b.y-30,NB[10].color,18);playTone(784,.28,'triangle',.16);
+      }else if (pairKeys === "r1+r2") { kind = "handhold"; msg = "🤝 1 号和 2 号手拉手散步去啦！"; }
       else if (pairKeys === "r1+r4") {
         kind = "stack5"; msg = "✨ 1 号爬上 4 号肩膀，合体变成 5 格大高个！";
         goldenPop = { active: true, x: b.x, y: b.y - 54, text: "✨ 5 ✨", t: 2.6 };
@@ -2213,6 +2268,7 @@
       if (prevPiece && prevPiece.id !== targetPiece.id) reassignRoomSlots(prevPiece.id);
       res.state = targetPiece.room === "elevator" ? "riding" : "performing";
       res.sleepT = 0;
+      if(targetPiece.room==='toilet'){selectedResidentKey=null;saveCurrentHouse();openBath8(res.key);return}
       res.diveT = (targetPiece.room === "pool" && res.num === 3 && !nightMode) ? 1.1 : 0;
       targetPiece.activeAnim = 1.5;
       targetPiece.bounce = 0.6;
@@ -2874,7 +2930,11 @@
         c.fillStyle = "rgba(255,255,255,0.28)"; c.fill();
       });
 
-      if (p.room === "garage") {
+      if(p.room==='toilet'){
+        box7(c,ix,iy,iw,ih,8,'#adf3ea');
+        toilet8(c,ix+iw*(iw>85?.3:.5),iy+ih*.9,Math.min(iw>85?iw/335:iw/175,ih/205));
+        if(iw>85)sink8(c,ix+iw*.75,iy+ih*.9,Math.min(iw/414,ih/210),0);
+      }else if (p.room === "garage") {
         rrect(c, ix, iy + 6, iw, ih - 6, 10);
         c.fillStyle = nightMode ? "#334155" : "#475569"; c.fill();
         c.strokeStyle = "#f8fafc"; c.lineWidth = 2.8; c.stroke();
@@ -3138,7 +3198,7 @@
       }
 
       // Corner Numberblock face badge
-      if (p.room !== "elevator") {
+      if (p.room !== "elevator" && p.room!=="toilet") {
         const fs = isDollhouseMode() ? 24 : 32;
         rrect(c, rx + 3, ry + 3, fs, fs, 7);
         c.fillStyle = cellColor(p.num, p.cells.length - 1); c.fill();
@@ -3193,7 +3253,7 @@
         c.rotate((opts.leanTilt || 0) * 0.18 * (opts.carDir || 1));
       } else {
         // Subtle anti-crowding scale when 5-6 share a small room
-        const crowdSc = (matesCount >= 5 && roomType === "living") ? 0.85 : 1.0;
+        const crowdSc = matesCount>5 ? .63 : (matesCount >= 5 && roomType === "living") ? 0.85 : 1.0;
         c.scale(crowdSc, crowdSc);
         if (isSwimming) c.rotate(res.swimDir * 0.35);
       }
@@ -3242,7 +3302,7 @@
       }
 
       // ===== NUMBERBLOCK RESIDENTS (1-5) =====
-      const u = seated ? 10.5 : 13.0;
+      const u = res.num>=6 ? (seated?7.8:11.6) : (seated?10.5:13.0);
       const num = res.num;
       let stackCells = [];
       if (seated) {
@@ -3260,6 +3320,7 @@
         else if (num === 5) stackCells = (roomType === "elevator") ? [[-0.5,0],[0.5,0],[-0.5,1],[0.5,1],[0,2]] : [[0,0],[0,1],[0,2],[0,3],[0,4]];
       }
 
+      if(num>=6)rowCounts8[num].forEach((width,y)=>{for(let i=0;i<width;i++)stackCells.push([i-(width-1)/2,y])});
       const maxRow = Math.max(...stackCells.map((x) => x[1]));
       const headY = -(maxRow + 1) * u - (seated ? 0 : 3);
 
@@ -3273,7 +3334,7 @@
       // Draw exact Numberblock cubes!
       for (const [cx, cy] of stackCells) {
         const bx = cx * u - u / 2, by = -(cy + 1) * u - (seated ? -2 : 2);
-        rrect(c, bx, by, u, u, 2.8); c.fillStyle = res.color; c.fill(); c.strokeStyle = res.border; c.lineWidth = 1.5; c.stroke();
+        rrect(c, bx, by, u, u, 2.8); c.fillStyle = num===7?NB[7].rainbow[3*cy+Math.round(cx+1)]||NB[7].rainbow[6]:res.color; c.fill(); c.strokeStyle = res.border; c.lineWidth = 1.5; c.stroke();
       }
 
       // Cozy Blanket / Tucked / Pool Towel
@@ -3326,6 +3387,12 @@
         }
       }
 
+      if(num>=6&&!isSleeping){
+        if(num===8 || num===9)for(const i of [-1,1]){c.beginPath();c.arc(i*3.55,faceY,3.55,0,Math.PI*2);c.strokeStyle=num===9?'#074e53':'#8e184b';c.lineWidth=1.35;c.stroke()}
+        if(num===10)for(const i of [-1,1])dot7(c,i*4.8,faceY+3,1.6,'#fee2e2');
+        if(num===6)for(const i of [-1,1])for(let j=0;j<2;j++)dot7(c,i*u/2,-(j+.5)*u,1.6,'#e5dfff');
+        if(!surprised&&!isChewing){c.beginPath();c.arc(0,faceY+2.8,2.45,.2,Math.PI-.2);c.strokeStyle=ink7;c.lineWidth=1.2;c.stroke()}
+      }
       // Hats & Visual Story Props (elevator arrival hat pop!)
       const elevHatPop = (roomP && roomType === "elevator" && roomP.elev && roomP.elev.hatPopT > 0) ? -Math.sin(roomP.elev.hatPopT * Math.PI / 0.6) * 8 : 0;
       if (!seated && roomType === "kitchen" && !isSleeping && !nightMode) {
@@ -3370,7 +3437,7 @@
     }
 
     function drawWishBubbleIfActive(c, res, topY, time) {
-      if (!activeWish || activeWish.resKey !== res.key) return;
+      if (extra8()||!activeWish || activeWish.resKey !== res.key) return;
       const bob = Math.sin(time * 0.006) * 2.5;
       const bx = 18, by = topY + bob;
       c.save();
@@ -3486,6 +3553,8 @@
       visit=freshVisit();
       activeScene = target;
       sceneFade = 0.7;
+      if(target!=='moon'&&target!=='rover')customFlight8=null;
+      if(extra8())Object.assign(cam,{tZoom:1,zoom:1,tPanX:0,panX:0,tPanY:0,panY:0});
       drag.active = false; drag.kind = null; drag.hoverTarget = null;
       selectedResidentKey = null;
       photoOverlayOpen = false;
@@ -3567,6 +3636,7 @@
         moon.returning = false;
         moon.returnT = 0;
         moon.eraseMode = false;
+        for(let n=8;n<=10;n++)if(shapeIndices[n]===NB[n].shapes.length-1)shapeIndices[n]=0;
         selectedNum = 4;
         sfxWin();
         showToast(town.kit && town.wheels!==3?"🛞 轮子到了，去装车吧！":"🌙 点月球车去探险吧！", 2200);
@@ -4133,6 +4203,7 @@
     }
 
     function startLaunchCountdown() {
+      customFlight8=null;
       const ev = evalLaunchpad();
       if (!ev.canLaunch) {
         launchpad.editMode=true; updateUI();sfxGentle();showToast(document.getElementById("stepDesc").textContent,2000);return;
@@ -4219,7 +4290,7 @@
         for (const st of launchpad.flightStars) {
           if (st.caught) continue;
           st.y += 175 * dt;
-          if (Math.hypot(st.x - launchpad.rocketX, st.y - launchpad.rocketY) < 44) {
+          if (customFlight8?catch8(st):Math.hypot(st.x - launchpad.rocketX, st.y - launchpad.rocketY) < 44) {
             st.caught = true;
             launchpad.starsCaught++;
             sfxDing();
@@ -4255,6 +4326,7 @@
     }
 
     function drawLaunchpadScene(c, now) {
+      if(customFlight8&&['countdown','liftoff'].includes(launchpad.phase)){launch8(c,now);return}
       // Space Flight & Landing Sub-Scenes!
       if (launchpad.phase === "flight" || launchpad.phase === "landing") {
         const spGrad = c.createLinearGradient(0, 0, 0, canvas.height);
@@ -4460,6 +4532,7 @@
     }
 
     function drawFlyingRocketSprite(c, rx, ry, now, flames) {
+      if(customFlight8){fly8(c,rx,ry,now,flames);return}
       c.save();
       c.translate(rx, ry);
       if (flames) {
@@ -4734,6 +4807,10 @@
           const got = town.samples;
           if (!moon.photoTakenThisTrip) snapMoonPhoto();
           moon.returning = false;
+          if(customFlight8){
+            bench8.mode='edit';bench8.tool='stamp';enterScene('studio');
+            showToast("🌍 飞回来啦！再给飞船加一对翅膀吧",2200);return
+          }
           enterScene("launchpad");
           showToast(got?"💎 已带回月光石！到家点左上角的灯吧":"🌍 回家看看客厅里的合影吧！",2400);
         }
@@ -4769,7 +4846,7 @@
         }
       }
       c.fillStyle = "rgba(186,230,253,0.82)"; c.font = '900 11px "Microsoft YaHei", sans-serif'; c.textAlign = "left";
-      c.fillText("🧱 7×7 月球基地（1–7 号横竖都能搭，还能拖小人住进舱里！）", MOON_GRID_X + 2, GROUND_Y - MOON_ROWS * MOON_CELL - 8);
+      c.fillText("🧱 7×7 月球基地（1–10 号，试试让小人住进舱里！）", MOON_GRID_X + 2, GROUND_Y - MOON_ROWS * MOON_CELL - 8);
 
       // Draw Moon Free-Built Numberblocks (glows golden habitat window when resident moves inside!)
       const blink = (Math.floor(now / 230) % 16) === 0;
@@ -4844,7 +4921,7 @@
         drawResident(c, res, now);
         if (!pos.inBlockId) {
           c.save();
-          const hy = res.key === "cat" ? pos.y - 23 : pos.y - (res.num * 13) - 2;
+          const hy = res.key === "cat" ? pos.y - 23 : pos.y - (res.num>=6 ? rowCounts8[res.num].length*11.6 : res.num===4?26:res.num*13) - 2;
           c.strokeStyle = "rgba(186,230,253,0.9)"; c.fillStyle = "rgba(186,230,253,0.22)"; c.lineWidth = 2;
           c.beginPath(); c.arc(pos.x, hy, 15, 0, Math.PI * 2); c.fill(); c.stroke();
           c.restore();
@@ -4939,7 +5016,7 @@
         const ac = Math.max(0, Math.min(cell.col, MOON_COLS - 1 - maxDc));
         const ar = Math.max(0, Math.min(cell.row, MOON_ROWS - 1 - maxDr));
         const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
-        if (cells.every(([cc, cr]) => !occ.has(cc + "," + cr))) {
+        if (cells.every(([cc, cr]) => cc>=0 && cr>=0 && cc<MOON_COLS && cr<MOON_ROWS && !occ.has(cc + "," + cr))) {
           moon.blocks.push({ id: nextId++, num: selectedNum, shapeIdx: shapeIndices[selectedNum], col: ac, row: ar, cells, bounce: 1 });
           sfxSnap(selectedNum);
           spawnSparkles(MOON_GRID_X + (ac + 0.5) * MOON_CELL, GROUND_Y - (ar + 0.5) * MOON_CELL, "#bae6fd", 14);
@@ -5130,6 +5207,7 @@
       cam.panX += (cam.tPanX - cam.panX) * camSpeed;
       cam.panY += (cam.tPanY - cam.panY) * camSpeed;
 
+      if(extra8()){ctx.save();draw8(ctx,now,dt);ctx.restore();drawSharedOverlays(ctx,dt,now);return}
       if(isTrip()){
         stepTrip(updateTrip);
         ctx.save();ctx.clearRect(0,0,880,548);
@@ -5143,6 +5221,7 @@
         updateBridge(dt, now);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawBridgeScene(ctx, now);
+      door8(ctx,'bridge',now);
         drawSharedOverlays(ctx, dt, now);
         return;
       }
@@ -5150,6 +5229,7 @@
         stepTrip(updateLaunchpad);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawLaunchpadScene(ctx, now);
+      if(launchpad.phase==='pad')door8(ctx,'space',now);
         drawSharedOverlays(ctx, dt, now);
         return;
       }
@@ -5674,6 +5754,7 @@
       ctx.globalAlpha = 1;
       ctx.restore();
       drawHomeExtras(ctx,now);
+      door8(ctx,'work',now);door8(ctx,'bath',now);
       drawPhotoOverlay(ctx, now);
       drawTelescopeOverlay(ctx, now);
       if (sceneFade > 0) {
@@ -5823,6 +5904,7 @@
     }
 
     function triggerRoomTap(piece, wPt) {
+      if(piece.room==='toilet'){openBath8(residents.find(r=>r.roomId===piece.id)?.key);return}
       piece.gagTimer = 1.3;
       piece.activeAnim = 1.3;
       const r = getPieceRect(piece);
@@ -5977,9 +6059,14 @@
       // V6 Polaroid Keepsake / Telescope Overlays close cleanly on any tap!
       if (photoOverlayOpen) { photoOverlayOpen = false; sfxPop(); return; }
       if (telescopeOverlayOpen) { telescopeOverlayOpen = false; sfxPop(); return; }
+      if(extra8()){down8(e,wPt);return}
+      if(activeScene==='bridge'&&doorHit8('bridge',wPt)){openStudio8(1);return}
+      if(activeScene==='launchpad'&&launchpad.phase==='pad'&&doorHit8('space',wPt)){openStudio8(2);return}
       if(isTrip()){tripDown(e,wPt);return}
       if(activeScene==="home"){
         const sx=wPt.x*cam.zoom+cam.panX,sy=wPt.y*cam.zoom+cam.panY;
+        if(doorHit8('work',{x:sx,y:sy})){openStudio8();return}
+        if(doorHit8('bath',{x:sx,y:sy})){openBath8(selectedResidentKey);return}
         if(sx>743 && sy<93 && sx<875 && sy>5){enterScene('port');return}
         if(town.lights && sx<122 && (sy<114||(sy>395&&sy<470&&town.flowers.length>0))){town.tint=(town.tint+1)%3;sfxDing();saveCurrentHouse();return}
       }
@@ -6292,6 +6379,7 @@
         drag.lastW = wPt;
         drag.pointerW = wPt;
 
+        if(extra8()){move8(wPt);return}
         if(isTrip()){tripMove(wPt);return}
         if (activeScene === "bridge") { handleBridgePointerMove(e, wPt, dx, dy); return; }
         if (activeScene === "launchpad") { handleLaunchpadPointerMove(e, wPt, dx, dy); return; }
@@ -6423,7 +6511,7 @@
       const kind = drag.kind;
       const wasMoved = drag.moved;
       const hoverT = drag.hoverTarget;
-      const dropW = isTrip()?eventToWorld(e):drag.pointerW;
+      const dropW = (extra8()||isTrip())?eventToWorld(e):drag.pointerW;
       const resKey = drag.resKey;
       const elevId = drag.elevPieceId;
       const itemData = drag.itemData;
@@ -6432,6 +6520,7 @@
       drag.active = false; drag.pointerId = null; drag.kind = null; drag.hoverTarget = null; drag.itemData = null; drag.inPoolOrigin = false;
       try { canvas.releasePointerCapture(e.pointerId); } catch {}
 
+      if(extra8()){up8(kind,wasMoved,dropW);return}
       if(isTrip()){tripUp(kind,wasMoved,dropW);return}
       if (activeScene === "bridge") { handleBridgePointerUp(kind, wasMoved); return; }
       if (activeScene === "launchpad") { handleLaunchpadPointerUp(kind, wasMoved); return; }
@@ -6639,6 +6728,9 @@
 
       if (kind === "resident") {
         const res = residents.find((r) => r.key === resKey);
+        if(res && wasMoved && doorHit8('bath',{x:dropW.x*cam.zoom+cam.panX,y:dropW.y*cam.zoom+cam.panY})){
+          res.state=res.roomId?'performing':'idle';res.x=res.tx;res.y=res.ty;openBath8(resKey);return
+        }
         if (!res) return;
         if (cancelled) { res.state = res.roomId ? "performing" : "idle"; return; }
 
@@ -6695,8 +6787,8 @@
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     // ==================== UI BUILDERS (Compact & Icon-First!) ====================
-    function buildMiniSvg(num, shapeIdx, maxPx = 36) {
-      const cells = NB[num].shapes[shapeIdx].cells;
+    function buildMiniSvg(num, shapeIdx, maxPx = 36, pattern = null) {
+      const cells = pattern || NB[num].shapes[shapeIdx].cells;
       const maxC = Math.max(...cells.map((x) => x[0])) + 1, maxR = Math.max(...cells.map((x) => x[1])) + 1;
       const unit = Math.min(12, Math.floor(maxPx / Math.max(maxC, maxR)));
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -6747,6 +6839,7 @@
     }
 
     function getResidentLocationBadge(res) {
+      if(extra8())return {text:bench8.pilot===res.key?'⭐ 轮到我':'换我',isCar:bench8.pilot===res.key};
       if(isTrip())return {text:visit.operator===res.key?"⭐ 当班":"换我",isCar:visit.operator===res.key};
       if (launchpad.crewKeys.includes(res.key)) return { text: activeScene === "moon" ? "🌙 月球" : "🚀 飞船", isCar: true };
       if (res.inCar) {
@@ -6764,7 +6857,13 @@
     }
 
     function doMorph() {
+      if(extra8()){tool8('morph');return}
       const sh = NB[selectedNum].shapes;
+      if(activeScene==='moon'&&selectedNum>=8){
+        const k=sh.length-1;
+        if(k===1){showToast('9 号方阵正好是 3 × 3！',1100);return}
+        shapeIndices[selectedNum]=(shapeIndices[selectedNum]+1)%k;moon.eraseMode=false;sfxMorph();updateUI();return
+      }
       if (sh.length <= 1) { showToast("1 号只有一个小方块哦！"); return; }
       shapeIndices[selectedNum] = (shapeIndices[selectedNum] + 1) % sh.length;
       freeEraseMode = false;
@@ -6774,6 +6873,11 @@
     }
 
     function updateUI() {
+      if(extra8()){ui8();return}
+      id8('bookletBar').style.gridTemplateColumns='';
+      id8('legoCard').classList.remove('atelier');
+      for(const [k,v] of Object.entries({party:'🎉 烟花派对',morph:'🔄 变形',erase:'🧹 擦掉',undo:'↩️ 撤回'}))id8(k+'Btn').textContent=v;
+      id8('resetBtn').classList.remove('hidden');id8('partyBtn').classList.remove('paint8');
       const totalBlocks = pieces.reduce((sum, p) => sum + p.cells.length, 0);
       document.getElementById("blockCounter").textContent = activeScene==='port'?'吊臂 '+span7(town.beam)+' / 7':activeScene==='rail'?'轨道 '+span7(town.track)+' / 5':activeScene==='rover'?'💎 '+town.lost.length+' / 3':activeScene==='home'?('🔢 '+totalBlocks+' 块'):'🏠 '+totalBlocks+' 块';
 
@@ -6871,6 +6975,17 @@
       document.getElementById('undoBtn').classList.remove("hidden");
       document.getElementById('resetBtn').textContent=activeScene==='rover'?'🔄 重装':'🔄 重搭';
 
+      if(customFlight8&&activeScene==='launchpad'&&launchpad.phase!=='pad'){
+        id8('stepNum').textContent='🚀';id8('stepSub').textContent='太空';
+        id8('stepTitle').textContent='作品 '+(bench8.slot+1)+' · 飞向月球';
+        id8('stepDesc').textContent='左右拖动接星星，选一片月海降落';
+        for(const k of ['morph','undo','erase','party','reset'])id8(k+'Btn').classList.add('hidden');
+        roomPicker.classList.add('hidden');dotsEl.textContent='';prevEl.textContent='⭐';
+        tray.style.gridTemplateColumns='1fr';
+        const info=document.createElement('div');info.style.cssText="font-weight:bold;text-align:center;padding:12px;color:#27508a";
+        info.textContent='🚀  '+residents.find(r=>r.key===customFlight8.key).name+'  ·  '+total8()+' 格飞船';tray.appendChild(info);
+        requestAnimationFrame(fitCanvasToStage);return
+      }
       if (activeScene !== "home") {
         roomPicker.classList.add("hidden");
         partyBtn.classList.add("hidden");
@@ -6946,7 +7061,7 @@
           eraseBtn.classList.remove("hidden");
           eraseBtn.classList.toggle("erase-on", moon.eraseMode);
           tray.classList.remove("resident-dock");
-          for (let n = 1; n <= 7; n++) {
+          for (let n = 1; n <= 10; n++) {
             const btn = document.createElement("button"); btn.type = "button";
             btn.className = "nb-card" + (!moon.eraseMode && selectedNum === n ? " selected" : "");
             const numEl = document.createElement("div"); numEl.className = "nb-num"; numEl.textContent = String(n);
@@ -6970,7 +7085,7 @@
       } else {
         tray.classList.remove("resident-dock");
         const guidedNum = (book && currentStepIdx < book.steps.length) ? book.steps[currentStepIdx].num : null;
-        for (let n = 1; n <= 7; n++) {
+        for (let n = 1; n <= 10; n++) {
           const btn = document.createElement("button");
           btn.type = "button";
           const isGuided = guidedNum === n && selectedNum !== n;
@@ -6998,7 +7113,8 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.dataset.resKey = res.key;
-        btn.className = "nb-card" + (selectedResidentKey === res.key ? " selected" : "");
+      btn.style.order=String(res.num||11);
+        btn.className = "nb-card" + ((extra8()?bench8.pilot:selectedResidentKey) === res.key ? " selected" : "");
         if (res.prop && PROP_ICONS[res.prop]) {
           const pr = document.createElement("span"); pr.className = "res-prop"; pr.textContent = PROP_ICONS[res.prop];
           btn.appendChild(pr);
@@ -7012,6 +7128,7 @@
         btn.append(nameEl, mini, loc);
         btn.addEventListener("click", () => {
           unlockAudio(); lastInteractAt = performance.now();
+          if(extra8()){choose8(res);return}
           if(isTrip()){chooseOperator(res);return}
           if (activeScene === "launchpad" && launchpad.phase === "pad") {
             boardRocket(res); return;
@@ -7028,6 +7145,7 @@
     // ==================== BUTTON WIRING ====================
     document.getElementById("morphBtn").addEventListener("click", doMorph);
     document.getElementById("undoBtn").addEventListener("click", () => {
+      if(extra8()){tool8('undo');return}
       if(drag.active)cancelHold();
       if(isTrip()){tripEdit("undo");return}
       if (activeScene === "bridge") {
@@ -7058,6 +7176,7 @@
       updateCameraTarget(); saveCurrentHouse(); sfxGentle(); updateUI();
     });
     document.getElementById("eraseBtn").addEventListener("click", () => {
+      if(extra8()){tool8('erase');return}
       if (activeScene === "moon") {
         moon.eraseMode = !moon.eraseMode;
         showToast(moon.eraseMode ? "🧹 点月球积木拆掉" : "🧱 回到月球搭积木"); updateUI(); return;
@@ -7066,6 +7185,7 @@
       showToast(freeEraseMode ? "🧹 点不想要的房间拆掉" : "回到盖房模式"); updateUI();
     });
     document.getElementById("resetBtn").addEventListener("click", () => {
+      if(extra8()){tool8('reset');return}
       if(drag.active)cancelHold();
       if(isTrip()){tripEdit("reset");return}
       if (activeScene === "bridge") {
@@ -7087,6 +7207,7 @@
       updateCameraTarget(); saveCurrentHouse(); sfxGentle(); updateUI();
     });
     document.getElementById("partyBtn").addEventListener("click", () => {
+      if(extra8()){tool8('party');return}
       if (pieces.length === 0) return;
       sfxWin(); launchFireworks();
       pieces.forEach((p) => { p.activeAnim = 1.8; p.gagTimer = 1.6; });
@@ -7125,7 +7246,8 @@
       const poolP = pieces.find((p) => p.room === "pool");
       const roofP = pieces.find((p) => p.room === "roof");
       return {
-        activeMode, activeScene, v7: JSON.parse(JSON.stringify({town,visit})), currentStepIdx, finished: isDollhouseMode(), nightMode,
+        activeMode, activeScene, v7: JSON.parse(JSON.stringify({town,visit})), currentStepIdx, finished: isDollhouseMode(),
+      v8:{slot:bench8.slot,mode:bench8.mode,pilot:bench8.pilot,blocks:total8(),rideX:bench8.x,custom:!!customFlight8,bath:bath8.phase,soap:bath8.bubbles.length,popped:bath8.pop}, nightMode,
         moonPhoto, photoOverlayOpen, telescopeAwarded, telescopeOverlayOpen,
         bridge: {
           gapMode: bridge.gapMode, editMode: bridge.editMode, liftOffset: bridge.liftOffset,
@@ -7202,6 +7324,11 @@
         carCrossed:bridge.carCrossed,passCount:bridge.passCount,tallFlag:bridge.boat.tallFlag};
     }
     function finishRestore(){
+      customFlight8=null;
+      if(isDollhouseMode() || (activeMode==='free' && pieces.length)){
+        for(const r of residents)if(!r.visible && !r.inCar && !r.roomId)
+          Object.assign(r,{visible:true,arrived:true,x:r.homeX,tx:r.homeX,y:YARD_Y,ty:YARD_Y,state:'idle'});
+      }
       const groups=[pieces,bridge.blocks,launchpad.blocks,moon.blocks];
       for(const n of [5,7])if(n!==bridge.gapMode && riverBook[n])groups.push(riverBook[n].blocks);
       const all=groups.flat(),seen=new Set();
@@ -7248,6 +7375,7 @@
         people:residents.map(r=>({...r}))};
     }
     function cancelHold(){
+      if(extra8())cancel8();
       const p=drag.pointerId;
       if(drag.active && crewBeforeCancel){
         const b=crewBeforeCancel;
@@ -7897,6 +8025,682 @@
       }
       cap7(c,16,16,137,'←  基地');cap7(c,714,16,150,'回地球  →', '#127c85')
     }
+
+    // VIII · One shared workbench. World coordinates in this scene use downward rows.
+// Parts are immutable. The preview never changes a committed drawing or a saved house.
+const id8=k=>document.getElementById(k), extra8=()=>activeScene==='studio'||activeScene==='bath';
+const key8='kids_arcade_studio_v8', W8=14,H8=10,D8=44,X8=30,Y8=51;
+const inside8=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W8&&y>=0&&y<H8;
+const pt8=p=>[Math.floor((p.x-X8)/D8),Math.floor((p.y-Y8)/D8)];
+const bench8={slot:0,num:4,form:Array(11).fill(0),mode:'edit',pilot:'r8',tool:'stamp',
+  hist:[[],[],[]],x:133,origin:'home',hint:0,invalid:null,fail:false};
+let customFlight8=null,bath8={phase:'ready',pop:0,bubbles:[]},hold8=null;
+const toys8=[[],[],[]];
+try{
+  const o=JSON.parse(localStorage.getItem(key8)||'null');
+  if(o&&Array.isArray(o.toys)){
+    if([0,1,2].includes(o.slot))bench8.slot=o.slot;
+    for(let i=0;i<3;i++){
+      const used=new Set();
+      for(const b of (Array.isArray(o.toys[i])?o.toys[i]:[]).slice(0,140)){
+        if(!b||!Number.isInteger(b.n)||!NB[b.n]||!Array.isArray(b.a)||b.a.length<1||b.a.length>10)continue;
+        if(!b.a.every(a=>Array.isArray(a)&&a.length===2&&inside8(...a)&&!used.has(a.join())))continue;
+        if(new Set(b.a.map(p=>p.join())).size!==b.a.length)continue;
+        if(!Number.isInteger(b.tint)||b.tint<0||b.tint>6)delete b.tint;
+        b.a.forEach(a=>used.add(a.join()));toys8[i].push(b);
+      }
+    }
+  }
+}catch{}
+const blocks8=()=>toys8[bench8.slot],total8=(a=blocks8())=>a.reduce((s,b)=>s+b.a.length,0);
+function save8(){
+  try{localStorage.setItem(key8,JSON.stringify({slot:bench8.slot,toys:toys8}));bench8.fail=false}
+  catch{if(!bench8.fail)showToast('作品暂时只能留在这个页面里',2600);bench8.fail=true}
+}
+function change8(a,undo=false){
+  if(JSON.stringify(a)===JSON.stringify(blocks8()))return;
+  const s=bench8.slot,h=bench8.hist[s];if(!undo){h.push(toys8[s]);if(h.length>36)h.shift()}
+  toys8[s]=a;bench8.invalid=null;save8();ui8();
+}
+// Rotate non-rectangular pieces around their real bounding boxes; de-duplicate symmetric turns.
+const forms8=Array.from({length:11},(_,n)=>{
+  if(!n)return [];
+  const out=[],seen=new Set(),spec=['','#','##','##/#','##/##','###/#.#','###/##/#','###/.#./###','###/#.#/###','..#../.###./#####','...#/..##/.###/####'];
+  function add(shape,label){
+    let a=shape;
+    for(let i=0;i<4;i++){
+      let mx=Math.min(...a.map(p=>p[0])),my=Math.min(...a.map(p=>p[1]));
+      a=a.map(([x,y])=>[x-mx,y-my]).sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
+      const id=JSON.stringify(a);
+      if(!seen.has(id)){seen.add(id);out.push({a,label})}
+      a=a.map(([x,y])=>[-y,x]);
+    }
+  }
+  const decode=s=>s.split('/').flatMap((r,y)=>[...r].flatMap((v,x)=>v==='#'?[[x,y]]:[]));
+  add(decode(spec[n]),['','单格','双格','转角','方块','拱门','台阶','工字','窗框','山尖','阶梯'][n]);
+  for(const f of NB[n].shapes)add(f.cells,'方砖');
+  if(n===4){add(decode('###/.#.'),'丁字');add(decode('##./.##'),'闪电');add(decode('#../###'),'拐角')}
+  if(n===5)add(decode('.#./###/.#.'),'十字');
+  if(n===6)add(decode('###/..#/..#/..#'),'弯钩');
+  if(n===8)add(decode('.##./####/.##.'),'宝石');
+  if(n===10)add(decode('##.##/#####/..#..'),'翅膀');
+  add(slab8(n,1).cells,'长条');
+  return out;
+});
+const form8=(n=bench8.num)=>forms8[n][bench8.form[n]];
+function openStudio8(n){
+  const b=bench8;b.origin=activeScene;b.mode='edit';b.tool='stamp';b.invalid=null;
+  if(n!=null)b.slot=n;
+  enterScene('studio');save8()
+}
+function openBath8(key){
+  bench8.pilot=key||bench8.pilot;
+  bath8={phase:'ready',pop:0,bubbles:[],x:425,to:425,time:0,paper:0,drip:0};
+  enterScene('bath')
+}
+function choose8(r){
+  if(drag.active)cancelHold();
+  bench8.pilot=r.key;
+  if(activeScene==='bath'){Object.assign(bath8,{phase:'ready',x:420,to:420,time:0,pop:0,drip:0,bubbles:[]})}
+  if(bench8.mode==='live'&&activeScene==='studio')jump8(r.key,bench8.friends[r.key]?.x??440+((r.num||11)%5-2)*bench8.d);
+  if(r.key==='cat')sfxMeow();else playTone(r.note,.15,'triangle',.15);ui8()
+}
+function tool8(what){
+  if(drag.active)cancelHold();
+  const b=bench8,h=b.hist[b.slot];
+  if(activeScene!=='studio'||b.mode!=='edit')return;
+  if(what==='undo'){if(h.length)change8(h.pop(),true);else sfxGentle();return}
+  if(what==='reset'){change8([]);b.tool='stamp'}
+  if(what==='party'){b.tool=b.tool==='paint'?'stamp':'paint';b.fine=false}
+  if(what==='erase'){
+    if(b.tool==='erase'){b.tool=b.fine?'paint':'stamp';b.fine=false}
+    else{b.fine=b.tool==='paint';b.tool='erase'}
+  }
+  if(what==='morph'){b.tool='stamp';if(b.num===1)showToast('试试 3 号小拐角！',1100);b.form[b.num]=(b.form[b.num]+1)%forms8[b.num].length}
+  b.invalid=null;sfxPop();ui8()
+}
+function chip8(label,active,fn){
+  const el=document.createElement('button');el.type='button';el.className='book-btn'+(active?' active':'');el.textContent=label;
+  el.addEventListener('click',()=>{unlockAudio();if(drag.active)cancelHold();fn()});id8('bookletBar').appendChild(el)
+}
+const play8=['car','bridge','rocket','live'],names8=['装车轮','试小桥','飞上天','住进去'];
+function ui8(){
+  const b=bench8, bath=activeScene==='bath',edit=!bath&&b.mode==='edit';
+  const bar=id8('bookletBar'),tray=id8('nbTray');bar.textContent='';tray.textContent='';tray.style.gridTemplateColumns='';tray.style.justifyContent='';
+  bar.style.gridTemplateColumns='repeat('+(edit?4:2)+',minmax(0,1fr))';
+  chip8('🏠 回小屋',false,()=>enterScene('home'));
+  if(edit)for(let i=0;i<3;i++)chip8(['🚗','🌉','🚀'][i]+' 作品 '+(i+1)+(toys8[i].length?' ★':''),b.slot===i,()=>{b.slot=i;b.invalid=null;sfxDing();save8();ui8()});
+  else chip8('🧱 '+(bath?'自由工坊':'接着搭'),false,()=>{if(bath)openStudio8();else edit8()});
+  id8('roomPicker').classList.add('hidden');id8('stepDots').textContent='';
+  id8('legoCard').classList.add('atelier');id8('legoCard').classList.toggle('finished',!edit);
+  const i=play8.indexOf(b.mode),who=residents.find(r=>r.key===b.pilot);
+  id8('blockCounter').textContent=bath?'🫧 '+bath8.pop+' / '+(who.num||3):total8()+' 格'+(b.fail?' · 临时':'');
+  id8('stepNum').textContent=bath?'🫧':edit?'🧱':['🚗','🌉','🚀','🏡'][i];
+  id8('stepSub').textContent=bath?'洗手间':edit?'工坊':'试玩';
+  id8('stepTitle').textContent=bath?who.name+'的泡泡时间':edit?(b.tool==='paint'?'手指画积木':b.tool==='erase'?(b.fine?'一格格擦掉':'整块拿走'):b.num+' 号 · '+form8().label):names8[i]+' · '+who.name;
+  id8('stepDesc').textContent=bath?'点马桶，再冲水、洗手、戳泡泡':edit?(b.tool==='paint'?'按住画线，换颜色继续画':b.tool==='erase'?'再点一下擦掉，回到上一个工具':'点空格放积木，拖动搬家，点积木转弯'):['点远处开车，点车跳一跳','点对岸，开过自己的桥','选宇航员，点火出发','点积木住进小窗，点空处跳上屋顶'][i];
+  const preview=id8('stepPreview');preview.textContent='';preview.style.fontSize='1.4rem';
+  if(edit&&b.tool==='stamp'){
+    const pattern=form8().a,h=Math.max(...pattern.map(p=>p[1]));
+    preview.appendChild(buildMiniSvg(b.num,0,29,pattern.map(([x,y])=>[x,h-y])))
+  }else if(edit)preview.textContent=b.tool==='erase'?'🧹':'🖌️';
+  else preview.appendChild(buildResidentAvatarSvg(who));
+  id8('morphBtn').classList.remove('pulse');
+  for(const [k,v] of Object.entries({morph:'🔄 变形',undo:'↩️ 撤回',erase:'🧹 擦掉',reset:'重搭',party:b.tool==='paint'?'🧱 拼搭':'🖌️ 画笔'})){
+    const el=id8(k+'Btn');el.classList.toggle('hidden',!edit);el.textContent=v
+  }
+  id8('eraseBtn').classList.toggle('erase-on',b.tool==='erase');id8('partyBtn').classList.toggle('paint8',b.tool==='paint');
+  tray.classList.remove('resident-dock');
+  if(edit){
+    for(let n=1;n<=10;n++){
+      const btn=document.createElement('button'),mini=document.createElement('div'),num=document.createElement('div'),label=document.createElement('div');
+      btn.type='button';btn.className='nb-card piece8'+(n===b.num&&b.tool!=='erase'?' selected':'');num.className='nb-num';num.textContent=String(n);
+      mini.className='nb-mini';const f=form8(n),height=Math.max(...f.a.map(p=>p[1]));
+      if(b.tool==='paint'||(b.tool==='erase'&&b.fine)){const sw=document.createElement('div');sw.style.cssText='height:26px;width:26px;border-radius:50%;border:3px solid '+NB[n].border+';background:'+(n===7?'linear-gradient(120deg,'+NB[7].rainbow.join(',')+')':NB[n].color);mini.appendChild(sw)}
+      else mini.appendChild(buildMiniSvg(n,0,34,f.a.map(([x,y])=>[x,height-y])));
+      label.className='nb-lbl';label.textContent=b.tool==='paint'?'画笔':f.label;btn.append(num,mini,label);
+      btn.addEventListener('click',()=>{
+        if(drag.active||performance.now()<b.suppress)return;unlockAudio();
+        if(n===b.num&&b.tool==='stamp'&&n!==1){tool8('morph');return}
+        b.num=n;if(b.tool==='erase')b.tool=b.fine?'paint':'stamp';playTone(NB[n].note,.12,'triangle',.14);ui8()
+      });
+      btn.addEventListener('pointerdown',e=>{
+        if(e.isPrimary===false||drag.active||e.button!==0||b.tool!=='stamp')return;
+        unlockAudio();start8(e,eventToWorld(e),'tray8');hold8={n,old:b.num};b.num=n
+      });
+      tray.appendChild(btn)
+    }
+  }else renderResidentDockCards(tray);
+  requestAnimationFrame(fitCanvasToStage)
+}
+function edit8(){bench8.mode='edit';bench8.tool='stamp';bench8.invalid=null;sfxPop();ui8()}
+function start8(e,p,kind){
+  crewBeforeCancel=null;Object.assign(drag,{active:true,pointerId:e.pointerId,kind,startW:p,lastW:p,pointerW:p,moved:false,startClient:{x:e.clientX,y:e.clientY}});
+  try{canvas.setPointerCapture(e.pointerId)}catch{}
+}
+function at8(arr,x,y){return arr.findIndex(b=>b.a.some(([u,v])=>x===u&&y===v))}
+function place8(base,n,a,x,y,fit=true){
+  const w=Math.max(...a.map(c=>c[0]))+1,h=Math.max(...a.map(c=>c[1]))+1;
+  if(fit){x=clamp7(x,0,W8-w);y=clamp7(y,0,H8-h)}
+  const part={n,a:a.map(([u,v])=>[x+u,y+v])};
+  const ok=part.a.every(([u,v])=>inside8(u,v)&&at8(base,u,v)===-1);
+  return {base,part,ok}
+}
+function stroke8(p){
+  const h=hold8,[x,y]=pt8(p),[u,v]=h.last;
+  const steps=Math.max(1,Math.abs(x-u),Math.abs(y-v));
+  for(let i=1;i<=steps;i++){
+    let j=Math.round(u+(x-u)*i/steps),k=Math.round(v+(y-v)*i/steps);
+    if(!inside8(j,k))continue;
+    const idx=at8(h.base,j,k);
+    const erase=bench8.tool==='erase';
+    if(idx!==-1){
+      const old=h.base[idx];
+      if(!erase&&old.n===bench8.num&&old.n!==7)continue;
+      h.base.splice(idx,1);
+      if(!erase||bench8.fine)old.a.forEach(([x,y],i)=>{
+        if(x!==j||y!==k)h.base.push({n:old.n===7?i+1:old.n,a:[[x,y]]})
+      });
+    }
+    if(!erase)h.base.push({n:bench8.num,a:[[j,k]],tint:bench8.num===7?(j+k)%7:0})
+  }
+  h.last=[x,y]
+}
+function cancel8(){
+  if(hold8?.old)bench8.num=hold8.old;
+  if(hold8?.fromX!=null)Object.assign(bench8,hold8.motion);
+  hold8=null
+}
+function down8(e,p){
+  const b=bench8,[x,y]=pt8(p),idx=at8(blocks8(),x,y);
+  let k='tap8';hold8={};
+  if(activeScene==='bath'){if(Math.abs(p.x-bath8.x)<85&&p.y>218&&p.y<450&&bath8.phase!=='closed')k='person8'}
+  else if(b.mode==='edit'&&inside8(x,y)){
+    b.invalid=null;
+    if(b.tool!=='stamp'){k='stroke8';hold8={base:blocks8().slice(),last:[x,y]};stroke8(p)}
+    else if(idx!==-1){
+      const orig=blocks8()[idx];hold8={orig,idx,base:blocks8().filter((_,i)=>i!==idx),x,y};k='move8'
+    }else{
+      k='put8';let u=x,v=y;
+      if(!total8()){
+        const a=form8().a,ox=Math.floor((W8-1-Math.max(...a.map(v=>v[0])))/2),oy=Math.floor((H8-1-Math.max(...a.map(v=>v[1])))/2);
+        if(a.some(([i,j])=>x===i+ox&&y===j+oy)||x===7&&y===4){u=ox;v=oy}
+      }
+      hold8.preview=place8(blocks8(),b.num,form8().a,u,v)
+    }
+  }else if(['bridge','car'].includes(b.mode)&&p.y>76){k='drive8';hold8.fromX=b.x;hold8.motion={x:b.x,bank:b.bank,dir:b.dir,cross:b.cross,rot:b.rot,target:b.target}}
+  start8(e,p,k)
+}
+function move8(p){
+  if(!drag.moved||!hold8)return;
+  const [x,y]=pt8(p),h=hold8,b=bench8,k=drag.kind;
+  if(k==='stroke8')stroke8(p);
+  if(k==='drive8'){b.target=null;b.wait=0;drive8(p.x)}
+  if(k==='move8'){h.preview=place8(h.base,h.orig.n,h.orig.a,x-h.x,y-h.y,false);h.preview.part.tint=h.orig.tint}
+  if(k==='put8'||k==='tray8')h.preview=inside8(x,y)?place8(blocks8(),b.num,form8().a,x,y):null
+}
+function up8(k,moved,p){
+  const b=bench8,h=hold8,[x,y]=pt8(p),{x:px,y:py}=p;
+  if(!h)return;
+  if(moved){drag.kind=k;move8(p);drag.kind=null}
+  hold8=null;
+  if(k==='tray8'){
+    b.suppress=performance.now()+300;
+    if(!moved){if(h.old===b.num&&b.num!==1)tool8('morph');else{playTone(NB[b.num].note,.12,'triangle',.12);ui8()}return}
+    if(!inside8(x,y)){b.num=h.old;ui8();return}
+  }
+  if(activeScene==='bath'){bathTap8(p,k==='person8'&&moved);return}
+  if(b.mode!=='edit'){
+    if(!moved&&py<77&&px<192){edit8();return}
+    if(b.mode==='rocket'){if(!moved&&Math.hypot(px-729,py-358)<99)blast8();return}
+    if(b.mode==='live'){jump8(b.pilot,px,py);return}
+    if(!moved){
+      b.wait=0;
+      if(Math.abs(px-b.x)<(b.mode==='bridge'?52:b.width/2+15)){
+        b.hop=.53;playTone(660,.17,'square',.065);spawnFloat(b.x,b.rideY-90,'嘀嘀！','#fff07c');
+        if(b.target===null)b.target=b.x>440?b.lo:b.hi
+      }else b.target=clamp7(px,b.lo,b.hi)
+    }
+    return
+  }
+  if(k==='tap8'){
+    if(!moved&&px>660&&py>=43&&py<507)playMode8(play8[Math.floor((py-43)/116)]);
+    else if(!moved&&py<48&&px<178)enterScene(b.origin==='bath'?'home':b.origin);
+    return
+  }
+  if(k==='stroke8'){change8(h.base);sfxPop();return}
+  if(!inside8(x,y))return;
+  if(k==='move8'&&!moved){
+    const a=h.orig.a;
+    if(a.length===1){sfxPop();spawnSparkles(px,py,NB[h.orig.n].color,5);return}
+    const u=Math.min(...a.map(v=>v[0])),v=Math.min(...a.map(v=>v[1])),mx=Math.max(...a.map(v=>v[1]));
+    h.preview=place8(h.base,h.orig.n,a.map(([x,y])=>[mx-y,x-u]),u,v)
+  }
+  const z=h.preview;if(!z)return;if(h.orig?.tint!=null)z.part.tint=h.orig.tint;
+  if(z.ok){change8([...z.base,z.part]);playTone(NB[z.part.n].note,.105,'triangle',.13);spawnSparkles(px,py,NB[z.part.n].color,5)}
+  else{b.invalid=z.part;b.hint=.72;sfxGentle();showToast('这里有点挤，换个位置试试',900);ui8()}
+}
+
+// Drawing vocabulary of the pegboard and launch vehicles.
+const fill8=box7, disk8=dot7, line8=path7, txt8=text7;
+function oval8(c,x,y,w,h,col,border,sw=2){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=col;c.fill();
+  if(border){c.strokeStyle=border;c.lineWidth=sw;c.stroke()}
+}
+function tile8(c,x,y,d,n,i=0){
+  const color=cellColor(n,i),edge=NB[n].border,r=d*.17,b=Math.min(1.7,d*.04);
+  fill8(c,x+.7,y+1,d-1.4,d-1.1,r,edge);
+  fill8(c,x+.7,y+.8,d-1.4,d*.88,r,color,edge,b);
+  if(d<11)return;
+  fill8(c,x+d*.13,y+.09*d,d*.74,d*.068,b,'#ffffff73');
+  disk8(c,x+d*.5,y+d*.49,d*.216,edge);
+  disk8(c,x+d*.5,y+d*.44,d*.204,color,'#ffffff99',b);
+  disk8(c,x+d*.437,y+d*.38,d*.061,'#ffffff7d')
+}
+function blocksArt8(c,items,x,y,d){
+  for(const part of items)part.a.forEach(([u,v],i)=>tile8(c,x+u*d,y+v*d,d,part.n,part.tint??i))
+}
+function model8(arr){
+  let cells=arr.flatMap(q=>q.a),xs=cells.map(p=>p[0]),ys=cells.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys);
+  return {w:Math.max(...xs)-left+1,h:Math.max(...ys)-top+1,parts:arr.map(p=>({n:p.n,tint:p.tint,a:p.a.map(([x,y])=>[x-left,y-top])}))}
+}
+const doors8={work:[10,123,111,84,'自由工坊'],bath:[10,222,111,81,'厕所'],bridge:[632,72,149,62,'自由造桥'],space:[704,150,160,63,'自由火箭']};
+function doorBox8(k){
+  const a=doors8[k];
+  if((k==='work'||k==='bath')&&pieces.some(p=>p.room==='elevator'&&getPieceRect(p).minC===0))return [759,...a.slice(1)];
+  return a
+}
+function doorHit8(name,p){const [x,y,w,h]=doorBox8(name);return p.x>x&&p.x<x+w&&p.y>y&&p.y<y+h}
+function door8(c,k,t){
+  const [x,y,w,h,l]=doorBox8(k),tall=w<130,blue=k==='bath',j=Math.sin(t*.004)*1.6;
+  c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
+  fill8(c,0,5,w,h,23,'#213f6644');fill8(c,0,0,w,h,23,blue?'#d6fff8':'#fff3c8','#fff',3.6);
+  c.save();c.translate(tall?w/2:32,(tall?28:h/2)+j);
+  if(blue)toilet8(c,0,21,.228);
+  else{tile8(c,-23,-3,22,5);tile8(c,-1,-3,22,3);tile8(c,-12,-24,22,1)}
+  c.restore();txt8(c,l,tall?w*.5:w*.68,tall?h-18:h*.5,19,ink7);c.restore()
+}
+function icon8(c,index,t){
+  const f=Math.sin(t*.004);
+  c.save();c.scale(.88,.88);
+  if(index===0){
+    tile8(c,-19,-33,25,5);for(let i=-1;i<=1;i++)tile8(c,i*24-12,-10,25,1);
+    for(let q of [-21,21])wheel7(c,q,15,12,t*.002,'#ffdb87')
+  }else if(index===1){
+    for(let x of [-32,13])tile8(c,x,0,20,2);
+    for(let i=0;i<4;i++)tile8(c,i*20-40,-18-6*(i===1||i===2),21,4);
+    line8(c,[[-40,30],[-25,25],[-12,30],[2,25],[15,30],[30,25],[40,30]],null,'#339acb',5)
+  }else if(index===2){
+    c.translate(0,f*4);c.rotate(.34);
+    line8(c,[[-9,18],[1,39+f*3],[12,18]],'#ff9231');
+    for(let i=0;i<2;i++)tile8(c,-11,20*i-30,23,i?5:1);
+    for(let i=0;i<3;i++)tile8(c,i*19-28,7,20,3);
+    disk8(c,0,-3,7,'#eaffff','#296a97',3)
+  }else{
+    tile8(c,-31,-8,32,3);tile8(c,0,-8,32,2);tile8(c,-16,-37,32,1);
+    fill8(c,-9,2,18,23,7,ink7);disk8(c,3,15,2,'white');
+    for(let x of [-20,20])disk8(c,x,4,6,'#f8feff','#2a86ad',2);
+    line8(c,[[-36,26],[36,26]],null,'#4daf83',6)
+  }
+  c.restore()
+}
+function board8(c,t,dt){
+  const b=bench8,h=hold8;
+  clouds7(c,t);wash7(c,399,149,nightMode?'#34556d':'#94cc86',nightMode?'#163755':'#57b7a2');
+  fill8(c,15,47,646,466,26,'#13426555');fill8(c,15,37,646,468,26,'#a47148','#824829',3);
+  fill8(c,15,33,646,467,26,'#ffdb96','#fff4d0',4);
+  const board=nightMode?'#294361':'#ecf6f5';
+  fill8(c,26,47,624,448,16,board,nightMode?'#1c334e':'#b38251',3);
+  for(let j=0;j<H8;j++)for(let i=0;i<W8;i++){
+    const x=X8+i*D8,y=Y8+j*D8;
+    fill8(c,x+1,y+1,D8-2,D8-2,8,nightMode?'#365577':(i+j)%2?'#daeeed':'#e2f1f3');
+    disk8(c,x+22,y+23,6,nightMode?'#203953':'#bad5dd');disk8(c,x+22,y+21,5.5,nightMode?'#486a8b':'#f7ffff')
+  }
+  const preview=h?.preview;
+  const parts=preview?.base||(drag.kind==='stroke8'&&h?h.base:blocks8());
+  blocksArt8(c,parts,X8,Y8,D8);
+  if(preview){
+    c.save();c.globalAlpha=.76;blocksArt8(c,[preview.part],X8,Y8,D8);c.restore();
+    if(!preview.ok)outline8(c,preview.part)
+  }else if(b.invalid&&b.hint>0){b.hint-=dt;outline8(c,b.invalid)}
+  if(!parts.length&&!preview){
+    const x=X8+6*D8,y=Y8+4*D8;
+    c.save();c.globalAlpha=.29+.11*Math.sin(t*.006);
+    const a=form8().a;const w=Math.max(...a.map(p=>p[0]))+1,ht=Math.max(...a.map(p=>p[1]))+1;
+    if(b.tool==='stamp')blocksArt8(c,[{a,n:b.num}],X8+Math.floor((14-w)/2)*D8,Y8+Math.floor((10-ht)/2)*D8,D8);
+    c.restore();hint7(c,x+44,y+36,t)
+  }
+  fill8(c,21,5,137,40,18,ink7,'#fff',2.5);txt8(c,'←  '+({launchpad:'发射台',bridge:'河边'}[b.origin]||'小屋'),89,26,17,'#fff');
+  fill8(c,205,6,253,37,18,nightMode?'#233555':'#176476','#e8fcff',2.5);
+  txt8(c,b.tool==='stamp'?'随便搭，想变什么都行':b.tool==='paint'?'按住画一画':'划过要拿走的积木',331,25,17,'white');
+  fill8(c,504,7,135,36,16,'#fff2ce','#fff',2.5);txt8(c,'作品 '+(b.slot+1)+' · '+total8(parts)+' 格',571,26,16);
+  for(let i=0;i<4;i++){
+    const x=675,y=45+i*116;
+    fill8(c,x,y+6,190,103,24,'#21395356');fill8(c,x,y,190,103,24,['#ffe5b1','#c9f7e9','#e6dffd','#ffdbe1'][i],'#fff',3.8);
+    c.save();c.translate(x+45,y+52);icon8(c,i,t);c.restore();
+    txt8(c,names8[i],x+133,y+46,22);line8(c,[[x+114,y+69],[x+151,y+69],[x+144,y+62],[x+151,y+69],[x+144,y+76]],null,['#d35a25','#168169','#7851ba','#c14172'][i],3.4)
+  }
+  txt8(c,b.tool==='paint'?'换个颜色继续画，点拼搭换回大积木':'点空格放积木   ·   点一下转个弯   ·   拖一拖搬家',338,529,17,nightMode?'#fff':'#153e52')
+}
+function outline8(c,part){
+  for(const [x,y] of part.a)if(inside8(x,y))fill8(c,X8+x*44+2,Y8+y*44+2,40,40,7,'#f471615f','#c33c4f',3.5)
+}
+// Find a continuous rideable course between the widest pair of banks.
+// Each step may climb or drop one stud. Prefer longer spans, then gentler grades.
+function course8(m){
+  let last=[],best=null;const cells=m.parts.flatMap(b=>b.a);
+  for(let x=0;x<m.w;x++){
+    const next=[];
+    for(const [,y] of cells.filter(p=>p[0]===x)){
+      let p={start:x,ys:[y],score:100-y*.15};
+      for(const prev of last){
+        let dy=Math.abs(y-prev.ys[prev.ys.length-1]);if(dy>1)continue;
+        const score=prev.score+100-dy*2-y*.15;if(score>p.score)p={start:prev.start,ys:[...prev.ys,y],score}
+      }
+      next.push(p);if(!best||p.score>best.score)best=p
+    }last=next
+  }
+  return best
+}
+function playMode8(mode){
+  const b=bench8;
+  if(!total8()){showToast('先点几格，造一件自己的玩具！',1600);sfxGentle();return}
+  const m=model8(blocks8());b.model=m;
+  if(mode==='bridge'){
+    const route=course8(m);
+    if(route.ys.length<2){sfxGentle();showToast('在积木旁边再接一格，就能过桥啦',1700);return}
+    b.route=route;
+    b.d=Math.min(72,548/m.w,265/m.h);
+    b.ox=440-m.w*b.d/2;b.oy=288-m.h*b.d/2;
+    b.lo=70;b.hi=810;b.x=74;b.width=94;
+  }else if(mode==='car'){
+    b.d=Math.min(76,340/m.w,233/m.h);b.width=Math.max(112,m.w*b.d+19);b.lo=b.width/2+24;b.hi=880-b.lo;b.x=b.lo+6
+  }else if(mode==='live'){
+    b.d=Math.min(86,746/m.w,326/m.h);b.ox=440-m.w*b.d/2;b.oy=464-b.d*m.h;b.friends={}
+  }
+  Object.assign(b,{mode,dir:1,rot:0,target:null,hop:0,rideY:360,cross:0,bank:0,wait:.65});
+  if(mode==='live')jump8(b.pilot,440);
+  sfxDing();ui8()
+}
+function person8(c,x,y,key,t,s=1){
+  const r=residents.find(o=>o.key===key);
+  c.save();c.translate(x,y);c.scale(s,s);
+  drawResident(c,{...r,x:0,y:0,roomId:null,state:'idle',visible:true,prop:null,tucked:false,suitcase:false,inCar:false,diveT:0,chewT:0},t);c.restore()
+}
+function jump8(key,x,y=0){
+  const b=bench8;
+  const u=Math.floor((x-b.ox)/b.d),v=Math.floor((y-b.oy)/b.d);
+  const inWindow=y>0&&at8(b.model.parts,u,v)>=0;
+  const target=inWindow?[b.ox+(u+.5)*b.d,b.oy+(v+.5)*b.d]:b.model.parts.flatMap(p=>p.a).map(([u,v])=>[b.ox+(u+.5)*b.d,b.oy+v*b.d-4])
+   .sort((a,d)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(d[0]-x,d[1]-y))[0];
+  const old=b.friends[key];
+  if(inWindow){
+    for(const [k,friend] of Object.entries(b.friends))if(k!==key&&friend.window&&friend.x===target[0]&&friend.y===target[1]){
+      friend.y-=b.d/2+4;friend.window=false
+    }
+  }
+  b.friends[key]={window:inWindow,fx:old?.x??(x>440?795:72),fy:old?.y??476,x:target[0],y:target[1],f:0};
+  playTone(NB[residents.find(r=>r.key===key).num||1].note,.12,'triangle',.13)
+}
+function live8(c,t,dt){
+  const b=bench8;clouds7(c,t);
+  wash7(c,427,121,nightMode?'#315775':'#a6dc6a',nightMode?'#1f4163':'#5eb69c');
+  for(let i=0;i<12;i++)flower7(c,35+i*87,481+22*Math.sin(i),.78,i%3,t);
+  oval8(c,440,465,Math.max(94,b.model.w*b.d*.54),15,'#17436243');
+  blocksArt8(c,b.model.parts,b.ox,b.oy,b.d);
+  for(const [key,v] of Object.entries(b.friends)){
+    if(!v.window)continue;
+    const size=b.d*.90;
+    fill8(c,v.x-size/2,v.y-size/2,size,size,size*.25,nightMode?'#ffdb87':'#d0f4ff','#fff8db',2);
+    fill8(c,v.x-size/2,v.y+size*.37,size,size*.14,3,'#ffd177','#8d521b',1.4)
+  }
+  for(const [key,v] of Object.entries(b.friends)){
+    const prev=v.f;v.f=Math.min(1,v.f+dt*1.72);const f=v.f;
+    const list=Object.values(b.friends).filter(a=>a.x===v.x&&a.y===v.y),i=list.indexOf(v),s=clamp7(1.45-list.length*.1,.72,1.3);
+    const x=v.fx+(v.x-v.fx)*f+(i-(list.length-1)*.5)*Math.min(39,146/list.length),y=v.fy+(v.y-v.fy)*f-Math.sin(Math.PI*f)*Math.min(102,v.y-99);
+    if(f===1&&prev<1){sfxPop();spawnSparkles(x,y,'#ffdb77',7)}
+    if(v.window){
+      const u=Math.min(1.62,b.d/53);
+      helper7(c,x,y+Math.min(23,b.d*.31)-Math.sin(.006*t+v.x)*2,u,key,t)
+    }else person8(c,x,y,key,t,s)
+  }
+  cap7(c,219,14,441,'选个伙伴，点积木开一扇小窗','#1c7282')
+}
+function drive8(x){
+  const b=bench8,dx=clamp7(x,b.lo,b.hi)-b.x;
+  if(Math.abs(dx)>.08)b.dir=Math.sign(dx);b.x+=dx;b.rot+=dx/(b.mode==='car'?26:13);
+  if((b.x>=b.hi-4&&b.bank===0)||(b.x<=b.lo+4&&b.bank===1)){
+    b.bank=1-b.bank;b.cross++;sfxDing();spawnSparkles(b.x,b.rideY-61,'#fff389',15);
+    spawnFloat(b.x,b.rideY-86,'★ '+b.cross,'#fff080')
+  }
+}
+function grade8(x){
+  const {ox,oy,d,route:r}=bench8,j=clamp7((x-ox)/d-r.start-.5,0,r.ys.length-1),i=Math.floor(j);
+  return oy+d*(r.ys[i]+((r.ys[i+1]??r.ys[i])-r.ys[i])*(j-i))-6
+}
+function ride8(c,t,dt){
+  const b=bench8,bridge=b.mode==='bridge',m=b.model;
+  clouds7(c,t);
+  if(!drag.active){
+    if(b.wait>0){b.wait-=dt;if(b.wait<=0&&b.x<b.lo+12&&b.target==null)b.target=b.hi}
+    if(b.target!=null){const diff=b.target-b.x;drive8(b.x+Math.sign(diff)*Math.min(Math.abs(diff),dt*(bridge?163:208)));if(Math.abs(b.target-b.x)<.1)b.target=null}
+  }
+  b.hop=Math.max(0,b.hop-dt);
+  if(bridge){
+    const a=b.ox+b.route.start*b.d,z=a+b.route.ys.length*b.d;
+    wash7(c,409,139,nightMode?'#346c97':'#65e4ef',nightMode?'#113465':'#0f98c1');
+    for(let i=0;i<34;i++)fill8(c,(i*177+t*.03)%960-80,420+(i*39)%127,17+i%5*7,5,2,'#dfffff88');
+    const boatX=(t*.066)%1220-160;duckBoat7(c,boatX,476+Math.sin(.004*t)*4,.67,t);
+    for(let [l,r] of [[-20,b.ox],[b.ox+m.w*b.d,905]]){
+      const y=grade8(l);
+      fill8(c,l,y,r-l,580-y,21,'#a86b56','#764536',3);
+      fill8(c,l,y,r-l,34,13,'#8bd373','#458653',3);
+      for(let j=0;j<5;j++)fill8(c,l+(r-l)*(.14+(j%2)*.32),y+57+j*45,Math.min(77,(r-l)*.35),14,6,'#fac69455')
+    }
+    blocksArt8(c,m.parts,b.ox,b.oy,b.d);
+    const pts=[[-2,grade8(-2)],...b.route.ys.map((q,i)=>[a+(i+.5)*b.d,b.oy+q*b.d-6]),[882,grade8(882)]];
+    line8(c,pts,null,'#fff2c5',20);line8(c,pts,null,'#334863',15);
+    c.setLineDash([15,15]);line8(c,pts,null,'#ffdc73',3);c.setLineDash([]);
+    for(const x of [a,z]){const y=grade8(x);disk8(c,x,y+14,6,'#ffd368','#9a512a',2)}
+    b.rideY=grade8(b.x)-7
+  }else{
+    wash7(c,340,208,nightMode?'#3b5975':'#b3df70',nightMode?'#133754':'#6dc59d');
+    for(let i=0;i<9;i++)flower7(c,35+i*107,383,.73+.12*Math.cos(i*11),i%3,t);
+    fill8(c,-10,397,900,111,4,'#fff1d4');fill8(c,-10,404,900,97,4,'#50647c');
+    for(let i=0;i<11;i++)fill8(c,75*i+30,468,40,6,3,'#fff6da');
+    b.rideY=449
+  }
+  oval8(c,b.x,b.rideY,bridge?49:b.width*.5,8,'#102d4c42');
+  c.save();c.translate(b.x,b.rideY-Math.sin(Math.PI*b.hop/.53)*63);
+  if(bridge)c.rotate(Math.atan2(grade8(b.x+22)-grade8(b.x-22),44)*.89);
+  c.scale(b.dir,1);
+  if(bridge){
+    fill8(c,-33,-60,55,42,19,'#bfeefe','#225874',3);helper7(c,-1,-33,1.25,b.pilot,t);
+    fill8(c,-50,-38,98,28,12,'#e63746','#a02035',3);
+    fill8(c,31,-33,19,10,4,'#ffe67e','#fff8b7',2);fill8(c,-37,-33,41,5,2,'#ffb899');
+    for(const i of [-1,1])wheel7(c,i*28,-13,13,b.rot*b.dir)
+  }else{
+    const w=b.width,d=b.d,top=-56-m.h*d;
+    blocksArt8(c,m.parts,-m.w*d/2,top,d);
+    fill8(c,-w/2,-60,w,33,12,'#f07529','#a54129',3);fill8(c,-w/2+6,-54,w-13,7,3,'#ffe16a');
+    fill8(c,w/2-12,-54,16,14,5,'#fff594','#aa5d31',2);
+    const headX=m.parts.flatMap(p=>p.a).filter(p=>p[1]===0).map(a=>(a[0]+.5)*d-m.w*d/2).sort((a,b)=>Math.abs(a)-Math.abs(b))[0];
+    disk8(c,headX,top-16,32,'#d4faff','#315c80',4);helper7(c,headX,top+4,1.47,b.pilot,t);
+    for(let i of [-1,1])wheel7(c,i*(w*.5-25),-26,26,b.rot*b.dir)
+  }
+  c.restore();cap7(c,241,14,398,bridge?'沿着积木开过桥，再点另一头':'拖着开，点车跳一跳','#167080');
+  cap7(c,716,14,145,'★  '+b.cross,'#a55031')
+}
+// The same model is used for preparation, the countdown, flight, both landings and return.
+function blast8(){
+  const b=bench8;
+  enterScene('launchpad');
+  const r=residents.find(o=>o.key===b.pilot);
+  boardRocket(r);customFlight8={m:b.model,key:r.key};
+  Object.assign(launchpad,{phase:'countdown',countdown:5,countdownT:0,rocketX:357,rocketY:404,rocketVy:0,gangway:0,sneezeT:0});
+  sfxDing();showToast('带着你的作品飞向月球！',1300);updateUI()
+}
+function rocketArt8(c,m,key,x,y,d,t,hot,s=1){
+  const w=m.w*d,h=m.h*d;
+  c.save();c.translate(x,y);c.scale(s,s);
+  const span=Math.max(w,58);
+  fill8(c,-span/2,-12,span,14,6,'#394b68','#1c3551',2);
+  const count=span>170?3:span<80?1:2;
+  for(let i=0;i<count;i++){
+    const cx=span*((i+.5)/count-.5),l=45+Math.sin(t*.038+i)*9;
+    if(hot){
+      line8(c,[[cx-19,7],[cx-15,34],[cx,l+26],[cx+15,34],[cx+19,7]],'#ff7438');
+      line8(c,[[cx-11,9],[cx,l+7],[cx+11,9]],'#fff1a0')
+    }
+    fill8(c,cx-20,-2,40,13,4,'#788ca3',ink7,2);fill8(c,cx-23,9,46,7,3,'#e85342',ink7,2)
+  }
+  blocksArt8(c,m.parts,-w/2,-h-12,d);
+  const cockpitX=m.parts.flatMap(p=>p.a).filter(p=>p[1]===0).map(a=>(a[0]+.5)*d-w/2).sort((a,b)=>Math.abs(a)-Math.abs(b))[0];
+  disk8(c,cockpitX,-h-27,32,'#ecfcff',ink7,3.5);disk8(c,cockpitX,-h-27,25,'#94dcf0','#2b7699',3);
+  helper7(c,cockpitX,-h-10,1.25,key,t);c.restore()
+}
+function launch8(c,t){
+  const b=bench8,m=customFlight8?.m||b.model,prep=activeScene==='studio';
+  clouds7(c,t);wash7(c,412,136,nightMode?'#2e5762':'#97d588',nightMode?'#163357':'#4eaf94');
+  fill8(c,75,414,562,58,14,'#344867','#162f50',3);
+  fill8(c,55,405,602,27,10,'#91a4b9',ink7,4);
+  for(let i=0;i<15;i++)line8(c,[[88+i*37,410],[100+i*37,425]],null,'#ffdf74',8);
+  const d=Math.min(66,425/m.w,248/m.h);
+  const hot=!prep&&launchpad.phase==='liftoff';
+  rocketArt8(c,m,b.pilot,357,prep?388:launchpad.rocketY-16,d,t,hot);
+  if(prep){
+    fill8(c,666,350,126,124,25,ink7,'#fff',4);
+    disk8(c,729,362,78,'#ffd680',ink7,4);
+    disk8(c,729,358,65,'#ab2432');disk8(c,729,349,63,'#f24546','#fff',4);
+    txt8(c,'点火',729,350,32,'white');hint7(c,729,253,t);
+    cap7(c,221,14,438,'选好宇航员，按红色按钮发射','#644b9c')
+  }else{
+    disk8(c,727,202,76,'#243957','#ffdb87',6);
+    txt8(c,hot?'出发':String(launchpad.countdown),727,209,hot?46:87,'#ffec86');
+    if(hot)for(let i=0;i<8;i++)disk8(c,357+Math.sin(t*.005+i*2)*172,410+i*5,19+10*Math.cos(t*.004+i),'#fff7e4ad')
+  }
+}
+function flightSize8(){
+  const m=customFlight8.m,d=Math.min(46,255/m.w,181/m.h),scale=activeScene==='moon'?Math.min(.65,131/(m.w*d),91/(m.h*d+65)):.83;
+  return {d,scale,w:m.w*d*scale,h:(m.h*d+58)*scale}
+}
+function fly8(c,x,y,t,hot){const z=flightSize8();rocketArt8(c,customFlight8.m,customFlight8.key,x,y,z.d,t,hot,z.scale)}
+function catch8(st){
+  const z=flightSize8();return Math.abs(st.x-launchpad.rocketX)<Math.max(38,z.w/2+13)&&st.y<launchpad.rocketY+16&&st.y>launchpad.rocketY-z.h-10
+}
+function draw8(c,t,dt){
+  c.lineJoin='round';c.lineCap='round';c.clearRect(0,0,880,548);
+  if(activeScene==='bath'){washroom8(c,t,dt);return}
+  const mode=bench8.mode;
+  if(mode==='edit'){board8(c,t,dt);return}
+  if(mode==='live')live8(c,t,dt);
+  else if(mode==='rocket')launch8(c,t);
+  else ride8(c,t,dt);
+  cap7(c,15,14,164,'←  接着搭')
+}
+
+// A private curtained bathroom. Count bubbles using the visitor's own number.
+function toilet8(c,x,y,s=1,swirl=0){
+  c.save();c.translate(x,y);c.scale(s,s);
+  const rim='#367c9a',cer='#faffff',ice='#c5e8f5';
+  fill8(c,-72,-175,72,102,15,cer,rim,4);fill8(c,-76,-181,80,18,8,ice,rim,4);
+  fill8(c,-57,-166,40,27,11,swirl?'#73dfe8':'#428add',rim,3);line8(c,[[-37,-158],[-37,-147],[-45,-154],[-37,-147],[-29,-154]],null,'white',3.7);
+  fill8(c,-46,-63,77,59,12,ice,rim,4);fill8(c,-54,-18,98,18,8,cer,rim,4);
+  c.beginPath();c.moveTo(-54,-100);c.lineTo(93,-100);c.quadraticCurveTo(85,-37,17,-37);c.quadraticCurveTo(-53,-39,-54,-100);c.fillStyle=cer;c.fill();c.strokeStyle=rim;c.lineWidth=4;c.stroke();
+  oval8(c,18,-98,79,30,cer,rim,4);oval8(c,18,-98,60,18,'#67c9ec',rim,3);
+  c.save();c.translate(18,-97);c.scale(1,.27);c.rotate(swirl*12);
+  for(let i=0;i<3;i++){c.rotate(2*Math.PI/3);c.beginPath();c.arc(0,0,30+i*7,0,1.45);c.strokeStyle='#e9ffff';c.lineWidth=swirl?8:4;c.stroke()}
+  c.restore();c.restore()
+}
+function sink8(c,x,y,s=1,flow=0){
+  c.save();c.translate(x,y);c.scale(s,s);const rim='#387592';
+  fill8(c,-89,-97,178,98,12,'#3bb3b7',rim,4);
+  for(let i of [-1,1]){fill8(c,i*42-37,-80,74,72,8,'#76dacf',rim,2.5);disk8(c,i*22,-45,5,'#ffe696',rim)}
+  fill8(c,-101,-133,202,45,21,'#f5ffff',rim,4);oval8(c,0,-130,100,21,'#fff',rim,3);oval8(c,0,-130,69,13,'#9fdbef',rim,2);
+  const pts=[[34,-144],[34,-183],[0,-183],[0,-171]];
+  line8(c,pts,null,rim,19);line8(c,pts,null,'#c8ebf7',12);fill8(c,20,-205,31,16,6,'#fb7366',rim,3);
+  fill8(c,-97,-183,35,52,10,'#f797bd','#9b4981',3);fill8(c,-88,-192,17,10,3,'#fff',rim,2);line8(c,[[-84,-194],[-65,-194]],null,rim,5);disk8(c,-80,-161,8,'#fff');
+  if(flow){
+    for(let i=-1;i<=1;i++)line8(c,[[i*4,-163],[i*7,-130]],null,i?'#33bfeb':'white',4);
+    for(let i=0;i<6;i++)disk8(c,Math.sin(i*5+flow*4)*39,-122-13*Math.abs(Math.cos(i+flow*4)),6,'#f0ffff')
+  }
+  c.restore()
+}
+function bathTap8(p,from){
+  const a=bath8,{x,y}=p,key=bench8.pilot,n=residents.find(r=>r.key===key).num||3;
+  if(y<76&&x<186){enterScene('home');return}
+  if(a.phase==='closed')return;
+  const idx=a.bubbles.findIndex(q=>Math.hypot(q.x-x,q.y-y)<q.r+15);
+  if(idx!==-1){
+    const [q]=a.bubbles.splice(idx,1);a.pop++;
+    spawnSparkles(q.x,q.y,'#fff8b6',8);spawnFloat(q.x,q.y,String(a.pop),'#ffe841');playTone(375+a.pop*39,.16,'sine',.14);
+    if(!a.bubbles.length){a.phase='clean';sfxDing();spawnSparkles(a.x,301,'#fef485',28);showToast('✨ '+a.pop+' 个泡泡，洗干净啦！',1800)}
+    id8('blockCounter').textContent='🫧 '+a.pop+' / '+n;return
+  }
+  if(x<124&&y>135&&y<333&&!from){a.paper=a.paper>=3?0:a.paper+1;playTone(415+75*a.paper,.16,'triangle',.12);if(a.paper===3)sfxMeow();return}
+  if(x<378||(!from&&Math.abs(x-a.x)<74&&a.phase==='ready'&&y>235)){
+    if(a.phase==='flush'){
+      a.phase='washed';a.time=1.4;a.to=436;
+      for(let i=0;i<4;i++)afterPlay(()=>playTone(460-i*78,.19,'sine',.14),125*i);
+      spawnSparkles(248,294,'#cdf8ff',17)
+    }else if(a.phase!=='washed'||a.time<=0){
+      Object.assign(a,{to:237,phase:'closed',time:1.95,pop:0,bubbles:[],drip:0});sfxPop();ui8()
+    }
+  }else if(x>=500||from&&x>405||a.phase==='washed'||a.phase==='soap'){
+    if(a.phase==='flush'){hintBath8();return}
+    a.drip=2.6;a.to=572;playTone(594,.15,'sine',.13);
+    if(!a.bubbles.length){
+      a.phase='soap';a.pop=0;
+      for(let i=0;i<n;i++){
+        const col=i%5,row=Math.floor(i/5);
+        a.bubbles.push({x:332+92*col+(row?34:0),y:117+87*row,base:117+87*row,r:31+(i%3)*2,j:i})
+      }ui8()
+    }
+  }else {a.to=clamp7(x,348,548);sfxPop()}
+}
+function hintBath8(){sfxGentle();spawnSparkles(183,205,'#ffe257',17)}
+function washroom8(c,t,dt){
+  const a=bath8;const dark=nightMode;
+  wash7(c,0,548,dark?'#1b445e':'#adecde',dark?'#36617d':'#defff4');
+  for(let x=0;x<880;x+=63)for(let y=0;y<394;y+=63)
+    fill8(c,x+1,y+1,60,60,5,((x+y)/63)%2?'#ffffff29':'#e5ffff42');
+  fill8(c,0,360,880,42,2,dark?'#377697':'#79d7c7');fill8(c,0,360,880,6,2,'#fff');
+  wash7(c,398,150,dark?'#547da3':'#f2b773',dark?'#335777':'#ffdb98');
+  for(let i=0;i<4;i++)fill8(c,0,398+42*i,880,3,1,'#a76c4744');
+  fill8(c,152,407,541,89,45,'#198f9d');fill8(c,152,399,541,89,45,'#7be1dd','#fff6da',5);
+  for(let i=0;i<14;i++)fill8(c,198+i*34,415,9,55,4,'#ffffff64');
+  fill8(c,587,43,218,170,73,'#bff4ff','#fff',10);fill8(c,579,32,234,192,80,'#ffffff00','#428ca3',4);
+  for(let i of [0,1])line8(c,[[620+36*i,160],[684+36*i,75]],null,'#ffffff9e',15);
+  fill8(c,407,105,111,7,3,'#3a7897');fill8(c,421,109,80,117,7,'#f27689','#ab3b5e',2.5);
+  for(let i of [0,1])fill8(c,423,198+i*12,76,6,2,'#ffded4');
+  fill8(c,32,202,67,58+a.paper*38,7,'#fff','#6c98af',2.5);
+  for(let i=0;i<a.paper;i++){c.setLineDash([4,4]);line8(c,[[36,252+38*i],[94,252+38*i]],null,'#b3d8e0',2);c.setLineDash([])}
+  fill8(c,27,174,72,61,18,'#faffff','#6491ac',3);oval8(c,94,204,16,30,'#daeff3','#6491ac',3);oval8(c,94,204,7,14,'#9d7256');
+  if(a.paper===3)person8(c,73,417,'cat',t,2.35);
+  a.time=Math.max(0,a.time-dt);a.drip=Math.max(0,a.drip-dt);
+  if(a.phase==='closed'&&a.time<=0){a.phase='flush';a.to=403;sfxDing()}
+  a.x+=(a.to-a.x)*Math.min(1,dt*6);
+  oval8(c,234,401,106,14,'#2a496a2c');
+  toilet8(c,221,395,1.17,a.phase==='washed'?a.time:0);
+  sink8(c,699,403,1.04,a.drip);
+  const dragging=drag.active&&drag.kind==='person8'&&drag.moved;
+  if(a.phase!=='closed'||a.time>1.64)person8(c,dragging?drag.pointerW.x:a.x,dragging?drag.pointerW.y+34:419-8*Math.abs(Math.sin(.012*t))*Math.min(1,Math.abs(a.x-a.to)/20),bench8.pilot,t,2.8);
+  if(a.phase==='closed'&&a.time<=1.64){
+    fill8(c,101,95,273,332,24,'#247b8a','#fff',4);
+    for(let i=0;i<7;i++)fill8(c,104+38*i,96,37,326,16,i%2?'#41c7b7':'#60d8c8');
+    disk8(c,240,243,60,'#fff5d1','#fff',4);txt8(c,'♪  ♫',240,245+Math.sin(.009*t)*8,43,'#186885')
+  }
+  const hints={ready:'点马桶，或把小人拖过去',closed:'啦啦啦，拉好小帘子',flush:'按蓝色按钮冲水',washed:'打开水龙头洗手',soap:'点破泡泡，一起数一数',clean:'洗干净啦，换个小伙伴吧'};
+  cap7(c,15,13,164,'←  回小屋');cap7(c,244,491,392,hints[a.phase],'#195369');
+  if(a.phase==='ready')hint7(c,259,209,t);
+  if(a.phase==='flush'){disk8(c,178,216,32+Math.sin(.008*t)*4,'#ffe75326','#ffe051',5);hint7(c,178,157,t)}
+  if(a.phase==='washed')hint7(c,735,150,t);
+  for(const q of a.bubbles){
+    q.y=q.base+11*Math.sin(.002*t+q.j);disk8(c,q.x,q.y,q.r,'#4ec9f488','#fff',3.5);
+    disk8(c,q.x,q.y,q.r-4,'#efffff5c','#95e8ff',2);disk8(c,q.x-11,q.y-14,6,'#fff');disk8(c,q.x-19,q.y-4,3,'#fff');disk8(c,q.x+12,q.y+13,4,'#ffdcf6')
+  }
+}
 
     // Boot
     if (typeof location!=="undefined" && (location.protocol==="file:"||location.pathname==='/'||location.pathname.endsWith('/index.html'))) {
