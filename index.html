@@ -168,6 +168,42 @@
     </section>
 
     <section class="cards">
+      <a class="card" href="./sky-pals-ten.html" style="border-color:#2695e7;">
+        <div>
+          <div class="card-top">
+            <div class="icon-box" style="background:linear-gradient(155deg,#94e5ff,#3c96f5)" aria-hidden="true">
+              <svg width="62" height="62" viewBox="0 0 62 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M30 6v14m-6-6 6 6 6-6" stroke="#fff" stroke-width="5"/>
+                  <g stroke="#b7640b" stroke-width="2" fill="#ffca3e">
+                    <rect x="4" y="26" width="18" height="22" rx="5"/>
+                    <rect x="22" y="26" width="18" height="22" rx="5"/>
+                    <rect x="40" y="26" width="18" height="22" rx="5"/>
+                  </g>
+                  <circle cx="13" cy="36.5" r="7.2" fill="white"/>
+                  <text x="13" y="41" font-family="Arial,sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#ad5414">3</text>
+                  <path d="M27 33v2m8-2v2m-7 5q3 4 6 0" stroke="#173965" stroke-width="2.6"/>
+                  <circle cx="49" cy="36" r="4" fill="#ffdd79"/>
+                </g>
+              </svg>
+            </div>
+            <div>
+              <h2>数字方块 · 凑十乐园</h2>
+              <div class="tags">
+                <span class="tag" style="background:#dcf2ff;color:#1454a1;">✨ 新游戏</span>
+                <span class="tag">1–10 号伙伴</span>
+                <span class="tag">旋转 · 消行</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">数字小人从天而降！左右挪一挪，转个身，把一排 10 格拼满。看看能不能一次消掉两排？每消 5 排就能摘一颗星！</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-skypals">⭐ 摘星 0 颗</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
+
       <a class="card" href="./numberblocks-house-builder.html" style="border-color:#22c55e;">
         <div>
           <div class="card-top">
@@ -347,6 +383,8 @@
       const m = parseInt(localStorage.getItem("kids_arcade_wins_balance") || "0", 10);
       const z = parseInt(localStorage.getItem("kids_arcade_wins_maze") || "0", 10);
       const h = parseInt(localStorage.getItem("kids_arcade_wins_house") || "0", 10);
+      const sky = parseInt(localStorage.getItem("kids_arcade_wins_skypals") || "0", 10) || 0;
+      document.getElementById("w-skypals").textContent = `⭐ 摘星 ${sky} 颗`;
       document.getElementById("w-house").textContent = `⭐ 通关 ${h} 次`;
       document.getElementById("w-maze").textContent = `⭐ 通关 ${z} 次`;
       document.getElementById("w-sudoku").textContent = `⭐ 通关 ${s} 次`;
@@ -355,7 +393,7 @@
       document.getElementById("w-pizza").textContent = `⭐ 通关 ${p} 次`;
       document.getElementById("w-cube3d").textContent = `⭐ 通关 ${c} 次`;
       document.getElementById("w-balance").textContent = `⭐ 通关 ${m} 次`;
-      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z + h);
+      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z + h + sky);
     } catch (e) {}
   </script>
 </body>
