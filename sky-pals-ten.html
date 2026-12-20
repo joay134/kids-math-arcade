@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#74d6ff">
-<title>数字方块 · 凑十乐园</title>
+<title>数字方块 · 凑十乐园（变形版）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#74d6ff;width:100%;height:100%;font:800 16px/1.3 "PingFang SC","Microsoft Yahei",system-ui,sans-serif;color:#173965}
@@ -20,7 +20,24 @@ button,a{font:inherit;cursor:pointer;color:inherit;touch-action:none;border:0}
 .top svg{height:55%}
 #screen{padding:0 5px}
 .key{color:#fff;--hi:#58baff;--mid:#258aef;--lo:#1256b5;--edge:#0b4395;background:linear-gradient(var(--hi),var(--mid) 88%);border:3px solid white;border-radius:26%;box-shadow:0 5px 0 var(--lo),0 8px 0 var(--edge),0 11px 12px #17476636,inset 0 4px 0 #ffffff5c,inset 0 -5px 0 #07135916;text-shadow:0 2px 0 var(--lo);padding:0}
-.key svg{filter:drop-shadow(0px 3px 0px var(--lo))}
+.key:disabled{filter:grayscale(.65);opacity:.6}.key svg{filter:drop-shadow(0px 3px 0px var(--lo))}
+#morph{--hi:#48dfba;--mid:#09ae91;--lo:#057366;--edge:#09575a;gap:.38em; border-radius:22px}
+#morph svg{width:41%;height:60%}
+#morph.small{flex-direction:column;gap:0;border-radius:23%}
+#morph.small svg{height:49%;width:78%}
+#controls #modes{background:#fff;box-shadow:0 4px #225c9b55;border-radius:30px;gap:2px;padding:4px}
+#modes button{color:#436a8a;background:none;border-radius:50px;flex:1;min-width:0;padding:0 4px;height:100%;font-weight:900}
+#modes button[aria-pressed=true]{color:white;background:#2578df;box-shadow:inset 0 -3px #195eae}
+#modes #keep[aria-pressed=true]{background:#0bad8c;box-shadow:inset 0 -3px #087967}
+#undo,#swap{padding:0;background:transparent;border-radius:19px}
+#numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+#numbers button{min-height:54px;color:white;box-shadow:0 4px 0 var(--line);text-shadow:0 2px 1px var(--line);padding:0 4px;font-size:26px;display:flex;align-items:center;justify-content:space-evenly}
+#numbers svg{width:45%;height:41px}
+#numbers button:active{transform:translateY(2px)}
+#numbers button:disabled{opacity:.4}
+#picker .panel{width:min(355px,94%);padding:16px}
+#closePicker{padding:8px 26px;margin-top:4px}
+@media(max-height:445px){#picker .panel{padding:6px 10px}#numbers{gap:6px;margin:5px 0}#numbers button{min-height:42px}}
 #turn{--hi:#bb8afb;--mid:#9451e5;--lo:#7136bc;--edge:#492592}
 #drop{--hi:#ffcb47;--mid:#ff8d19;--lo:#e85d0a;--edge:#b3410f}
 #turn,#drop{flex-direction:column;gap:0;border-radius:23%}
@@ -49,23 +66,32 @@ button,a{font:inherit;cursor:pointer;color:inherit;touch-action:none;border:0}
 </head>
 <body>
 <main id="game">
-<canvas id="sky" aria-label="凑十游戏。左右拖动，点小人旋转，下滑落下。键盘用左右键移动，上键旋转，空格落下。"></canvas>
+<canvas id="sky" aria-label="凑十游戏。左右拖动，点小人变形，下滑落下。键盘用左右键移动，上键旋转，M 键变形，空格落下。"></canvas>
 <div id="controls">
 <a id="home" class="top" href="./index.html" aria-label="返回游戏大厅"></a>
 <button id="sound" class="top" aria-label="关闭音效"></button>
 <button id="pause" class="top" aria-label="暂停与速度"></button>
 <button id="screen" class="top" aria-label="全屏"></button>
+<div id="modes" role="group" aria-label="玩法"><button id="classic" aria-pressed="true">消行</button><button id="keep" aria-pressed="false">不消除</button></div>
+<button id="morph" class="key" aria-label="变形"></button>
+<button id="undo" aria-label="撤回上一块" hidden></button>
 <button id="swap" aria-label="交换下一个伙伴"></button>
 <button id="left" class="key" aria-label="左移"></button><button id="right" class="key" aria-label="右移"></button>
 <button id="turn" class="key" aria-label="旋转"></button><button id="drop" class="key hint" aria-label="落下"></button>
 </div>
 <div id="note" role="status" hidden></div><div id="announce" aria-live="polite" class="sr"></div>
+<div class="veil" id="picker" hidden>
+<section class="panel" role="dialog" aria-modal="true" aria-labelledby="chooseTitle">
+<h2 id="chooseTitle">选一个小伙伴</h2>
+<div id="numbers"><button id="number1" aria-label="选 1 号"></button><button id="number2" aria-label="选 2 号"></button><button id="number3" aria-label="选 3 号"></button><button id="number4" aria-label="选 4 号"></button><button id="number5" aria-label="选 5 号"></button><button id="number6" aria-label="选 6 号"></button><button id="number7" aria-label="选 7 号"></button><button id="number8" aria-label="选 8 号"></button><button id="number9" aria-label="选 9 号"></button></div>
+<button id="closePicker">返回</button>
+</section></div>
 <div class="veil" id="veil" hidden>
 <section class="panel" role="dialog" aria-modal="true" aria-labelledby="head">
 <h2 id="head">休息一下</h2>
 <p id="summary"></p>
 <div class="options"><button data-speed="0">等我放</button><button data-speed="1">慢慢落</button><button data-speed="2">快快落</button></div>
-<p id="help">左右拖动，点小人旋转，下滑落下。<br>横排填满就消掉，堆到顶就结束。<br>点下一位可交换，每消 5 排得一颗星。</p>
+<p id="help">左右拖动，点小人变形，下滑落下。<br>横排填满就消掉，堆到顶就结束。<br>点下一位可交换，每消 5 排得一颗星。</p>
 <button id="resume">继续玩</button>
 <button id="reset">重新开始</button>
 </section></div>
@@ -79,8 +105,14 @@ const random=n=>Math.floor(Math.random()*n);
 const copy=o=>JSON.parse(JSON.stringify(o));
 const read=(k,def)=>{try{const v=localStorage.getItem(k);return v==null?def:JSON.parse(v)}catch{return def}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const SAVE='kids_arcade_sky_pals_v1',STARS='kids_arcade_wins_skypals';
+const LEGACY='kids_arcade_sky_pals_v1',MODE='sky_pals_mode',STARS='kids_arcade_wins_skypals';
 const SPEED='sky_pals_speed',SOUND='sky_pals_sound';
+let build=read(MODE,'classic')==='keep';
+const slot=()=>build?'kids_arcade_sky_pals_v2_keep':'kids_arcade_sky_pals_v2_classic';
+const speedKey=()=>build?'sky_pals_build_speed':SPEED;
+const loadSpeed=()=>{const v=read(speedKey(),1);return [0,1,2].includes(v)?v:1};
+const session={},speeds={},historyLimit=120;
+let picking=false,flip=null,rimFlash=null;
 const empty=()=>Array.from({length:R},()=>Array(C).fill(0));
 const colors=[
  null,
@@ -93,11 +125,10 @@ const colors=[
  ['#abe879','#72cc43','#45a327','#277634'],
  ['#ff9cda','#fa67b4','#cf368a','#99336f'],
  ['#96afff','#657cf3','#4454d5','#323ba1'],
- ['#ffda62','#ffa926','#f37b0b','#bb4c0a']
 ];
 // Each body is rigid. Rotate each silhouette clockwise on the square lattice.
 const forms=[null],choices=[null];
-for(let n=1;n<=10;n++){
+for(let n=1;n<=9;n++){
  const row=Array.from({length:n},(_,i)=>[i,0]);
  const poses=forms[n]=[],bases=choices[n]=[];
  const family=(cells)=>{
@@ -119,9 +150,18 @@ for(let n=1;n<=10;n++){
  if(n===5){family([[0,0],[1,0],[2,0],[1,1],[1,2]]);family([[0,0],[0,1],[1,1],[2,1],[2,0]])}
  if(n===6)family([[0,0],[1,0],[1,1],[2,1],[2,2],[3,2]]);
  if(n===7)family([[0,0],[1,0],[2,0],[1,1],[0,2],[1,2],[2,2]]);
- if(n===10)family(row)
+ if(n===4)family([[0,0],[1,0],[2,0],[1,1]]);
+ if(n===8){
+   family([[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]]);
+   family([[0,0],[1,0],[2,0],[3,0],[4,0],[1,1],[2,1],[3,1]])
+ }
+ if(n===9){
+   family([[2,0],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2],[4,2]]);
+   family([[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[2,2],[2,3],[2,4]])
+ }
+ if(n>=5)family(row)
 }
-let state,speed=[0,1,2].includes(read(SPEED,1))?read(SPEED,1):1,audioOn=read(SOUND,true)!==false;
+let state,speed=loadSpeed(),audioOn=read(SOUND,true)!==false;
 let over=false,adjustments=0;
 let phase='play',started=false,paused=false,clock=0,phaseAt=0,gravity=0,locking=0,dropFrom=0,animY=0,animX=0,focusTime=0,flashRows=[],rowInfo=null,celebrate=null,confetti=[];
 let W=0,H=0,layout=null,held=null,pointer=null,again=false;
@@ -136,7 +176,7 @@ function floor(p){
 function born(n,i=0){
  return {n,i,x:Math.floor((C-forms[n][i].w)/2),y:0}
 }
-function put(p){const id=++state.uid;for(const [x,y] of coords(p))state.board[y][x]=id}
+function put(p){const id=++state.uid;if(p.n===1&&p.i%4)state.caps[id]=p.i%4;for(const [x,y] of coords(p))state.board[y][x]=id}
 function groups(board){
  // Recount each connected piece after a burst, so its face always matches its size.
  const arr=[],used=new Set();
@@ -157,7 +197,10 @@ let towers=[];
 function recount(){towers=groups(state.board)}
 function fullRows(){return state.board.flatMap((r,i)=>r.every(Boolean)?[i]:[])}
 function save(){
- if(phase==='play'&&state.p&&!over)write(SAVE,{...state,started})
+ if((phase==='play'&&state.p&&!over)||phase==='display'){
+    const record={...state,started,display:phase==='display'};
+    session[slot()]=copy(record);write(slot(),record)
+ }
 }
 function checkpoint(){
  // Settle an initiated drop before recording a pause or leaving the page.
@@ -174,29 +217,41 @@ function facts(p){
 function refresh(){rowInfo=facts(state.p)}
 function drawOne(){
  if(!state.bag.length){
-   const bag=[1,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,7,8,9,10];
+   const bag=[1,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,7,8,9];
    for(let i=bag.length-1;i>0;i--){const j=random(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
    state.bag=bag
  }
  const n=state.bag.shift();
- return {n,i:choices[n][random(choices[n].length)]}
+ const variants=choices[n];
+ return {n,i:variants[random(n>=5?variants.length-1:variants.length)]}
 }
 function spawn(){
  const next=state.next;state.next=drawOne();
  state.p=born(next.n,next.i);state.swapped=false;
  if(!can(state.p)){
+   if(build){
+     const alt=findRoom(next.n,next.i);
+     if(alt)state.p=alt;
+     else{
+       state.p=null;phase='display';flip=null;rowInfo=null;started=true;save();syncUI();
+       notice('搭到顶啦！可以换个小伙伴，或撤回一块',2600);return
+     }
+   }else{
    over=true;state.p=null;phase='over';
-   write(SAVE,null);write('sky_pals_opened',true);write('sky_pals_best',Math.max(+read('sky_pals_best',0)||0,state.lines));
+   delete session[slot()];write(slot(),false);write('sky_pals_opened',true);write('sky_pals_best',Math.max(+read('sky_pals_best',0)||0,state.lines));
    jingle('end');pauseGame(true);return
+   }
  }
  ready()
 }
 function ready(){
- phase='play';adjustments=0;gravity=locking=0;focusTime=clock;animX=state.p.x;animY=state.p.y;refresh();save()
+ phase='play';flip=null;adjustments=0;gravity=locking=0;focusTime=clock;animX=state.p.x;animY=state.p.y;refresh();save();syncUI()
 }
 function restart(emptyStart=false){
- over=false;state={board:empty(),uid:0,lines:0,bag:[2,5,1,3,4,6,7,2,8,1,9,10],p:born(3),next:{n:4,i:0},swapped:false};
- if(!emptyStart){
+ over=false;state={board:empty(),uid:0,lines:0,caps:{},history:[],bag:[2,5,1,3,4,6,7,2,8,1,9],p:born(3),next:{n:4,i:0},swapped:false};
+ if(build){
+   state.p=born(4,4);state.next={n:6,i:0};state.bag=[2,3,5,1,7,8,9,4,6];
+ }else if(!emptyStart){
  const seed=(n,x,y)=>put({n,i:forms[n].findIndex(f=>f.h===1),x,y});
  seed(3,0,11);seed(4,6,11);seed(2,0,10);seed(1,6,10);seed(2,8,9);
  // The middle ledge leaves exactly four spaces for the second friend.
@@ -207,21 +262,63 @@ function restart(emptyStart=false){
    state.p=born(n,choices[n][random(choices[n].length)]);
    state.next=drawOne();
  }
- recount();started=false;celebrate=null;confetti=[];flashRows=[];ready()
+ recount();started=false;celebrate=rimFlash=null;confetti=[];flashRows=[];ready()
+}
+// Independent boards; leave v1 untouched so reverting to it is always possible.
+function migrate(old){
+ if(!old)return null;
+ const out=copy(old);
+ out.bag=out.bag.filter(n=>n!==10);out.history=[];out.caps={};
+ for(const group of groups(out.board)){
+   if(group.n===10){
+     const [x,y]=group.cells[group.n-1];out.board[y][x]=++out.uid
+   }
+ }
+ for(const k of ['p','next']){
+   const p=out[k];
+   if(p.n===10){
+      // Replace a ten by a subset of its occupied cells, never overlap another tile.
+      const vertical=p.i%2;
+      if(p.i>=4){p.n=9;p.i=choices[9][choices[9].length-1]+vertical}
+      else{p.n=8;p.i=vertical}
+   }
+ }
+ return out
 }
 function restore(){
- let data=read(SAVE,null);
+ let data=session[slot()]?copy(session[slot()]):read(slot(),null);
+ over=false;releaseHold();pointer=null;confetti=[];flashRows=[];rimFlash=celebrate=flip=null;
+ speed=speeds[speedKey()]??loadSpeed();
  try{
+   if(data===null&&!build)data=migrate(read(LEGACY,null));
+   const valid=p=>p&&Number.isInteger(p.n)&&p.n>=1&&p.n<=9&&Number.isInteger(p.i)&&!!forms[p.n][p.i];
+   const realPiece=p=>valid(p)&&Number.isInteger(p.x)&&Number.isInteger(p.y);
+   const inBag=b=>Array.isArray(b)&&b.every(n=>Number.isInteger(n)&&n>=1&&n<=9);
+   const display=build&&!!data?.display;
    if(!data||!Number.isInteger(data.uid)||data.uid<0||!Number.isInteger(data.lines)||data.lines<0||data.board.length!==R||
      !data.board.every(r=>r.length===C&&r.every(v=>Number.isInteger(v)&&v>=0&&v<=data.uid))||
-     !Array.isArray(data.bag)||!data.bag.every(n=>Number.isInteger(n)&&forms[n])||!Number.isInteger(data.p?.x)||!Number.isInteger(data.p?.y)||![data.p,data.next].every(p=>Number.isInteger(p.n)&&Number.isInteger(p.i)&&shape(p)))throw 0;
-   state=data;if(!can(state.p)||fullRows().length)throw 0;
-   recount();if(towers.some(t=>t.n>10))throw 0;
-   started=!!data.started;ready()
+     !inBag(data.bag)||!valid(data.next)||(!display&&!realPiece(data.p)))throw 0;
+   data.history=build&&Array.isArray(data.history)?data.history.filter(e=>realPiece(e.p)&&valid(e.next)&&inBag(e.bag)&&Number.isInteger(e.id)&&e.id>0):[];
+   data.caps=data.caps&&typeof data.caps==='object'?data.caps:{};
+   state=data;
+   if((!display&&!can(state.p))||(!build&&fullRows().length))throw 0;
+   recount();if(towers.some(t=>t.n>9))throw 0;
+   if(build)state.lines=fullRows().length;
+   started=!!data.started;
+   if(display){phase='display';state.p=null;rowInfo=null;syncUI()}
+   else ready()
  }catch{restart(read("sky_pals_opened",false)===true)}
 }
+function switchMode(next){
+ if(next===build||picking)return;
+ if(!over)checkpoint();
+ paused=false;over=false;$('veil').hidden=true;$('controls').inert=false;
+ $('note').hidden=true;build=next;write(MODE,build?'keep':'classic');restore();
+ prior=undefined;gravity=locking=0;syncUI();render();jingle('help')
+}
+
 function wake(){if(!started){started=true;$('drop').classList.remove('hint')}}
-const active=()=>phase==='play'&&!paused;
+const active=()=>phase==='play'&&!paused&&!picking;
 function lockAdjustment(){
  if(locking>0&&adjustments<8){adjustments++;locking=0}
 }
@@ -235,6 +332,74 @@ function aim(col){
  const at=clamp(Math.round(col-shape(state.p).w/2),0,C-shape(state.p).w);
  while(state.p.x!==at&&move(Math.sign(at-state.p.x))){}
 }
+// Fit the next shape around the same centre. Never move a resting tile.
+function variantsFor(p){
+ if(p.n===1||p.n===2)return [(p.i+1)%4];
+ const types=choices[p.n],group=Math.floor(p.i/4);
+ let order=types.slice(group+1).concat(types.slice(0,group));
+ // Make the first example immediate both from a square and from a bar.
+ if(p.n===4&&group===1&&!p.morphed)order=[0,...order.filter(i=>i!==0)];
+ return order
+}
+function fitMorph(p){
+ const old=shape(p);
+ for(const i of variantsFor(p)){
+   const to=forms[p.n][i];
+   const x=clamp(p.x+Math.floor(old.w/2)-Math.floor(to.w/2),0,C-to.w);
+   const y=clamp(p.y+Math.floor(old.h/2)-Math.floor(to.h/2),0,R-to.h);
+   for(const [dx,dy] of [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1],[0,-2]]){
+     const q={n:p.n,i,x:x+dx,y:y+dy,morphed:true};
+     if(can(q))return q
+   }
+ }
+ return null
+}
+function morph(){
+ if(!active())return false;
+ const old=state.p,q=fitMorph(old);
+ if(!q){tone(210);notice('这里有点挤，挪一格再变吧');return false}
+ flip={t:clock,from:shape(old).a,x:animX,y:animY};
+ wake();state.p=q;animX=q.x;animY=q.y;focusTime=clock;
+ lockAdjustment();refresh();syncUI();save();jingle('magic');
+ $('announce').textContent=q.n+' 号变身，还是 '+q.n+' 格';return true
+}
+function findRoom(n,i,x=born(n,i).x){
+ const f=forms[n][i];
+ for(let d=0;d<=C;d++)for(const dx of (d?[d,-d]:[0])){
+   const p={n,i,x:clamp(x+dx,0,C-f.w),y:0};
+   if(can(p))return p
+ }
+ return null
+}
+function pickable(n){
+ const preferred=n===4?4:0;
+ const all=[preferred,...choices[n].filter(k=>k!==preferred)];
+ for(const k of all)for(let r=0;r<4;r++){
+   const p=findRoom(n,k+r);if(p)return p
+ }
+ return null
+}
+function selectNumber(n){
+ if(!build||n<1||n>9||paused||!['play','display'].includes(phase))return false;
+ const p=pickable(n);if(!p)return false;
+ hidePicker();state.p=p;state.swapped=false;
+ started=false;$('note').hidden=true;ready();jingle('help');return true
+}
+function undo(){
+ if(!build||paused||picking)return;
+ if(phase==='rest'||phase==='dropping')checkpoint();
+ const step=state.history.pop();
+ if(!step){notice('还没放下积木哦');return}
+ const {id,p}=step;
+ state.board=state.board.map(r=>r.map(v=>v===id?0:v));delete state.caps[id];
+ const fresh=findRoom(p.n,p.i,p.x);
+ state.p=fresh?{...p,...fresh}:{...p};state.next={...step.next};state.bag=[...step.bag];state.lines=fullRows().length;
+ state.swapped=false;releaseHold();pointer=null;started=false;
+ confetti=[];rimFlash=celebrate=null;$('note').hidden=true;
+ recount();ready();tone(550,.19,'triangle',.075,0,270)
+}
+
+
 function rotate(){
  if(!active())return;wake();
  const p=state.p,f=shape(p),i=p.i-p.i%4+(p.i+1)%4,t=forms[p.n][i];
@@ -244,9 +409,9 @@ function rotate(){
  const y0=p.y+(cw%2===0?Math.floor:Math.ceil)((f.h-t.h)/2);
  const x=clamp(x0,0,C-t.w),y=clamp(y0,0,R-t.h);
  for(const [dx,dy] of [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1],[0,-2]]){
-    const q={n:p.n,i,x:x+dx,y:y+dy};
+    const q={...p,i,x:x+dx,y:y+dy};
     if(can(q)){
-      state.p=q;animY=q.y;animX=q.x;focusTime=clock;lockAdjustment();refresh();jingle('turn');return true
+      state.p=q;flip=null;animY=q.y;animX=q.x;focusTime=clock;lockAdjustment();refresh();syncUI();jingle('turn');return true
     }
  }
  tone(184,.085);return false
@@ -257,6 +422,7 @@ function down(){
  return false
 }
 function swap(){
+ if(build){showPicker();return}
  if(!active())return;
  if(state.swapped){notice('放好这一个，就能再换啦');return}
  const p=state.p,s=state.next;
@@ -265,14 +431,29 @@ function swap(){
 }
 function drop(){
  if(!active())return;
- wake();releaseHold();pointer=null;phase='dropping';phaseAt=clock;
+ wake();releaseHold();pointer=null;flip=null;phase='dropping';phaseAt=clock;
  dropFrom=animY;state.p.y=floor(state.p);animX=state.p.x;
  tone(260,.14,'sine',.08,0,74)
 }
 function lock(){
- const p=state.p;put(p);state.p=null;recount();
+ const p=state.p;flip=null;
+ if(build){
+   state.history.push({id:state.uid+1,p:{...p},next:{...state.next},bag:[...state.bag]});
+   if(state.history.length>historyLimit)state.history.shift();
+ }
+ put(p);state.p=null;recount();
  flashRows=fullRows();phaseAt=clock;releaseHold();pointer=null;
  tone(134,.105,'triangle',.09,0,68);
+ if(build){
+   const added=flashRows.length-state.lines;
+   state.lines=flashRows.length;flashRows=[];phase='rest';
+   if(added>0){
+     rimFlash={t:clock,rows:fullRows().filter(y=>coords(p).some(cell=>cell[1]===y))};
+     for(const y of rimFlash.rows)burst(y);
+     $('announce').textContent='搭满 '+state.lines+' 排，积木都留下啦';jingle('line')
+   }
+   return
+ }
  if(flashRows.length){
    phase='flash';jingle('line');
    const add=flashRows.map(y=>coords(p).filter(z=>z[1]===y).length).sort((a,b)=>b-a)[0];
@@ -283,9 +464,11 @@ function lock(){
  }else phase='rest'
 }
 function clearRows(){
+ if(build)return;
  const k=flashRows.length,prev=state.lines;
  state.board=empty().slice(0,k).concat(state.board.filter((r,y)=>!flashRows.includes(y)));
  state.lines+=k;flashRows=[];recount();
+ for(const id of Object.keys(state.caps))if(!towers.some(a=>a.id===+id))delete state.caps[id];
  if(state.lines>(+read('sky_pals_best',0)||0))write('sky_pals_best',state.lines);
  if(Math.floor(state.lines/5)>Math.floor(prev/5)){
    const stars=Math.floor(state.lines/5)-Math.floor(prev/5);
@@ -296,7 +479,7 @@ function clearRows(){
  spawn()
 }
 function tick(dt){
- if(paused)return;clock+=dt;
+ if(paused||picking)return;clock+=dt;if(phase==='display')return;
  if(held&&clock>=held.t){held.t=clock+(held.d?112:68);held.d?move(held.d):down()}
  if(phase==='dropping'){
    const q=clamp((clock-phaseAt)/(95+12*(state.p.y-dropFrom)),0,1);
@@ -306,7 +489,7 @@ function tick(dt){
  else if(phase==='flash'){if(clock-phaseAt>640)clearRows()}
  else {
    const p=state.p;
-   if(started&&speed!==0){
+   if(started&&speed!==0&&(!flip||clock-flip.t>210)){
      const interval=speed===1?Math.max(710,1240-40*Math.floor(state.lines/5)):Math.max(235,675-55*Math.floor(state.lines/5));
      if(!can({...p,y:p.y+1})){
        locking+=dt;
@@ -434,8 +617,8 @@ function skyArt(){
  c.drawImage(bg,0,0,W,H);
  if(L.land){
    const z=Math.min(g/345,H/720);
-   balloon(g*.23+Math.sin(t*.7)*5,H*.398+Math.cos(t)*6,.76*z,'#fe6a64','#e64640');
-   balloon(W-g*.21,H*.495+Math.sin(t*.96)*5,.60*z,'#9c7aff','#663fc0');
+   balloon(g*.13+Math.sin(t*.7)*5,H*.504+Math.cos(t)*4,.46*z,'#fe6a64','#e64640');
+   balloon(W-g*.098,H*.405+Math.sin(t*.96)*5,.5*z,'#9c7aff','#663fc0');
    mill(W-g*.17,H*.765,.88*z,t*.36);
    for(let i=0;i<7;i++){
      const x=i<4?g*(.08+.27*i):W-g*(.09+.29*(i-4)),y=H*(.12+.03*(i%3)+.22*(i%2));
@@ -456,21 +639,23 @@ function tile(x,y,b,n,adj,emptyCenter){
    dot(50,49,17,'#360e5320');dot(50,46,17,'#ffffff30');curve(39,41,48,32,58,38,'#ffffff73',4)
  }
  if(!t&&!l)oval(19,18,7,4,'#fff9',null,0,-.5);
- if(n===10&&emptyCenter)star(50,47,20,'#fff9ba','#ee8c16');
+ 
  end()
 }
-function face(x,y,b,n,id,joy,live){
+function face(x,y,b,n,id,joy,live,costume){
  space(x,y,b/100);
  const blink=(clock+id*781)%3690<122&&!joy,look=live?1.8:Math.sin(id*63+clock*.002);
  const dark=colors[n][3],hi=colors[n][0];
  // Cat cheeks, lop ears, sprout or crown.
- if(n===3||n===6||n===9){
+ if(n===1&&costume===1){
+    for(const d of [-1,1]){oval(50+d*18,7,8,16,'#fff7df',dark,3,d*.18);oval(50+d*18,7,4,10,'#ff9aaf')}
+ }else if(n===3||n===6||n===9){
    for(const d of [-1,1]){
      space(50+d*27,24,1,d*.23);poly([[-12,3],[0,-19],[13,4]],hi,dark,4);poly([[-6,0],[0,-10],[6,0]],'#ff8991');end()
    }
  }else if(n===2||n===5||n===8){
    for(const d of [-1,1]){dot(50+d*29,17,12,hi,dark,3);dot(50+d*29,17,6,'#ffafae')}
- }else if(n===10){
+ }else if(n===1&&costume===2){
    poly([[30,20],[23,-1],[41,6],[50,-8],[59,6],[77,-1],[70,20]],'#ffeb5d','#d96617',4)
  }else{
    line(50,23,50,11,dark,3);oval(42,12,10,5,'#bbf674','#35875b',2,.44);oval(58,10,10,5,'#8cea78','#35875b',2,-.53)
@@ -478,7 +663,8 @@ function face(x,y,b,n,id,joy,live){
  for(const d of [-1,1]){
    const u=50+d*19;
    oval(50+d*31,63,9,5,'#ff5b73b0');
-   if(blink||joy)curve(u-10,48,u,joy?31:54,u+10,48,ink,5);
+   if(n===1&&costume===3){rect(u-17,30,34,27,10,'#2f3a60');line(u-6,46,u+1,35,'#98ccff',3);line(46,38,54,38,ink,4)}
+   else if(blink||joy)curve(u-10,48,u,joy?31:54,u+10,48,ink,5);
    else{
      oval(u,44,14.8,17,'#fffdf6',dark,1.6);oval(u+look,45+(live?3:0),8.2,11.3,'#152949');
      dot(u+look-2,41+(live?3:0),3.5,white)
@@ -494,9 +680,9 @@ function badge(x,y,b,n){
  const dark=colors[n][3];
  dot(x,y+b*.036,b*.325,dark);
  dot(x,y,b*.319,'#fffef5',dark,b*.042);
- label(String(n),x,y+.018*b,b*(n===10?.413:.488),dark,dark,.008*b)
+ label(String(n),x,y+.018*b,b*.488,dark,dark,.008*b)
 }
-function pal(cells,n,b,id,live=false,joy=false){
+function pal(cells,n,b,id,live=false,joy=false,costume=0){
  const set=new Set(cells.map(p=>p[0]+100*p[1]));
  const has=(x,y)=>set.has(x+100*y);
  const a=cells.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
@@ -504,11 +690,24 @@ function pal(cells,n,b,id,live=false,joy=false){
  if(a.length>=4&&a[1][1]===a[0][1]){f=a[1];v=a[0]}
  if(a.length===2){f=a[1];v=a[0]}
  if(a.length===3)v=a[0];
+ const morphing=live&&id===99&&flip&&!reduce&&clock-flip.t<230;
+ const mapped=new Map();
+ if(morphing){
+    const old=flip.from.slice();
+    const u=1-Math.pow(1-clamp((clock-flip.t)/230,0,1),3);
+    for(const point of a){
+       const dist=o=>(o[0]+flip.x-animX-point[0])**2+(o[1]+flip.y-animY-point[1])**2;
+       old.sort((x,y)=>dist(x)-dist(y));
+       const [ox,oy]=old.shift();
+       mapped.set(point,[(ox+flip.x-animX)*(1-u)+point[0]*u,(oy+flip.y-animY)*(1-u)+point[1]*u])
+    }
+ }
  for(const p of a){
-   const [x,y]=p;
+   const [x,y]=mapped.get(p)||p;
    tile(x*b,y*b,b,n,[has(x-1,y),has(x+1,y),has(x,y-1),has(x,y+1)],p!==f&&p!==v)
  }
- if(n===1)face((f[0]+.058)*b,(f[1]+.167)*b,b*.82,n,id,joy,live);else face(f[0]*b,f[1]*b,b,n,id,joy,live);
+ f=mapped.get(f)||f;v=mapped.get(v)||v;
+ if(n===1)face((f[0]+.058)*b,(f[1]+.167)*b,b*.82,n,id,joy,live,costume);else face(f[0]*b,f[1]*b,b,n,id,joy,live);
  if(n===1)badge((f[0]+.785)*b,(f[1]+.219)*b,b*.624,n);
  else badge((v[0]+.5)*b,(v[1]+.46)*b,b*1.12,n)
 }
@@ -522,9 +721,9 @@ function resize(){
  pointer=null;releaseHold();dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1,2300/Math.max(W,H)));
  cv.width=bg.width=Math.round(W*dpr);cv.height=bg.height=Math.round(H*dpr);
  const land=W/H>=1.16,expanded=!!realScreen()||pseudo;
- const s=clamp((land?H:W)*.071,40,56),top=s+clamp(H*.032,16,30);
+ const s=clamp((land?H:W)*.071,land&&W<500?35:40,56),top=s+clamp(H*.032,16,30);
  const room=land?H-Math.max(28,expanded?H*.034:H*.065):H-top-clamp(W*.203,64,111)-clamp(W*.2,65,120)-38;
- const b=Math.min(land?(W*.626)/C:(W-(expanded?20:34))/C,room/R);
+ const b=Math.min(land?Math.min(W*.626,W-2*Math.min(128,W*.302))/C:(W-(expanded?20:34))/C,room/R);
  const bw=b*C,bh=b*R,gutter=(W-bw)/2;
  const y=land?(H-bh)/2:top+(H-top-clamp(W*.2,65,120)-bh)*.63;
  const span=land?Math.min(gutter*.82,H*.447):Math.min(W-24,bw*1.5);
@@ -550,16 +749,25 @@ function resize(){
    const ay=H-padB-size/2;
    for(const [id,x] of [['left',left-size*.57],['right',left+size*.57],['turn',right-size*.57],['drop',right+size*.57]])
      pos(id,x,ay,size,size,clamp(size*.225,12,26));
-   const z=Math.min(span/260,H/671);
-   Object.assign(layout,{z,ay,keySize:size,py:H*.554,ny:H*.316,fy:H*.62});
+   const z=Math.min(span/260,H/705);
+   const ky=H*(H<=365?.327:.302),buttonH=clamp(59*z,42,77);
+   pos('modes',left,H*.409,Math.min(gutter-10,Math.max(126,230*z)),clamp(49*z,39,63),clamp(20*z,gutter<140?12:14,24));
+   pos('morph',right,H*.68,200*z,buttonH,clamp(24*z,16,27));
+   pos('undo',left,H*.608,222*z,135*z,17);
+   $('morph').classList.toggle('small',false);
+   Object.assign(layout,{z,ay,keySize:size,py:H*.608,ny:ky,fy:H*.521});
    pos('swap',right,layout.ny,216*z,193*z);
  }else{
-   const size=Math.min((W-50)/4,H*.109,108),ay=H-size/2-Math.max(14,H*.025);
+   const size=Math.min((W-48)/5,H*.109,108),ay=H-size/2-Math.max(14,H*.025);
    const by=(top+y)/2;
    const zw=Math.min(W*.45,242),z=Math.min(zw/200,(y-top-20)/78);
    Object.assign(layout,{z,by,ay,keySize:size,zw});
-   const gap=Math.min((W-size*4-20)/3,27);
-   for(const [i,id] of ['left','right','turn','drop'].entries())pos(id,W/2+(i-1.5)*(size+gap),ay,size,size,clamp(size*.23,14,22));
+   const gap=Math.min((W-size*5-20)/4,22);
+   const labelW=Math.min(260,W-2*(s+wide+pad+17));
+   pos('modes',W/2,topY,labelW,s,clamp(labelW*.101,12,22));
+   pos('undo',W/2-zw*.515,by,zw*.96,Math.max(42,77*z));
+   $('morph').classList.toggle('small',true);
+   for(const [i,id] of ['left','right','morph','turn','drop'].entries())pos(id,W/2+(i-2)*(size+gap),ay,size,size,clamp(size*.23,14,22));
    pos('swap',W/2+zw*.515,by,zw*.96,Math.max(42,77*z))
  }
  updateScreen();render()
@@ -576,7 +784,7 @@ function title(x,y,z,thin=false){
    space(0,59,1,-.045);
    for(const d of [-1,1])poly([[d*65,-9],[d*104,-8],[d*94,6],[d*104,22],[d*64,19]],'#165eaf','#11458f',2);
    rect(-77,-18,154,39,12,'#1f68cc','#1857a9',3);rect(-77,-20,154,36,11,'#2b80e7');
-   label('凑十乐园',0,-1,23,white,'#1665c6',2);star(-60,-1,9);star(60,-1,9);end()
+   label(build?'积木乐园':'凑十乐园',0,-1,23,white,'#1665c6',2);star(-60,-1,9);star(60,-1,9);end()
  }
  end()
 }
@@ -617,7 +825,14 @@ function board(){
      }
    }
  }
- for(const a of towers)pal(a.cells,a.n,b,a.id,false,phase==='flash'&&a.cells.some(z=>flashRows.includes(z[1])));
+ for(const a of towers)pal(a.cells,a.n,b,a.id,false,phase==='flash'&&a.cells.some(z=>flashRows.includes(z[1])),state.caps[a.id]||0);
+ if(rimFlash){
+   const k=(clock-rimFlash.t)/850;
+   if(k>=1)rimFlash=null;
+   else for(const r of rimFlash.rows){
+     c.save();c.globalAlpha=1-k;rect(1,r*b+2,bw-2,b-4,b*.11,null,'#fff46a',b*.09);end()
+   }
+ }
  if(p&&phase!=='over'){
     const f=shape(p),xx=animX*b,yy=animY*b;
     if(phase==='dropping'){
@@ -629,7 +844,20 @@ function board(){
     space(xx+f.w*b/2,yy+hover+f.h*b/2,1+pulse*.029);
     c.translate(-f.w*b/2,-f.h*b/2);
     for(const [u,v] of f.a)rect(u*b+1,v*b+3,b-2,b*.99,b*.14,'#255e892b');
-    pal(f.a,p.n,b,99,true,false);end();
+    pal(f.a,p.n,b,99,true,false,p.i%4);
+    if(flip){
+      const q=(clock-flip.t)/420;
+      if(q>=1)flip=null;
+      else if(!reduce){
+        c.save();c.globalAlpha=1-q;
+        for(let j=0;j<9;j++){
+          const a=TAU*j/9;
+          shine(b*(f.w/2+(f.w*.5+.35*q)*Math.cos(a)),b*(f.h/2+(f.h*.5+.35*q)*Math.sin(a)),b*.19,j%2?'#fff':'#ffe445')
+        }
+        end()
+      }
+    }
+    end();
     if(locking>0){
       const q=clamp(1-locking/(speed===1?1020:525),0,1);
       rect(xx+f.w*b*(1-q)/2,(p.y+f.h)*b-b*.111,f.w*b*q,b*.069,3,'#fff')
@@ -645,11 +873,11 @@ function board(){
    }
  }
  end();
- if(!started&&!paused&&p){
+ if(!started&&!paused&&p&&(!build||!state.uid)){
    const z=b/50;
    space(bw*.5,b*4.18,z);
    rect(-114,-24,228,49,25,'#2169a9',white,3);
-   label('拼满一排就消掉！',0,1,21,white);
+   label(build?'点小人，变个样！':'拼满一排就消掉！',0,1,21,white);
    end()
  }
  if(celebrate){
@@ -677,7 +905,7 @@ function upcoming(x,y,z,small){
  const n=state.next.n,f=shape(state.next),b=Math.min((small?98:173)/f.w,(small?60:98)/f.h,small?39:50);
  if(small){
    card(-94,-36,188,72,21);label('下一位',-54,-11,18,'#226096');
-   label(state.swapped?'已换':'⇄ 交换',-53,14,16,state.swapped?'#8b9caa':'#168777');
+   label(build?'选 1–9':state.swapped?'已换':'⇄ 交换',-53,14,16,state.swapped?'#8b9caa':'#168777');
    space(35-f.w*b/2,-f.h*b/2)
  }else{
    card(-104,-88,208,176,30);
@@ -685,7 +913,7 @@ function upcoming(x,y,z,small){
    label('下一位',0,-84,20,white);
    rect(-88,-56,176,106,15,'#e6f6ff');
    rect(-58,54,116,29,14,state.swapped?'#e3edf1':'#d4f6ed');
-   label(state.swapped?'已交换':'⇄  交换',0,68,17,state.swapped?'#798c96':'#097967');
+   label(build?'选 1 – 9 号':state.swapped?'已交换':'⇄  交换',0,68,17,state.swapped?'#798c96':'#097967');
    space(-f.w*b/2,-4-f.h*b/2+Math.sin(clock*.003)*2)
  }
  pal(f.a,n,b,33,true);end();end()
@@ -693,6 +921,20 @@ function upcoming(x,y,z,small){
 function meter(x,y,z,small){
  space(x,y,z);
  const n=state.lines%5,fade='#c4e1ed';
+ if(build){
+   const count=state.board.reduce((v,r)=>v+r.filter(Boolean).length,0);
+   if(small){
+     card(-94,-36,188,72,21);
+     label(count+' 格 · '+state.lines+' 排',0,-14,18,'#256296');
+     rect(-54,1,108,29,13,'#d4f6ed');label('↶  撤回',0,15,18,'#087967')
+   }else{
+     card(-111,-68,222,135,26);
+     label(phase==='display'?'搭到顶啦':count+' 格',0,-39,25,'#226096');
+     label('已拼满 '+state.lines+' 排',0,-9,18,'#416989');
+     rect(-78,12,156,41,18,'#d4f6ed');label('↶  撤回一块',0,32,20,'#087967')
+   }
+   end();return
+ }
  if(small){
    card(-94,-36,188,72,21);
    star(-69,-13,13);label(Math.floor(state.lines/5),-44,-12,22,'#9a521c');
@@ -713,15 +955,15 @@ function meter(x,y,z,small){
 function guidance(){
  const {z,right,fy}=layout;
  space(right,fy,z);
- card(-104,-49,208,98,22);
+ card(-104,-40,208,80,22);
  const p=rowInfo||{base:0,add:0},sum=p.base+p.add;
  const a=state.p?colors[state.p.n][2]:'#1fb399';
- label(phase==='flash'?'拼满啦！':'落下后这一排',0,-26,17,'#437195');
+ label(phase==='display'?'积木都留着啦':phase==='flash'?'拼满啦！':sum===10?(build?'满排也保留':'刚好 10 格！'):'这一排还差 '+(10-sum)+' 格',0,-17,19,'#226096');
  for(let i=0;i<10;i++){
    const col=i<p.base?'#51799b':i<sum?a:'#d9e9f1';
-   rect(-89+i*18,-6,15.5,20,4,col)
+   rect(-89+i*18,5,15.5,20,4,col)
  }
- label(sum===10?'刚好 10 格！':'还差 '+(10-sum)+' 格',0,32,19,sum===10?'#078674':'#255781');
+ 
  end()
 }
 function burst(y){
@@ -744,12 +986,12 @@ function render(){
  const {land,bw,bh,x,y,span,z,left,right,py,ny,by,zw,s,top}=layout;
  board();
  if(land){
-   title(left,H*.266,Math.min(z*1.085,span/243));
+   title(left,H*(H<=365?.226:.207),Math.min(z*1.02,span/246));
    meter(left,py,z,false);
    upcoming(right,ny,z,false);guidance()
  }else{
-   const w=Math.min(290,W-4*s-50);
-   title(W/2,top-s/2-4,Math.min(.915,w/235),true);
+   
+   
    meter(W/2-zw*.515,by,z,true);upcoming(W/2+zw*.515,by,z,true)
  }
  sparkles()
@@ -773,7 +1015,7 @@ function tone(f,d=.1,type='sine',volume=.07,delay=0,to=f){
  }catch{}
 }
 function jingle(k){
- const notes={line:[523,659,784,1047],star:[784,988,1175,1568,1319,1568],turn:[495,742],help:[392,495,587],end:[660,587,523,392,523]};
+ const notes={magic:[622,830,1047],line:[523,659,784,1047],star:[784,988,1175,1568,1319,1568],turn:[495,742],help:[392,495,587],end:[660,587,523,392,523]};
  notes[k].forEach((f,i)=>tone(f,k==='turn'?.14:.375,'sine',.085,(k==='turn'?.054:.097)*i))
 }
 const paths={
@@ -821,6 +1063,51 @@ async function fullscreen(){
  }
  updateScreen();resizeSoon()
 }
+function mini(n,i,fg,framed=false){
+ const f=forms[n][i],z=Math.min(14,82/f.w,38/f.h);
+ const ox=(86-f.w*z)/2,oy=(44-f.h*z)/2;
+ let svg='<svg viewBox="0 0 86 44" aria-hidden="true">';
+ for(const [x,y] of f.a)svg+='<rect x="'+(ox+z*x+.6)+'" y="'+(oy+z*y+.6)+'" width="'+(z-1.2)+'" height="'+(z-1.2)+'" rx="'+z*.18+'" fill="'+fg+'"/>';
+ if(!framed){
+   svg+='<path fill="#fff9a5" d="M10 2l2.5 6L19 10l-6.5 2.5L10 19l-2.5-6.5L1 10l6.5-2zM75 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>';
+ }
+ return svg+'</svg>'
+}
+function syncUI(){
+ const p=state.p,display=phase==='display';
+ $('classic').setAttribute('aria-pressed',String(!build));$('keep').setAttribute('aria-pressed',String(build));
+ $('undo').hidden=!build;
+ $('swap').setAttribute('aria-label',build?'选择数字伙伴':'交换下一个伙伴');
+ $('morph').innerHTML=p?mini(p.n,variantsFor(p)[0],white)+(p.n===1?'换装':'变形'):'变形';
+ $('morph').setAttribute('aria-label',p?.n===1?'换装':'变形');
+ for(const id of ['left','right','turn','drop','morph'])$(id).disabled=display;
+ $('drop').classList.toggle('hint',!started&&!display);
+ $('help').innerHTML=build?'点小人变形，按旋转换方向。<br>填满一排也会保留。点「选号」自己挑伙伴。<br>点「撤回」可以拿回上一块。':'点小人变形，按旋转换方向。<br>横排填满就消掉，每消 5 排得一颗星。<br>点下一位可交换，堆到顶就结束。'
+}
+function showPicker(){
+ if(!build||paused||picking)return;
+ if(phase==='rest'||phase==='dropping')checkpoint();
+ releaseHold();pointer=null;picking=true;
+ $('picker').hidden=false;$('controls').inert=true;
+ for(let n=1;n<=9;n++)$('number'+n).disabled=!pickable(n);
+ $('closePicker').focus({preventScroll:true})
+}
+function hidePicker(){
+ picking=false;$('picker').hidden=true;$('controls').inert=false;prior=undefined
+}
+for(let n=1;n<=9;n++){
+ const a=$('number'+n);
+ a.style.background='linear-gradient('+colors[n][0]+','+colors[n][2]+')';
+ a.style.setProperty('--line',colors[n][3]);
+ a.innerHTML=String(n)+mini(n,n===4?4:0,'white',true);
+ a.onclick=()=>selectNumber(n)
+}
+$('closePicker').onclick=hidePicker;
+$('picker').onclick=e=>{if(e.target===$('picker'))hidePicker()};
+$('classic').onclick=()=>{soundReady();switchMode(false)};
+$('keep').onclick=()=>{soundReady();switchMode(true)};
+$('undo').onclick=()=>{soundReady();undo()};
+
 function options(){
  for(const b of document.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',String(+b.dataset.speed===speed))
 }
@@ -832,6 +1119,7 @@ function pauseGame(open){
    save();options();$('head').textContent=over?'积木到顶啦！':'休息一下';
    const best=Math.max(+read('sky_pals_best',0)||0,state.lines);
    $('summary').textContent='这局 '+state.lines+' 排　★ '+Math.floor(state.lines/5)+'　最好 '+best+' 排';
+   if(build)$('summary').textContent='已搭 '+towers.length+' 块，拼满 '+state.lines+' 排';
    $('resume').textContent=over?'再玩一次':'继续玩';
    $('reset').hidden=over;$('reset').textContent='空场重开';
    $('resume').focus({preventScroll:true})
@@ -846,7 +1134,7 @@ $('reset').onclick=()=>{
  restart(true);pauseGame(false)
 };
 for(const b of document.querySelectorAll('[data-speed]'))b.onclick=()=>{
- speed=+b.dataset.speed;gravity=locking=0;write(SPEED,speed);options();soundReady();tone(390+speed*100)
+ speed=+b.dataset.speed;gravity=locking=0;speeds[speedKey()]=speed;write(speedKey(),speed);options();soundReady();tone(390+speed*100)
 };
 $('sound').onclick=()=>{audioOn=!audioOn;write(SOUND,audioOn);soundIcon();soundReady();jingle('turn')};
 $('screen').onclick=fullscreen;
@@ -868,7 +1156,7 @@ function keyButton(id,fn){
 }
 keyButton('left',e=>hold(-1,'left',e.pointerId));
 keyButton('right',e=>hold(1,'right',e.pointerId));
-keyButton('turn',rotate);keyButton('drop',drop);keyButton('swap',swap);
+keyButton('morph',morph);keyButton('turn',rotate);keyButton('drop',drop);keyButton('swap',swap);
 function gridPoint(e){
  const r=cv.getBoundingClientRect(),{x,y,b}=layout;
  return {x:(e.clientX-r.left-x)/b,y:(e.clientY-r.top-y)/b}
@@ -876,11 +1164,11 @@ function gridPoint(e){
 cv.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary||!active()||pointer)return;
  const a=gridPoint(e);
- if(!started&&Math.abs(a.x-5)<2.3&&Math.abs(a.y-4.18)<.6){soundReady();drop();return}
+ if(!started&&(!build||!state.uid)&&Math.abs(a.x-5)<2.3&&Math.abs(a.y-4.18)<.6){soundReady();build?morph():drop();return}
  if(a.x<0||a.x>C||a.y<0||a.y>R)return;
  e.preventDefault();soundReady();try{cv.setPointerCapture(e.pointerId)}catch{}
- const p=state.p,f=shape(p);wake();
- const on=a.x>=p.x-.19&&a.x<=p.x+f.w+.19&&a.y>=p.y-.19&&a.y<=p.y+f.h+.65;
+ const p=state.p,f=shape(p),hover=started?0:.5;wake();
+ const on=f.a.some(([x,y])=>a.x>=animX+x-.16&&a.x<=animX+x+1.16&&a.y>=animY+y-.16&&a.y<=animY+y+1.16+hover);
  pointer={...a,on,id:e.pointerId,drag:false,moved:false,startX:p.x,startY:p.y,at:clock,prev:a}
 });
 cv.addEventListener('pointermove',e=>{
@@ -901,7 +1189,7 @@ cv.addEventListener('pointerup',e=>{
  const p=state.p;
  if(dy>1.3&&Math.abs(dx)<dy*1.18&&clock-t.at<760){drop();return}
  if(!t.drag&&!t.moved&&Math.abs(dx)<.51&&Math.abs(dy)<.58){
-   if(t.on)rotate();
+   if(t.on)morph();
    else if(coords({...p,y:floor(p)}).some(([x,y])=>Math.floor(a.x)===x&&Math.floor(a.y)===y))drop();
    else aim(a.x)
  }
@@ -914,17 +1202,19 @@ let keyboardNav=false;window.addEventListener('pointerdown',()=>keyboardNav=fals
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='Tab'){keyboardNav=true;return}
+ if(picking){if(e.code==='Escape')hidePicker();else if(/^Digit[1-9]$/.test(e.code))selectNumber(+e.code.slice(-1));return}
  if(e.code==='Escape'||e.code==='KeyP'){
-   if(!e.repeat&&!over){if(pseudo){pseudo=false;updateScreen();return}pauseGame(!paused)}return
+   if(!e.repeat&&!over){if(pseudo){pseudo=false;updateScreen();resizeSoon();return}pauseGame(!paused)}return
  }
  if(paused)return;
  if(e.code==='Space'&&keyboardNav&&e.target?.matches?.('button,a'))return;
- const acts={ArrowLeft:()=>hold(-1,'left'),ArrowRight:()=>hold(1,'right'),ArrowUp:rotate,KeyX:rotate,ArrowDown:()=>hold(0),Space:drop,KeyC:swap,KeyF:fullscreen};
+ if(build&&/^Digit[1-9]$/.test(e.code)&&!e.repeat){selectNumber(+e.code.slice(-1));return}
+ const acts={KeyM:morph,KeyZ:undo,ArrowLeft:()=>hold(-1,'left'),ArrowRight:()=>hold(1,'right'),ArrowUp:rotate,KeyX:rotate,ArrowDown:()=>hold(0),Space:drop,KeyC:swap,KeyF:fullscreen};
  if(!Object.prototype.hasOwnProperty.call(acts,e.code))return;
  e.preventDefault();if(e.repeat)return;soundReady();acts[e.code]()
 });
 window.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','ArrowDown'].includes(e.code))releaseHold()});
-function away(){if(!paused&&started)pauseGame(true);releaseHold();pointer=null}
+function away(){if(picking)hidePicker();if(!paused&&started)pauseGame(true);releaseHold();pointer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
 window.addEventListener('pagehide',away);
 window.addEventListener('blur',()=>{releaseHold();pointer=null});
@@ -934,7 +1224,7 @@ for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEven
 window.addEventListener('resize',resizeSoon);
 window.visualViewport?.addEventListener('resize',resizeSoon);
 function loop(t){
- if(!paused&&(prior==null||t-prior>=(reduce||(!started&&!pointer)?30:16))){
+ if(!paused&&!picking&&(prior==null||t-prior>=(reduce||(!started&&!pointer)?30:16))){
    const delta=prior==null?0:Math.min(350,t-prior);
    prior=t;
    let left=delta;while(left>0&&!paused){const d=Math.min(left,48);tick(d);left-=d}
@@ -943,7 +1233,7 @@ function loop(t){
  requestAnimationFrame(loop)
 }
 restore();$('drop').classList.toggle('hint',!started);resize();
-if(started)pauseGame(true);
+if(started&&phase!=='display')pauseGame(true);
 requestAnimationFrame(loop);
 })();
 </script>
