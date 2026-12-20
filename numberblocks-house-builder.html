@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="数字小屋">
   <meta name="theme-color" content="#e2f2f3">
-  <title>数字小屋 v8.1 · 全屏自由工坊</title>
+  <title>数字小屋 v8.2 · 花园洋房</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -517,6 +517,27 @@ body:has(.theatre81){padding:env(safe-area-inset-top) env(safe-area-inset-right)
   .theatre81 .room-picker{grid-template-columns:repeat(7,minmax(0,1fr));padding:0}
   .theatre81 .tray-box{padding:0 0 2px}
 }
+.booklet-bar{grid-template-columns:repeat(6,minmax(0,1fr))}
+.book-btn.garden82{color:#985121;background:#fff2c3;border-color:#e4b965}
+.book-btn.garden82.active-free{color:#fff;background:#138074;border-color:#185856;box-shadow:0 2px #114543}
+.room-picker{grid-template-columns:repeat(8,minmax(0,1fr))}
+.room-btn.palette82{background:#295476;border-color:#284866;color:white;box-shadow:0 2px #102d49}
+.visit82 #partyBtn, .free81 #partyBtn{background:#178471;border-color:#156059;box-shadow:0 2px #125549;color:#fff}
+.theatre81.free81 .lego-actions .big-btn.party-btn{font-size:clamp(11px,1vw,16px)}
+.theatre81.free81 .party-btn::after{content:none}
+@media(min-aspect-ratio:17/10) and (min-height:575px) and (min-width:990px){
+  .theatre81.free81 .lego-actions .big-btn,.theatre81.free81 .mini-btn,.theatre81.free81 #bigScreen81,.theatre81.free81 #drawer81,.theatre81.free81 .room-btn{min-height:clamp(26px,calc(5.88dvh - 6px),58px)}
+  .theatre81.free81 .room-picker{gap:4px}
+  .theatre81.free81 .room-btn{font-size:clamp(11px,1vw,16px)}
+}
+@media(max-width:720px){
+ .room-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .book-btn.garden82{font-size:11px;padding:0;white-space:normal}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .theatre81 .room-picker{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+
     </style>
 </head>
 <body>
@@ -524,7 +545,7 @@ body:has(.theatre81){padding:env(safe-area-inset-top) env(safe-area-inset-right)
     <header class="topbar">
       <div class="nav-left">
         <a class="mini-btn" href="./index.html">🏠 游乐场</a>
-        <h1>数字小屋 · 自由工坊</h1>
+        <h1>数字小屋 · 花园洋房</h1>
       </div>
       <div class="nav-right">
         <span id="blockCounter">🔢 0 块</span>
@@ -591,7 +612,7 @@ body:has(.theatre81){padding:env(safe-area-inset-top) env(safe-area-inset-right)
 
     const WIN_KEY = "kids_arcade_wins_house";
     const DONE_KEY = "kids_arcade_house_v2_done";
-    const LEGACY_SAVE_KEY="kids_arcade_house_v4_saves", SAVE_KEY="kids_arcade_house_v8_saves"; // Backward-compatible with v4 saves!
+    const LEGACY_SAVE_KEY="kids_arcade_house_v4_saves", SAVE_KEY="kids_arcade_house_v82_saves"; // Backward-compatible with v4 saves!
 
     const DRAG_THRESHOLD_CSS = 10;
     const MAX_PARTICLES = 120;
@@ -1015,7 +1036,8 @@ function popMenu81(on){
   drawer81.setAttribute('aria-expanded',String(menu81))
 }
 function displayUI81(){
-  shell81.classList.toggle('free81',activeScene==='home'&&activeMode==='free');
+  shell81.classList.toggle('free81',activeScene==='home'&&home82()&&!live82);
+  shell81.classList.toggle('visit82',playing82());
   if(!editing81())forgetTouches81();
 }
 function applyScreen81(flag){
@@ -1122,7 +1144,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
     // ==================== CAMERA: AUTO-ZOOM + SMOOTH ROAD FOLLOW ====================
     function updateCameraTarget(focusX = null) {
-      if (!isDollhouseMode() || pieces.length === 0) {
+      if ((!isDollhouseMode() && !(playing82()&&!car.parked&&car.driverKey&&!lane82)) || pieces.length === 0) {
         cam.tZoom = 1; cam.tPanX = 0; cam.tPanY = 0; cam.basePanX = 0;
         return;
       }
@@ -1135,9 +1157,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
       const boxW = Math.max(280, maxX - minX);
       const boxH = Math.max(240, maxY - minY);
-      const z = Math.min(1.56, Math.max(1.16, Math.min((WORLD_W - 36) / boxW, (WORLD_H - 22) / boxH)));
-      const cx = (minX + maxX) / 2;
-      const cy = (minY + maxY) / 2;
+      const z = playing82()?1:Math.min(1.56,Math.max(1,Math.min((WORLD_W - 36) / boxW,(WORLD_H - 22) / boxH)));
+      const cx = playing82()?WORLD_W*.5:(minX + maxX) / 2;
+      const cy = playing82()?WORLD_H*.5:(minY + maxY) / 2;
       cam.tZoom = z;
       cam.basePanX = WORLD_W / 2 - cx * z;
       let targetPanX = cam.basePanX;
@@ -1209,12 +1231,13 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     function loadAllSaves() {
       if(temporaryHouses)return JSON.parse(temporaryHouses);
       try {
-        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("kids_arcade_house_v7_saves") || localStorage.getItem(LEGACY_SAVE_KEY) || "{}");
+        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("kids_arcade_house_v8_saves") || localStorage.getItem("kids_arcade_house_v7_saves") || localStorage.getItem(LEGACY_SAVE_KEY) || "{}");
         return raw && typeof raw === "object" ? raw : {};
       } catch { return {}; }
     }
 
     function resetCarState() {
+      lane82=null;
       car.pieceId = null;
       car.parked = true;
       car.x = 240;
@@ -1280,11 +1303,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       try {
         all._nightMode = nightMode; all._lastHouse=activeMode;
         all[activeMode] = {
-          v: 8,
+          v: 8,live82,lane82,
           step: currentStepIdx,
           pieces: pieces.map((p) => ({
             id: p.id, num: p.num, shapeIdx: p.shapeIdx, col: p.col, row: p.row,
-            cells: p.cells, room: p.room,
+            cells: p.cells, room: p.room,trim82:p.trim82,open82:p.open82,
             kitchen: p.kitchen ? { ...p.kitchen } : undefined,
             props: p.props ? { ...p.props } : undefined
           })),
@@ -1342,6 +1365,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       activeMode = modeId;
       const all = loadAllSaves();
       const saved = all[modeId];
+      plan82=bus82=null;lane82=saved?.lane82||null;
+      live82=home82()&&(saved?.live82??(modeId==='garden'));page82=0;
+      selectedRoom='garage';selectedNum=4;
       if(saved?.v7?.town) town = Object.assign(newTown(), saved.v7.town);
       if(saved?.v7?.riverBook) riverBook = saved.v7.riverBook;
       undoStack = [];
@@ -1487,6 +1513,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         initResidents(0);
       }
 
+      if(modeId==='garden'&&!Array.isArray(saved?.pieces))garden82();
+      if(home82()&&!pieces.length)live82=false;
       finishRestore();
       const book = getBooklet();
       if (book && currentStepIdx < book.steps.length) selectedNum = book.steps[currentStepIdx].num;
@@ -1622,9 +1650,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
       if (p.room === "roof") {
         ensureRoomProps(p);
-        const wmx = r.x + r.w / 2, wmy = r.y - 24;
+        const wmx = r.x + r.w / 2, wmy = Math.max(21,r.y - 22);
         const kiteX = r.x + r.w * p.props.kiteRelX;
-        const kiteY = r.y + r.h * p.props.kiteRelY;
+        const kiteY = Math.max(20,r.y+Math.max(-49,r.h*p.props.kiteRelY));
         return {
           ix, iy, iw, ih, small,
           windmill: { x: wmx, y: wmy, r: 22 },
@@ -1660,6 +1688,10 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         return { x: r.x + r.w * s[0], y: r.y + r.h * s[1] };
       }
       if (p.room === "living") {
+        if(r.h<=CELL){
+          const i=group.findIndex(a=>isCat?a.key==='cat':a.key!=='cat'&&a.slotIdx===slotIdx);
+          return {x:r.x+10+(r.w-20)*(Math.max(0,i)+.5)/Math.max(1,group.length),y:r.y+r.h-16}
+        }
         // Dedicated non-overlapping positions: Sofa backrest (Cat), Back Sofa (3), Front Rug (2)!
         if (isCat) return { x: r.x + r.w * 0.82, y: r.y + r.h - 42 };
         const slots = [
@@ -1682,6 +1714,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         const slots = [[0.20, 10], [0.80, 10], [0.36, 6], [0.64, 6], [0.50, 6]];
         const s = slots[slotIdx % slots.length];
         return { x: r.x + r.w * s[0], y: r.y + r.h - s[1] };
+      }
+      if(['bed','hall','stairs','road','door'].includes(p.room)){
+        const i=group.findIndex(a=>isCat?a.key==='cat':a.key!=='cat'&&a.slotIdx===slotIdx);
+        const ratio=(Math.max(i,0)+.5)/Math.max(1,group.length);
+        return {x:r.x+10+(r.w-20)*ratio,y:r.y+r.h-(p.room==='bed'?25:p.room==='road'?14:9)}
       }
       // Roof
       const slots = [0.50, 0.24, 0.76, 0.14, 0.86];
@@ -1734,6 +1771,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         const scale = Math.min(0.95, Math.max(0.45, (iw - 10) / 112));
         return { x: r.x + r.w / 2, y: r.y + r.h - 14 + car.bounceY, scale, parked: true };
       }
+      if(lane82&&activeScene==='home')return {x:car.x,y:lane82.y+car.bounceY,scale:.72,parked:false};
       return { x: car.x, y: ROAD_Y + car.bounceY, scale: 1.0, parked: false };
     }
 
@@ -1772,8 +1810,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     function getHomeSignposts() {
       const minHX = pieces.length ? Math.min(...pieces.map((p) => getPieceRect(p).x)) : 254;
       const maxHX = pieces.length ? Math.max(...pieces.map((p) => getPieceRect(p).x + getPieceRect(p).w)) : 564;
-      const leftX = Math.max(76, minHX - 68);
-      const rightX = Math.min(760, maxHX + 56);
+      const leftX = home82()?56:Math.max(76, minHX - 68);
+      const rightX = home82()?778:Math.min(760, maxHX + 56);
       const carLiftL = (!car.parked && Math.abs(car.x - (leftX + 29)) < 95) ? 16 : 0;
       const carLiftR = (!car.parked && Math.abs(car.x - (rightX + 29)) < 95) ? 16 : 0;
       const carLiftB = (!car.parked && Math.abs(car.x - (PARK_X + 74)) < 95) ? 16 : 0;
@@ -1975,6 +2013,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function parkCarInGarage() {
+      lane82=null;
       const gp = getGaragePiece();
       if (!gp) return;
       const r = getPieceRect(gp);
@@ -2103,6 +2142,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         }
       }
 
+      if(lane82&&!car.parked&&(car.x<lane82.left||car.x>lane82.right)){
+        car.x=clamp7(car.x,lane82.left,lane82.right);car.speed=0
+      }
       const movedDx = car.x - prevX;
       if (Math.abs(movedDx) > 0.05) {
         car.wheelRot += movedDx * 0.085;
@@ -2112,6 +2154,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function checkRoadPuddlesAndBump(prevX, curX) {
+      if(lane82)return;
       if (car.parked) return;
       const drv = residents.find((r) => r.key === car.driverKey);
       // 1. Puddles check!
@@ -2333,7 +2376,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function maybeRevealFreeModeResidents() {
-      if (activeMode !== "free" || pieces.length === 0) return;
+      if (!home82() || pieces.length === 0) return;
       const targetVisible = residents.length;
       const order = residents.map(r=>r.key);
       let newly = false;
@@ -2460,6 +2503,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function placeResidentInRoom(res, targetPiece) {
+      delete res.walk82;
+      if(['wall','window'].includes(targetPiece.room)){res.state=res.roomId?'performing':'idle';sfxGentle();return}
+
       // Cancel any pair/park/car membership cleanly
       pairAnims = pairAnims.filter((p) => p.aKey !== res.key && p.bKey !== res.key);
       if (parkState.swingResKey === res.key) parkState.swingResKey = null;
@@ -2490,6 +2536,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       if (prevPiece && prevPiece.id !== targetPiece.id) reassignRoomSlots(prevPiece.id);
       res.state = targetPiece.room === "elevator" ? "riding" : "performing";
       res.sleepT = 0;
+      if(targetPiece.room==='bed'&&(nightMode||targetPiece.props?.dim82)){res.tucked=true;res.state='sleeping';sfxSnore()}
       if(targetPiece.room==='toilet'){selectedResidentKey=null;saveCurrentHouse();openBath8(res.key);return}
       res.diveT = (targetPiece.room === "pool" && res.num === 3 && !nightMode) ? 1.1 : 0;
       targetPiece.activeAnim = 1.5;
@@ -2700,7 +2747,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
     // ==================== P1: WISH BUBBLES & GENTLE IDLE AUTONOMOUS LIFE ====================
     function updateWishesAndIdle(dt, now) {
-      if (!isDollhouseMode() && activeMode !== "free") return;
+      if (!isDollhouseMode() && !home82()) return;
       const visRes = residents.filter((r) => r.visible && r.arrived && r.state !== "dragging");
       if (visRes.length === 0) return;
 
@@ -3142,20 +3189,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       c.scale(1 + bump * 0.012, 1 + bump * 0.012);
       c.translate(-(rx + rw / 2), -(ry + rh / 2));
 
-      // Colored Numberblock outer tiles
-      p.cells.forEach(([col, row], idx) => {
-        const bx = GRID_X + col * CELL, by = GROUND_Y - (row + 1) * CELL;
-        rrect(c, bx + 1.5, by + 1.5, CELL - 3, CELL - 3, 10);
-        c.fillStyle = cellColor(p.num, idx); c.fill();
-        c.lineWidth = 2.4; c.strokeStyle = NB[p.num].border; c.stroke();
-        rrect(c, bx + 6, by + 5, CELL - 12, 10, 5);
-        c.fillStyle = "rgba(255,255,255,0.28)"; c.fill();
-      });
-
+      shellRoom82(c,p,r,time);
       if(p.room==='toilet'){
-        box7(c,ix,iy,iw,ih,8,'#adf3ea');
-        toilet8(c,ix+iw*(iw>85?.3:.5),iy+ih*.9,Math.min(iw>85?iw/335:iw/175,ih/205));
-        if(iw>85)sink8(c,ix+iw*.75,iy+ih*.9,Math.min(iw/414,ih/210),0);
+        if(ih>74)box7(c,ix+2,iy+ih-9,iw-4,7,3,'#4ba4b4');
+        toilet8(c,ix+iw*(iw>85?.3:.5),iy+ih-4,Math.min(iw>85?iw/335:iw/175,ih/205,.4));
+        if(iw>85)sink8(c,ix+iw*.75,iy+ih-4,Math.min(iw/414,ih/210,.38),0);
       }else if (p.room === "garage") {
         rrect(c, ix, iy + 6, iw, ih - 6, 10);
         c.fillStyle = nightMode ? "#334155" : "#475569"; c.fill();
@@ -3165,6 +3203,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         rrect(c, ix + 3, iy + 8, iw - 6, shutterH, 5);
         c.fillStyle = "#e2e8f0"; c.fill();
 
+        for(let j=6;j<shutterH;j+=6)stick82(c,ix+4,iy+7+j,ix+iw-4,iy+7+j,'#a3b1c4',1);
         // P1-5.1 Water Hose (left) & Yellow Sponge (right) strictly inside Garage!
         if (lay.hose && !(drag.active && drag.kind === "item" && drag.itemData?.type === "hose")) {
           c.strokeStyle = "#0ea5e9"; c.lineWidth = 3.5;
@@ -3244,10 +3283,12 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
       } else if (p.room === "kitchen") {
         const k = p.kitchen;
-        rrect(c, ix, iy + 2, iw, ih - 4, 10);
-        c.fillStyle = nightMode ? "#fef08a" : "#fffbeb"; c.fill(); c.strokeStyle = "#ffffff"; c.lineWidth = 2.8; c.stroke();
-        rrect(c, ix + 3, lay.counterTop, iw - 6, lay.cntH, 5); c.fillStyle = "#f59e0b"; c.fill();
-        c.fillStyle = "#78350f"; c.fillRect(ix + 3, lay.counterTop - 1, iw - 6, 3.5);
+        box7(c,ix+3,lay.counterTop,iw-6,lay.cntH,2,'#429585','#24665b',1.6);
+        for(let part=0;part<Math.floor((iw-6)/25);part++){
+          const start=ix+4+part*25;box7(c,start,lay.counterTop+2,23,lay.cntH-3,2,'#82c8a8');
+          box7(c,start+8,lay.counterTop+4,8,2,1,'#236459')
+        }
+        box7(c,ix,lay.counterTop-2,iw,4,1,'#9d5838',timber82,1);
 
         // Egg & Milk (bounded inside room!)
         if (lay.egg && !k.hasEgg && !k.cakeReady && !(drag.active && drag.itemData?.type === "egg")) {
@@ -3309,9 +3350,6 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
       } else if (p.room === "living") {
         const lp = p.props;
-        rrect(c, ix, iy + 2, iw, ih - 4, 10);
-        c.fillStyle = nightMode ? (lp.lampOn ? "#fde68a" : "#475569") : "#fefce8"; c.fill();
-        c.strokeStyle = "#ffffff"; c.lineWidth = 2.8; c.stroke();
 
         // P1-5.5 Interactive 5-Channel Animated TV!
         if (lay.tv) {
@@ -3364,8 +3402,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         // Bouncy Sofa
         const sf = lay.sofa;
         const sfBounce = p.gagTimer > 0 ? -Math.abs(Math.sin(time * 0.035)) * 6 : 0;
-        rrect(c, sf.x, sf.y + sfBounce, sf.w, sf.h, 6); c.fillStyle = "#ec4899"; c.fill();
-        rrect(c, sf.x + 5, sf.y - 7 + sfBounce, sf.w - 10, 9, 4); c.fillStyle = "#f472b6"; c.fill();
+        const sy=sf.y+sfBounce;
+        box7(c,sf.x,sy-10,sf.w,28,7,'#cb5165','#953448',1.8);
+        for(let j=0;j<3;j++)box7(c,sf.x+2+j*(sf.w-4)/3,sy-9,(sf.w-4)/3,17,4,'#ff9c8a','#d96770',1);
+        box7(c,sf.x+3,sy+4,sf.w-6,9,4,'#ffb39e');
+        for(const x of [sf.x-1,sf.x+sf.w-7])box7(c,x,sy+1,8,15,3,'#eb6e78','#b34155',1.2);
 
         // Draggable Throw Pillow on Sofa
         if (lp.pillowAvailable && !(drag.active && drag.itemData?.type === "pillow" && drag.itemData.roomId === p.id)) {
@@ -3391,16 +3432,10 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         }
 
       } else if (p.room === "roof") {
-        const rp = p.props;
-        c.beginPath(); c.moveTo(rx - 8, ry + rh); c.lineTo(rx + rw / 2, ry - 18); c.lineTo(rx + rw + 8, ry + rh); c.closePath();
-        c.fillStyle = "#ef4444"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#991b1b"; c.stroke();
-        c.fillStyle = nightMode ? "#fde047" : "#e0f2fe";
-        c.beginPath(); c.arc(rx + rw / 2, ry + rh * 0.56, Math.min(16, rw * 0.18), 0, Math.PI * 2); c.fill();
-        c.strokeStyle = "#fff"; c.lineWidth = 2.6; c.stroke();
-
+        const rp=p.props;
         // Swipeable Windmill!
         const wm = lay.windmill;
-        c.strokeStyle = "#475569"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(wm.x, ry - 14); c.lineTo(wm.x, wm.y); c.stroke();
+        c.strokeStyle = "#475569"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(wm.x, ry + 3); c.lineTo(wm.x, wm.y); c.stroke();
         c.save(); c.translate(wm.x, wm.y); c.rotate(rp.windmillAngle);
         ["#facc15","#38bdf8","#22c55e","#ec4899"].forEach((col) => { c.rotate(Math.PI / 2); c.fillStyle = col; rrect(c, -3.5, -17, 7, 17, 3.5); c.fill(); });
         c.fillStyle = "#fff"; c.beginPath(); c.arc(0, 0, 3.8, 0, Math.PI * 2); c.fill(); c.restore();
@@ -3419,15 +3454,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         }
       }
 
-      // Corner Numberblock face badge
-      if (p.room !== "elevator" && p.room!=="toilet") {
-        const fs = isDollhouseMode() ? 24 : 32;
-        rrect(c, rx + 3, ry + 3, fs, fs, 7);
-        c.fillStyle = cellColor(p.num, p.cells.length - 1); c.fill();
-        c.lineWidth = 1.8; c.strokeStyle = "#ffffff"; c.stroke();
-        drawNbCornerBadge(c, rx + 3, ry + 3, fs, p.num, blink);
-      }
-
+      finishRoom82(c,p,r,time);
       if (highlightStyle === "target") {
         rrect(c, rx + 2, ry + 2, rw - 4, rh - 4, 12);
         c.fillStyle = "rgba(250, 204, 21, 0.25)"; c.fill();
@@ -3447,7 +3474,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       const roomType = roomP ? roomP.room : null;
       const isDragging = res.state === "dragging";
       const isSelected = selectedResidentKey === res.key;
-      const isSleeping = !seated && res.state === "sleeping";
+      const isSleeping=!seated&&!res.walk82&&res.state!=='startled'&&res.state!=='dragging'&&(roomType==='bed'?!!roomP.props.dim82||nightMode:res.state==='sleeping');
       const isStartled = !seated && res.state === "startled";
       const isSwimming = !seated && res.state === "swimming";
       const isChewing = res.chewT > 0;
@@ -3455,6 +3482,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
       c.save();
       let hopY = 0;
+      if(res.walk82&&!seated)hopY=-Math.abs(Math.sin(time*.018))*5;
       if (seated) {
         // Gentle seat bounce + multi-passenger laugh/wave!
         if (opts.multiOcc && Math.sin(time * 0.005 + res.num) > 0.7) hopY = -2.5;
@@ -3475,7 +3503,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         c.rotate((opts.leanTilt || 0) * 0.18 * (opts.carDir || 1));
       } else {
         // Subtle anti-crowding scale when 5-6 share a small room
-        const crowdSc = matesCount>5 ? .63 : (matesCount >= 5 && roomType === "living") ? 0.85 : 1.0;
+        const crowdSc = roomP&&getPieceRect(roomP).h<85?(matesCount>3?.55:.76):matesCount>5 ? .63 : (matesCount >= 5 && roomType === "living") ? 0.85 : 1.0;
         c.scale(crowdSc, crowdSc);
         if (isSwimming) c.rotate(res.swimDir * 0.35);
       }
@@ -3517,6 +3545,10 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         }
         if (roomType === "kitchen" || res.milkMustacheT > 0) {
           c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(0, hy + 4.5, 5.5, 2.6, 0, 0, Math.PI * 2); c.fill();
+        }
+        if(isSleeping&&roomType==='bed'){
+          box7(c,-13,-15,26,15,6,'#8c87d7','#564995',1.5);box7(c,-13,-16,26,5,3,'#e1e8ff');
+          text7(c,'z',15,-33-Math.sin(time*.003)*2,12,'#ffefae');
         }
         drawWishBubbleIfActive(c, res, hy - 22, time);
         c.restore();
@@ -3560,7 +3592,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
 
       // Cozy Blanket / Tucked / Pool Towel
-      if (!seated && (res.tucked || (isSleeping && roomType === "living") || (nightMode && roomType === "pool") || (res.prop === "blanket" && roomType === "roof"))) {
+      if (!seated && ((res.tucked&&roomType!=="bed") || (isSleeping && ["living","bed"].includes(roomType)) || (nightMode && roomType === "pool") || (res.prop === "blanket" && roomType === "roof"))) {
         const breath = Math.sin(time * 0.004 + num) * 1.5;
         rrect(c, -12, -14 - breath, 24, 14 + breath, 5);
         c.fillStyle = roomType === "pool" ? "#e0f2fe" : "#a5b4fc"; c.fill(); c.strokeStyle = "#6366f1"; c.lineWidth = 1.6; c.stroke();
@@ -3760,6 +3792,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function enterScene(target) {
+      for(const r of residents)delete r.walk82;
+      bus82=null;
       const prevScene = activeScene;
       if(prevScene==='home' && target!=='home'){town.homeNum=selectedNum;town.homeShapes={...shapeIndices}}
       if(target==='home' && town.homeShapes)Object.assign(shapeIndices,town.homeShapes);
@@ -3787,11 +3821,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         Object.assign(cam,{tZoom:1,zoom:1,tPanX:0,panX:0,tPanY:0,panY:0});
         enterTrip();
        } else if (target === "home") {
-        if(!getGaragePiece()||(!isDollhouseMode()&&activeMode!=='free')){
+        if(!getGaragePiece()||(!isDollhouseMode()&&!home82())){
           car.driverKey=null;car.passengerKeys=[];car.engineState="off";
           for(const r of residents)if(r.inCar)Object.assign(r,{inCar:false,carRole:null,carState:null,x:r.homeX,tx:r.homeX,y:YARD_Y,ty:YARD_Y,state:'idle'});
         }
-        if(!isDollhouseMode() && activeMode!=="free")residents.forEach(r=>{if(!r.roomId && !r.inCar)r.visible=false});
+        if(!isDollhouseMode() && !home82())residents.forEach(r=>{if(!r.roomId && !r.inCar)r.visible=false});
         // Bring any rocket crew cleanly back onto yard/car so no resident disappears!
         if (launchpad.crewKeys.length > 0) {
           launchpad.crewKeys.forEach((k) => {
@@ -5404,7 +5438,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     let lastFrameMs = performance.now();
     document.addEventListener("visibilitychange", () => {
       isPageHidden = document.hidden; if(isPageHidden){forgetTouches81();if(drag.active)cancelHold()}
-      if (!isPageHidden) lastFrameMs = performance.now();
+      if (!isPageHidden){
+        lastFrameMs = performance.now();for(const r of residents)if(r.walk82)r.walk82.last=lastFrameMs
+      }
     });
 
     function render(now) {
@@ -5573,7 +5609,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       } else { weather.type = "clear"; }
 
       // Free mode auto-invite
-      if (activeMode === "free" && pieces.length > 0 && lastBuildTime > 0 && now - lastBuildTime > 5000) {
+      if (home82() && pieces.length > 0 && lastBuildTime > 0 && now - lastBuildTime > 5000) {
         residents.forEach((r) => {
           if (!r.visible) {
             r.visible = true; r.state = "entering"; r.suitcase = true;
@@ -5593,9 +5629,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
           for (const r of residents) {
             if (r.visible && !r.inCar && r.state !== "dragging" && r.state !== "startled" && r.state !== "chewing" && r.roomId) {
               const p = pieces.find((x) => x.id === r.roomId);
-              if (p && (p.room === "living" || p.room === "garage" || p.room === "elevator")) {
+              if (p && (p.room === "living" || p.room === "garage" || p.room === "bed" || p.room === "elevator")) {
                 r.state = "sleeping"; r.sleepT += dt;
-                if (p.room === "living" && r.sleepT > 2) sfxSnore();
+                if ((p.room === "living" || p.room==="bed") && r.sleepT > 2) sfxSnore();
               }
             }
           }
@@ -5633,8 +5669,10 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
           res.diveT = Math.max(0, res.diveT - dt * 1.4);
           if (res.diveT === 0) { sfxSplash(); spawnSparkles(res.x, res.y - 10, "#38bdf8", 14); }
         }
+        if(res.state==='dragging')delete res.walk82;
         if (!res.visible || res.state === "dragging") continue;
 
+        if(step82(res,now))continue;
         // 1. In-Car Resident -> Locked strictly to Car Parent-Child Seat Coordinates!
         if (res.inCar) {
           const occ = getCarOccupantKeys().find((x) => x.key === res.key);
@@ -5725,8 +5763,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
             ctx.beginPath(); ctx.moveTo(shootingStar.x, shootingStar.y); ctx.lineTo(shootingStar.x - 36, shootingStar.y - 12); ctx.stroke();
           }
         }
-        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(620, 118, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#1e1b4b"; ctx.beginPath(); ctx.arc(630, 113, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(180, 79, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1e1b4b"; ctx.beginPath(); ctx.arc(190, 74, 19, 0, Math.PI * 2); ctx.fill();
       } else {
         if (weather.type === "rainbow") {
           ["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#6366f1","#a855f7"].forEach((col, i) => {
@@ -5735,8 +5773,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
           });
           ctx.globalAlpha = 1;
         }
-        ctx.fillStyle = "rgba(253,224,71,0.35)"; ctx.beginPath(); ctx.arc(780, 70, 34, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(780, 70, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(253,224,71,0.35)"; ctx.beginPath(); ctx.arc(180, 79, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(180, 79, 22, 0, Math.PI * 2); ctx.fill();
         for (const cl of clouds) {
           cl.x += cl.v * dt; if (cl.x > 1120) cl.x = -180;
           ctx.fillStyle = "rgba(255,255,255,0.85)";
@@ -5749,6 +5787,11 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       ctx.beginPath(); ctx.ellipse(150, GROUND_Y + 8, 280, 56, 0, Math.PI, 0); ctx.ellipse(740, GROUND_Y + 10, 290, 62, 0, Math.PI, 0); ctx.fill();
       ctx.fillStyle = nightMode ? "#166534" : "#4ade80";
       ctx.fillRect(-350, GROUND_Y, 1750, 260);
+      landscape82(ctx,now);
+      ctx.fillStyle=nightMode?'#17575a':'#71c870';ctx.fillRect(-350,466,1750,170);
+      ctx.fillStyle=nightMode?'#37445d':'#d1ad86';ctx.fillRect(-350,504,1750,27);
+      for(let i=-345;i<1270;i+=39)box7(ctx,i,505,37,24,3,nightMode?'#505674':'#ffe0aa');
+      ctx.fillStyle=nightMode?'#1f6963':'#95d962';ctx.fillRect(-350,531,1750,4);
       // Asphalt Driveway Road
       ctx.fillStyle = nightMode ? "#334155" : "#94a3b8";
       ctx.fillRect(-350, GROUND_Y + 10, 1750, 28);
@@ -5768,12 +5811,14 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
 
       // v5.1 Raised Non-Overlapping Roadside Signposts (above car + auto-lift when car approaches!)
-      if (isDollhouseMode()) {
+      if (isDollhouseMode()||playing82()) {
         for (const sp of getHomeSignposts()) {
           ctx.save();
           // Wooden post down to grass
+          if(!['bridge_quick','launch_quick','park_launch'].includes(sp.id)){
           ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(sp.x + sp.w / 2, sp.y + sp.h); ctx.lineTo(sp.x + sp.w / 2, GROUND_Y + 4); ctx.stroke();
+          }
           rrect(ctx, sp.x, sp.y, sp.w, sp.h, 7); ctx.fillStyle = sp.bg; ctx.fill();
           ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
           ctx.fillStyle = "#ffffff"; ctx.font = '900 10.5px "Microsoft YaHei", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -5793,7 +5838,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       drawMiniPark(ctx, now);
 
       // Build Grid (faded out once dollhouse finishes)
-      if (!isDollhouseMode()) {
+      if (!isDollhouseMode()&&!playing82()) {
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             ctx.strokeStyle = nightMode ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.08)";
@@ -5833,32 +5878,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         ctx.restore();
       }
 
-      // Free Mode Hover Ghost
-      if (activeMode === "free" && hoverCell && !drag.active && !selectedResidentKey) {
-        const occ = buildOcc();
-        if (freeEraseMode) {
-          const hit = occ.get(hoverCell.col + "," + hoverCell.row);
-          if (hit) {
-            ctx.save(); ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
-            for (const [c, r] of hit.piece.cells) { rrect(ctx, GRID_X + c * CELL + 2, GROUND_Y - (r + 1) * CELL + 2, CELL - 4, CELL - 4, 10); ctx.stroke(); }
-            ctx.restore();
-          }
-        } else if (!occ.has(hoverCell.col + "," + hoverCell.row)) {
-          const sh = NB[selectedNum].shapes[shapeIndices[selectedNum]];
-          const maxDc = Math.max(...sh.cells.map((x) => x[0])), maxDr = Math.max(...sh.cells.map((x) => x[1]));
-          const ac = Math.min(hoverCell.col, COLS - 1 - maxDc), ar = Math.min(hoverCell.row, ROWS - 1 - maxDr);
-          const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
-          const valid = cells.every(([c, r]) => !occ.has(c + "," + r));
-          ctx.save(); ctx.globalAlpha = 0.48;
-          cells.forEach(([c, r], idx) => {
-            rrect(ctx, GRID_X + c * CELL + 2, GROUND_Y - (r + 1) * CELL + 2, CELL - 4, CELL - 4, 10);
-            ctx.fillStyle = valid ? cellColor(selectedNum, idx) : "#ef4444"; ctx.fill();
-            ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
-          });
-          ctx.restore();
-        }
-      }
-
+      veranda82(ctx);schoolBus82(ctx,now);
+      if(!drag.active||drag.kind==='blueprint82')showPlan82(ctx);
       // Draw Convertible Car (ALWAYS when garage exists — either parked in garage or driving on road, WITH seated occupants inside!)
       if (getGaragePiece()) {
         drawConvertibleCar(ctx, now);
@@ -6127,6 +6148,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function triggerRoomTap(piece, wPt) {
+      if(extras82.some(a=>a.id===piece.room)){tapPart82(piece,wPt);return}
       if(piece.room==='toilet'){openBath8(residents.find(r=>r.roomId===piece.id)?.key);return}
       piece.gagTimer = 1.3;
       piece.activeAnim = 1.3;
@@ -6232,42 +6254,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         return;
       }
 
-      // Free Mode
-      const hit = occ.get(cell.col + "," + cell.row);
-      if (freeEraseMode) {
-        if (hit) {
-          undoStack.push({ step: 0, pieces: pieces.map((p) => ({ ...p, cells: p.cells.map((x) => [...x]) })) });
-          residents.filter((r) => r.roomId === hit.piece.id).forEach((r) => sendResidentHome(r));
-          if (car.pieceId === hit.piece.id) {
-            getCarOccupantKeys().forEach((o) => { const r = residents.find((x) => x.key === o.key); if (r) sendResidentHome(r); });
-            resetCarState();
-          }
-          pieces = pieces.filter((p) => p.id !== hit.piece.id);
-          sfxGentle(); saveCurrentHouse(); updateUI();
-        }
-        return;
-      }
-      if (hit) { triggerRoomTap(hit.piece, wPt); return; }
-
-      const sh = NB[selectedNum].shapes[shapeIndices[selectedNum]];
-      const maxDc = Math.max(...sh.cells.map((x) => x[0])), maxDr = Math.max(...sh.cells.map((x) => x[1]));
-      const ac = Math.min(cell.col, COLS - 1 - maxDc), ar = Math.min(cell.row, ROWS - 1 - maxDr);
-      const cells = getAbsCells(selectedNum, shapeIndices[selectedNum], ac, ar);
-      if (!cells.every(([c, r]) => !occ.has(c + "," + r))) { sfxGentle(); showToast("这里占满啦，换个空位或点「🔄 变形」！"); return; }
-      undoStack.push({ step: 0, pieces: pieces.map((p) => ({ ...p, cells: p.cells.map((x) => [...x]) })) });
-      const newP = {
-        id: nextId++, num: selectedNum, shapeIdx: shapeIndices[selectedNum], col: ac, row: ar,
-        cells, room: selectedRoom, bounce: 1, activeAnim: 0.9, gagTimer: 0
-      };
-      ensureRoomProps(newP);
-      pieces.push(newP);
-      if (selectedRoom === "garage" && !car.pieceId) { car.pieceId = newP.id; car.x = getPieceRect(newP).x + getPieceRect(newP).w / 2; }
-      lastBuildTime = performance.now();
-      sfxSnap(selectedNum);
-      spawnSparkles(GRID_X + (ac + 0.5) * CELL, GROUND_Y - (ar + 0.5) * CELL, cellColor(selectedNum, 0), 14);
-      maybeRevealFreeModeResidents();
-      saveCurrentHouse();
-      updateUI();
+      const hit=occ.get(cell.col+','+cell.row);
+      if(hit)triggerRoomTap(hit.piece,wPt);
     }
 
     canvas.addEventListener("pointerdown", (e) => {
@@ -6300,6 +6288,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       if (activeScene === "launchpad") { handleLaunchpadPointerDown(e, wPt); return; }
       if (activeScene === "moon") { handleMoonPointerDown(e, wPt); return; }
 
+      if(downHouse82(e,wPt))return;
       // 0a. Blown-off hat tap -> return to resident!
       if (blownHat && Math.hypot(wPt.x - blownHat.x, wPt.y - blownHat.y) <= 22) {
         const owner = residents.find((r) => r.key === blownHat.resKey);
@@ -6310,14 +6299,14 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         return;
       }
       // 0b. Clickable Night Stars (light up!) or Rainbow Stars or Bubbles!
-      if (nightMode && wPt.y < 270) {
+      if (nightMode && wPt.y < 270 && !findBestRoomForPoint(wPt)) {
         for (const st of bgStars) {
           if (Math.hypot(wPt.x - st.x, wPt.y - st.y) <= 18) {
             st.litT = 4.0; sfxDing(); spawnSparkles(st.x, st.y, "#fde047", 8); return;
           }
         }
       }
-      if (weather.type === "rainbow" && wPt.y < 220) {
+      if (weather.type === "rainbow" && wPt.y < 220 && !findBestRoomForPoint(wPt)) {
         sfxWin(); spawnSparkles(wPt.x, wPt.y, "#facc15", 14); return;
       }
       for (let i = clickableBubbles.length - 1; i >= 0; i--) {
@@ -6342,7 +6331,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
             placeResidentInPark(selRes, spot); return;
           }
           const roomHit = findBestRoomForPoint(wPt);
-          if (roomHit) { selectedResidentKey = null; placeResidentInRoom(selRes, roomHit); return; }
+          if (roomHit) { selectedResidentKey = null; walk82(selRes, roomHit); return; }
           if (wPt.y > GROUND_Y - 4) { selectedResidentKey = null; sendResidentHome(selRes, wPt.x); return; }
         }
         selectedResidentKey = null;
@@ -6350,6 +6339,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         return;
       }
 
+      if(home82()&&!freeEraseMode&&!hitTestResident(wPt)&&!hitTestCar(wPt)&&useFixture82(wPt))return;
       // 2. Erase mode OR active LEGO step target slot always takes priority over room props!
       if (freeEraseMode) {
         handleBuildTap(ptToCell(wPt), wPt);
@@ -6441,7 +6431,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
 
       // 3b. v5.1 Raised Roadside Signposts Hit-Test BEFORE Car (so clicking signpost NEVER honks horn!)
-      if (isDollhouseMode()) {
+      if (isDollhouseMode()||playing82()) {
         for (const sp of getHomeSignposts()) {
           if (wPt.x >= sp.x - 4 && wPt.x <= sp.x + sp.w + 4 && wPt.y >= sp.y - 4 && wPt.y <= sp.y + sp.h + 4) {
             if (sp.scene) {
@@ -6454,7 +6444,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
                 car.parked = false;
                 if (gp) car.x = getPieceRect(gp).x + getPieceRect(gp).w / 2;
               }
-              car.targetX = sp.destX; car.parkOnArrive = false;
+              lane82=null;car.targetX = sp.destX; car.parkOnArrive = false;
               sfxEngineStart(); spawnSparkles(sp.destX, ROAD_Y, "#facc15", 8);
               updateCameraTarget(sp.destX);
             } else if (getGaragePiece()) {
@@ -6564,7 +6554,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
 
       // 7. Tap anywhere on Road -> Auto-Drive if Driver seated!
-      if (isDollhouseMode() && wPt.y >= GROUND_Y + 4 && wPt.y <= GROUND_Y + 46) {
+      if ((isDollhouseMode()||home82()) && wPt.y >= GROUND_Y + 4 && wPt.y <= GROUND_Y + 46) {
         const destX = Math.max(ROAD_MIN_X + 40, Math.min(ROAD_MAX_X - 40, wPt.x));
         if (car.driverKey) {
           if (car.parked) {
@@ -6572,7 +6562,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
             car.parked = false;
             if (gp) car.x = getPieceRect(gp).x + getPieceRect(gp).w / 2;
           }
-          car.targetX = destX;
+          lane82=null;car.targetX = destX;
           car.parkOnArrive = false;
           sfxEngineStart();
           spawnSparkles(destX, ROAD_Y, "#facc15", 8);
@@ -6604,6 +6594,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         drag.lastW = wPt;
         drag.pointerW = wPt;
 
+        if(drag.kind==='blueprint82'){moveHouse82(wPt);return}
         if(extra8()){move8(wPt);return}
         if(isTrip()){tripMove(wPt);return}
         if (activeScene === "bridge") { handleBridgePointerMove(e, wPt, dx, dy); return; }
@@ -6663,7 +6654,8 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
           }
           car.targetX = null;
           const prevX = car.x;
-          car.x = Math.max(ROAD_MIN_X, Math.min(ROAD_MAX_X, car.x + dx));
+          if(lane82&&wPt.y>=GROUND_Y+5)lane82=null;
+          car.x=lane82?clamp7(car.x+dx,lane82.left,lane82.right):clamp7(car.x+dx,ROAD_MIN_X,ROAD_MAX_X);
           if (Math.abs(dx) > 0.6) car.direction = dx >= 0 ? 1 : -1;
           const newSpeed = Math.max(-280, Math.min(280, dx * 22));
           const accel = newSpeed - car.speed;
@@ -6746,6 +6738,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       drag.active = false; drag.pointerId = null; drag.kind = null; drag.hoverTarget = null; drag.itemData = null; drag.inPoolOrigin = false;
       try { canvas.releasePointerCapture(e.pointerId); } catch {}
 
+      if(kind==='blueprint82'){
+        const p=eventToWorld(e);releaseHouse82(p,wasMoved||Math.hypot(p.x-drag.startW.x,p.y-drag.startW.y)>12);return
+      }
       if(extra8()){up8(kind,wasMoved,dropW);return}
       if(isTrip()){tripUp(kind,wasMoved,dropW);return}
       if (activeScene === "bridge") { handleBridgePointerUp(kind, wasMoved); return; }
@@ -6798,6 +6793,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
 
       if (kind === "item" && itemData) {
+        if(!wasMoved&&!car.parked&&car.driverKey&&['hose','sponge'].includes(itemData.type)&&getGaragePiece()){
+          triggerRoomTap(getGaragePiece(),dropW);return
+        }
         const src = itemData.source || (itemData.roomId ? "kitchen" : "market");
         const kp = itemData.roomId ? pieces.find((x) => x.id === itemData.roomId) : null;
 
@@ -7083,6 +7081,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
 
     function doMorph() {
+      if(playing82()){party82();return}
       if(extra8()){tool8('morph');return}
       const sh = NB[selectedNum].shapes;
       if(activeScene==='moon'&&selectedNum>=8){
@@ -7128,6 +7127,9 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       freeBtn.append(fIco, fLbl);
       freeBtn.addEventListener("click", () => { saveCurrentHouse(); restoreHouse("free");saveCurrentHouse(); });
       bar.appendChild(freeBtn);
+      const demo=document.createElement('button');demo.type='button';demo.className='book-btn garden82'+(activeMode==='garden'?' active-free':'');
+      demo.textContent='🏡 花园洋房';
+      demo.addEventListener('click',()=>{saveCurrentHouse();restoreHouse('garden');saveCurrentHouse()});bar.appendChild(demo);
 
       const book = getBooklet();
       const finished = isDollhouseMode();
@@ -7184,14 +7186,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         document.getElementById("stepDesc").textContent = "自动保存！盖好房间拖小人住进去玩吧！";
 
         roomPicker.textContent = "";
-        for (const r of ROOM_TYPES) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "room-btn" + (!freeEraseMode && selectedRoom === r.id ? " selected" : "");
-          b.textContent = `${r.icon} ${r.name}`;
-          b.addEventListener("click", () => { selectedRoom = r.id; freeEraseMode = false; selectedResidentKey = null; playTone(440, 0.08, "sine", 0.11); updateUI(); });
-          roomPicker.appendChild(b);
-        }
+        houseTools82();
       }
 
       // Bottom Dock & Scene Header Adaptation (V6 Bridge / Launchpad / Moon vs Home!)
@@ -7199,7 +7194,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       tray.textContent = "";
       tray.style.gridTemplateColumns = "";
       tray.style.justifyContent="";
-      document.getElementById('undoBtn').classList.remove("hidden");
+      document.getElementById('undoBtn').classList.toggle("hidden",playing82());
       document.getElementById('resetBtn').textContent=activeScene==='rover'?'🔄 重装':'🔄 重搭';
 
       if(customFlight8&&activeScene==='launchpad'&&launchpad.phase!=='pad'){
@@ -7307,7 +7302,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         return;
       }
 
-      if (finished) {
+      if (finished||playing82()) {
         renderResidentDockCards(tray);
       } else {
         tray.classList.remove("resident-dock");
@@ -7391,6 +7386,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       }
       const snap = undoStack.pop();
       if (!snap) { showToast("已经是最开始啦！"); return; }
+      if(snap.residents){undo82(snap);return}
       pieces = snap.pieces;
       pieces.forEach(ensureRoomProps);
       const validIds = new Set(pieces.map((p) => p.id));
@@ -7427,6 +7423,12 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       if (activeScene === "moon") {
         moon.blocks = [];for(const p of Object.values(moon.crewPos))p.inBlockId=null; sfxGentle(); saveCurrentHouse(); updateUI(); return;
       }
+      if(home82()){
+        rememberHouse82();currentStepIdx=0;bus82=lane82=plan82=hoverCell=null;freeEraseMode=false;
+        resetCarState();initResidents(0);pieces=[];live82=false;clickableBubbles=[];flyingBerries=[];pairAnims=[];activeWish=null;blownHat=null;
+        if(activeMode==='garden'){garden82();live82=true}
+        updateCameraTarget();saveCurrentHouse();sfxGentle();updateUI();return
+      }
       currentStepIdx = 0; pieces = []; undoStack = []; clickableBubbles = []; flyingBerries = []; pairAnims = []; activeWish = null; blownHat = null;
       parkState.swingResKey = null; parkState.slideResKey = null; parkState.picnicItems = [];
       resetCarState(); initResidents(0);
@@ -7435,6 +7437,10 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     });
     document.getElementById("partyBtn").addEventListener("click", () => {
       if(extra8()){tool8('party');return}
+      if(home82()&&activeScene==='home'){mode82();return}
+      party82();
+    });
+    function party82(){
       if (pieces.length === 0) return;
       sfxWin(); launchFireworks();
       pieces.forEach((p) => { p.activeAnim = 1.8; p.gagTimer = 1.6; });
@@ -7451,7 +7457,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         car.flashTimer = 0.8;
         showToast("🎉 烟花大派对！快请一位小人坐上车去兜风吧！", 2600);
       }
-    });
+    }
     document.getElementById("nightBtn").addEventListener("click", (e) => {
       nightMode = !nightMode;
       e.target.classList.toggle("night-on", nightMode);
@@ -7474,6 +7480,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       const roofP = pieces.find((p) => p.room === "roof");
       return {
         activeMode, activeScene, v7: JSON.parse(JSON.stringify({town,visit})), currentStepIdx, finished: isDollhouseMode(),
+      v82:{live:live82,page:page82,room:selectedRoom,walks:residents.filter(a=>a.walk82).map(a=>a.key),lane:lane82,bus:!!bus82},
       v81:{big:big81,menu:menu81,view:{...view81()},w:W8,h:H8,bitmap:[canvas.width,canvas.height]},
       v8:{slot:bench8.slot,mode:bench8.mode,pilot:bench8.pilot,blocks:total8(),rideX:bench8.x,custom:!!customFlight8,bath:bath8.phase,soap:bath8.bubbles.length,popped:bath8.pop}, nightMode,
         moonPhoto, photoOverlayOpen, telescopeAwarded, telescopeOverlayOpen,
@@ -7553,7 +7560,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
     }
     function finishRestore(){
       customFlight8=null;
-      if(isDollhouseMode() || (activeMode==='free' && pieces.length)){
+      if(isDollhouseMode() || (home82() && pieces.length)){
         for(const r of residents)if(!r.visible && !r.inCar && !r.roomId)
           Object.assign(r,{visible:true,arrived:true,x:r.homeX,tx:r.homeX,y:YARD_Y,ty:YARD_Y,state:'idle'});
       }
@@ -7598,11 +7605,12 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
       syncCarOccupantsImmediate();saveCurrentHouse();updateUI();
     }
     function takeHold(){
-      crewBeforeCancel={lift:bridge.liftOffset,bx:bridge.carX,y:launchpad.elevY,rx:launchpad.rocketX,
+      crewBeforeCancel={lane82,lift:bridge.liftOffset,bx:bridge.carX,y:launchpad.elevY,rx:launchpad.rocketX,
         motion:[visit.carX,visit.dir,visit.angle,visit.arrived],rocks:[town.roverX,town.lost.slice(),town.samples],pos:JSON.parse(JSON.stringify(moon.crewPos)),car:{...car,passengerKeys:car.passengerKeys.slice()},
         people:residents.map(r=>({...r}))};
     }
     function cancelHold(){
+      plan82=null;
       if(extra8())cancel8();
       const p=drag.pointerId;
       if(drag.active && crewBeforeCancel){
@@ -7615,7 +7623,7 @@ window.visualViewport?.addEventListener('resize',fitCanvasToStage);
         if(activeScene==='bridge'){bridge.liftOffset=b.lift;bridge.carX=b.bx;bridge.carSpeed=0;bridge.carTargetX=null}
         if(activeScene==='launchpad'){launchpad.elevY=b.y;launchpad.rocketX=b.rx}
         if(activeScene==='moon')moon.crewPos=b.pos;
-        if(activeScene==='home' && ['resident','car'].includes(drag.kind)){Object.assign(car,b.car);residents.forEach((r,i)=>Object.assign(r,b.people[i]))}
+        if(activeScene==='home' && ['resident','car'].includes(drag.kind)){lane82=b.lane82;Object.assign(car,b.car);residents.forEach((r,i)=>Object.assign(r,b.people[i]))}
       }
       Object.assign(drag,{active:false,pointerId:null,kind:null,itemData:null,hoverTarget:null,moved:false});
       try{canvas.releasePointerCapture(p)}catch{}
@@ -9101,6 +9109,683 @@ function washroom8(c,t,dt){
   }
 }
 
+// v8.2 • A furnished example has its own save. Both editable houses use exactly the same pieces.
+const extras82=[
+ ['hall','🏮','走廊'],['stairs','🪜','楼梯'],['bed','🛏️','卧室'],['road','🛣️','道路'],
+ ['wall','🧱','墙壁'],['door','🚪','门'],['window','🪟','窗户']
+].map(([id,icon,name])=>({id,icon,name}));
+ROOM_TYPES.push(...extras82);
+const home82=()=>activeMode==='free'||activeMode==='garden';
+const playing82=()=>home82()&&live82&&activeScene==='home';
+const building82=()=>home82()&&!live82&&activeScene==='home';
+const fitting82=k=>['wall','door','window'].includes(k);
+const name82=k=>ROOM_TYPES.find(z=>z.id===k);
+const list82=id8=>document.getElementById(id8);
+let live82=false,page82=0,plan82=null,bus82=null,lane82=null;
+const key82=(x,y)=>x+','+y;
+const midpoint82=(x,y)=>({x:GRID_X+(x+.5)*CELL,y:GROUND_Y-y*CELL-9});
+function garden82(){
+  pieces=[];nextId=1;
+  for(const [room,col,row,w,h] of [
+    ['garage',2,0,2,2],['hall',4,0,1,2],['stairs',5,0,2,4],['living',7,0,3,2],
+    ['kitchen',2,2,3,2],['bed',7,2,2,2],['toilet',9,2,1,2],
+    ['road',0,0,2,1],['roof',2,4,8,2]
+  ]){
+    const piece=made82(room,col,row,w,h);
+    if(room==='hall')piece.trim82={'4,0':'door'};
+    if(room==='bed')piece.trim82={'8,3':'window'};
+    if(room==='garage'){car.pieceId=piece.id;car.x=getPieceRect(piece).x+CELL}
+    pieces.push(piece)
+  }
+  initResidents(RESIDENT_DEFS.length);
+  for(const [key,kind] of [['r3','kitchen'],['r4','living'],['cat','bed'],['r1','hall']]){
+    const r=residents.find(a=>a.key===key),p=pieces.find(a=>a.room===kind);
+    const q=getRoomSlotPos(p,0,key==='cat');
+    Object.assign(r,{roomId:p.id,slotIdx:0,x:q.x,y:q.y,tx:q.x,ty:q.y,state:'performing'})
+  }
+}
+function made82(room,col,row,w,h){
+  const cells=Array.from({length:w*h},(_,i)=>[col+i%w,row+Math.floor(i/w)]);
+  const num=Math.min(10,cells.length);
+  const shapeIdx=Math.max(0,NB[num].shapes.findIndex(s=>s.cells.length===w*h&&Math.max(...s.cells.map(z=>z[0]))+1===w));
+  const p={id:nextId++,num,shapeIdx,col,row,cells,room,bounce:0,activeAnim:0,gagTimer:0};
+  ensureRoomProps(p);return p
+}
+function rememberHouse82(){
+  const copy=JSON.parse(JSON.stringify({pieces,residents,car,lane:lane82}));
+  undoStack.push({...copy,step:0});if(undoStack.length>45)undoStack.shift()
+}
+function undo82(a){
+  pieces=a.pieces;residents=a.residents;Object.assign(car,a.car);lane82=a.lane;bus82=null;
+  for(const r of residents){delete r.walk82;if(r.state==='dragging')r.state=r.roomId?'performing':'idle'}
+  pairAnims=[];clickableBubbles=[];activeWish=null;selectedResidentKey=null;hoverCell=null;plan82=null;
+  if(!pieces.length)live82=false;
+  updateCameraTarget();saveCurrentHouse();updateUI();sfxPop()
+}
+function mode82(){
+  if(!pieces.length){sfxGentle();showToast('在空地方拖一拖，先画个房间吧！');return}
+  for(const r of residents){delete r.walk82}
+  if(drag.active)cancelHold();
+  live82=!live82;freeEraseMode=false;selectedResidentKey=hoverCell=plan82=null;
+  if(live82){maybeRevealFreeModeResidents();sfxDoorbell();showToast('点一个小人，再点房间，看看它怎么走！',2100)}
+  else sfxPop();
+  updateCameraTarget();updateUI();saveCurrentHouse()
+}
+function chooseRoom82(id){
+  freeEraseMode=false;selectedResidentKey=hoverCell=null;selectedRoom=id;
+  const shapes={hall:[3,1],stairs:[6,1],bed:[4,0],road:[3,1],wall:[1,0],door:[1,0],window:[1,0],garage:[4,0],toilet:[1,0],living:[6,0],pool:[3,1],elevator:[3,0],kitchen:[4,0],roof:[5,0]};
+  const [num,s]=shapes[id];selectedNum=num;shapeIndices[num]=s;
+  playTone(NB[num].note,.1,'triangle',.1);updateUI()
+}
+function houseTools82(){
+  const rm=name82(selectedRoom),parts=list82('roomPicker'),info=list82('stepDesc');
+  const living=playing82(),stamp=fitting82(selectedRoom);
+  if(activeScene!=='home')return;
+  for(const id of ['undo','erase','reset'])list82(id+'Btn').classList.toggle('hidden',living);
+  list82('morphBtn').classList.toggle('hidden',!living&&stamp);
+  list82('morphBtn').textContent=living?'🎉 派对':'🔄 变形';
+  list82('partyBtn').textContent=living?'🔨 改建':'🏡 入住';
+  parts.classList.toggle('hidden',living);
+  list82('stepNum').textContent=living?'🏡':freeEraseMode?'🧹':rm.icon;
+  list82('stepSub').textContent=living?'玩耍':'建造';
+  if(living){
+    list82('stepPreview').textContent='';list82('stepTitle').textContent=activeMode==='garden'?'花园洋房':'我的家';
+    info.textContent='点小人再点房间，或直接拖进去';return
+  }
+  const sh=NB[selectedNum].shapes[shapeIndices[selectedNum]];
+  const [w,h]=dimensions82(sh);
+  list82('stepTitle').textContent=freeEraseMode?'轻点拆掉':stamp?rm.name:rm.name+' '+(selectedRoom==='road'?selectedNum+'×1':w+'×'+h);
+  info.textContent=freeEraseMode?'先拆门窗，再拆房间':stamp?'点墙面装上，再点一次拆掉':selectedRoom==='road'?'从车库旁向左右划一条路':'点一下搭积木，拖空格画大小';
+  if(stamp||freeEraseMode)list82('stepPreview').textContent='';
+  parts.textContent='';
+  for(const r of ROOM_TYPES.slice(page82*7,page82*7+7)){
+    const b=document.createElement('button');b.type='button';b.className='room-btn'+(!freeEraseMode&&r.id===selectedRoom?' selected':'');
+    b.textContent=r.icon+' '+r.name;b.addEventListener('click',()=>chooseRoom82(r.id));parts.appendChild(b)
+  }
+  const tab=document.createElement('button');tab.type='button';tab.className='room-btn palette82';
+  tab.textContent=page82?'房间 ⇄':'建筑 ⇄';tab.addEventListener('click',()=>{page82=1-page82;chooseRoom82(page82?'hall':'living')});parts.appendChild(tab)
+}
+const dimensions82=s=>[1+Math.max(...s.cells.map(z=>z[0])),1+Math.max(...s.cells.map(z=>z[1]))];
+function proposed82(a,b){
+  let w,h,x,y;
+  if(b&&!(a.col===b.col&&a.row===b.row)){
+    x=Math.min(a.col,b.col);y=Math.min(a.row,b.row);w=1+Math.abs(b.col-a.col);h=1+Math.abs(b.row-a.row);
+    if(selectedRoom==='road'){y=a.row;h=1}
+  }else{
+    [w,h]=dimensions82(NB[selectedNum].shapes[shapeIndices[selectedNum]]);
+    if(selectedRoom==='road'){w=selectedNum;h=1}
+    if(fitting82(selectedRoom))w=h=1;
+    x=Math.min(a.col,COLS-w);y=Math.min(a.row,ROWS-h);
+  }
+  const occ=buildOcc();let ok=true;
+  for(let c=x;c<x+w;c++)for(let r=y;r<y+h;r++)if(occ.has(key82(c,r)))ok=false;
+  return {x,y,w,h,ok}
+}
+function downHouse82(e,p){
+  if(!building82()||selectedResidentKey||e.button!==0)return false;
+  const cell=ptToCell(p);if(!cell)return false;
+  const prev=buildOcc().get(key82(cell.col,cell.row))?.piece;
+  if(prev&&!freeEraseMode&&!fitting82(selectedRoom))return false;
+  if(!prev&&freeEraseMode)return true;
+  plan82={cell,prev,room:selectedRoom,wipe:freeEraseMode,box:prev?null:proposed82(cell)};
+  start8(e,p,'blueprint82');return true
+}
+function moveHouse82(p){
+  if(!plan82||plan82.prev)return;
+  const to=ptToCell(p);
+  plan82.box=to?proposed82(plan82.cell,drag.moved?to:null):null
+}
+function changed82(){
+  hoverCell=null;lastBuildTime=performance.now();maybeRevealFreeModeResidents();saveCurrentHouse();updateUI()
+}
+function releaseHouse82(p,moved){
+  const plan=plan82;plan82=null;
+  if(!plan||!building82()||plan.room!==selectedRoom||plan.wipe!==freeEraseMode)return;
+  const dest=ptToCell(p);if(!dest)return;
+  const a=plan.cell,prev=plan.prev,k=key82(a.col,a.row);
+  if(prev){
+    if(dest.col!==a.col||dest.row!==a.row||!pieces.includes(prev))return;
+    const cur=prev.trim82?.[k];
+    if(plan.wipe&&!cur){
+      rememberHouse82();residents.filter(r=>r.roomId===prev.id).forEach(r=>sendResidentHome(r));
+      if(car.pieceId===prev.id){
+        getCarOccupantKeys().forEach(o=>{const r=residents.find(q=>q.key===o.key);if(r)sendResidentHome(r)});
+        resetCarState()
+      }
+      if(prev.room==='road'||prev.room==='garage'){lane82=null;bus82=null}
+      pieces=pieces.filter(p=>p!==prev);sfxPop();changed82();return
+    }
+    if(['road','roof','pool','elevator','stairs'].includes(prev.room)){sfxGentle();showToast('试试把门窗装在房间里');return}
+    rememberHouse82();
+    if(fitting82(prev.room)&&prev.cells.length===1&&!cur){
+      if(prev.room===selectedRoom){prev.props.open82=!prev.props.open82}
+      else{prev.room=selectedRoom;prev.props={}}
+    }else{
+      const trim=prev.trim82??={};
+      if(plan.wipe||cur===selectedRoom)delete trim[k];else trim[k]=selectedRoom;
+      if(!Object.keys(trim).length)delete prev.trim82;
+      if(prev.open82)delete prev.open82[k]
+    }
+    sfxSnap(1);changed82();return
+  }
+  const {x,y,w,h,ok}=proposed82(a,moved?dest:null);
+  if(!ok){sfxGentle();showToast('有点挤，往空地方拖一拖',1200);return}
+  rememberHouse82();
+  const q=made82(selectedRoom,x,y,w,h);q.bounce=.65;q.activeAnim=.85;pieces.push(q);
+  if(q.room==='garage'&&!car.pieceId){car.pieceId=q.id;car.x=GRID_X+(x+w/2)*CELL}
+  sfxSnap(q.num);spawnSparkles(GRID_X+(x+w/2)*CELL,GROUND_Y-(y+h/2)*CELL,cellColor(q.num,0),11);
+  if(moved)spawnFloat(GRID_X+(x+w/2)*CELL,GROUND_Y-y*CELL-10,w+' × '+h+' = '+w*h,'#156461');
+  changed82()
+}
+function showPlan82(c){
+  if(!building82()||selectedResidentKey)return;
+  const cell=plan82?.cell||hoverCell;if(!cell)return;
+  const prev=buildOcc().get(key82(cell.col,cell.row))?.piece;
+  let b=plan82?plan82.box:proposed82(cell);
+  if(prev){
+    if(freeEraseMode){const r=getPieceRect(prev);b={x:r.minC,y:r.minR,w:r.w/CELL,h:r.h/CELL,ok:false}}
+    else if(fitting82(selectedRoom))b={x:cell.col,y:cell.row,w:1,h:1,ok:true};
+    else return
+  }else if(freeEraseMode)return;
+  if(!b)return;
+  const x=GRID_X+b.x*CELL,y=GROUND_Y-(b.y+b.h)*CELL,w=b.w*CELL,h=b.h*CELL;
+  c.save();const color=b.ok?'#137865':'#b94638';
+  box7(c,x+2,y+2,w-4,h-4,6,b.ok?'#69f0c36b':'#ff605447',color,3);
+  c.setLineDash([6,6]);box7(c,x+6,y+6,w-12,h-12,3,'#ffffff0b','#fff',2);c.setLineDash([]);
+  if(!freeEraseMode){const mid=x+w*.5,sy=Math.max(25,y-16);
+    box7(c,mid-55,sy-15,110,30,14,color,'#fff',2);
+    text7(c,(b.ok?name82(selectedRoom).name:'重叠')+'  '+b.w+' × '+b.h,mid,sy+1,14,'#fff')
+  }c.restore()
+}
+// Room access. Tapping asks the resident to walk. A direct drag still works as dollhouse play.
+function path82(r,p){
+  const from=pieces.find(t=>t.id===r.roomId);
+  if(from===p||r.inCar||r.parkSpot||['elevator','pool','roof','garage'].includes(p.room))return null;
+  const occ=buildOcc(),node=(x,y)=>occ.get(key82(x,y))?.piece;
+  const floors=(x,y)=>{
+    const s=node(x,y);
+    return s&&!['roof','wall','window'].includes(s.room)&&(s.row===y||s.room==='stairs')&&s.trim82?.[key82(x,y)]!=='wall'
+  };
+  const end=getPieceRect(p),tx=Math.floor((end.minC+end.maxC)/2),ty=p.row;
+  let sx,sy;
+  if(from){const rr=getPieceRect(from);sx=clamp7(Math.floor((r.x-GRID_X)/CELL),rr.minC,rr.maxC);sy=from.row}
+  else{
+    const entry=pieces.find(t=>t.row===0&&(t.room==='door'||Object.values(t.trim82||{}).includes('door')))||pieces.find(t=>t.row===0&&t.room==='hall');
+    if(!entry)return null;
+    sx=entry.col;sy=0;
+    for(const [c,h] of entry.cells)if(!h&&entry.trim82?.[key82(c,h)]==='door')sx=c
+  }
+  if(!floors(sx,sy)||!floors(tx,ty))return false;
+  const seen=new Set([key82(sx,sy)]),queue=[[[sx,sy]]];
+  while(queue.length){
+    const route=queue.shift(),[x,y]=route.at(-1);
+    if(x===tx&&y===ty){
+      const out=[];
+      if(!from)out.push({x:midpoint82(sx,0).x,y:YARD_Y});
+      for(let i=0;i<route.length;i++){
+        const [u,v]=route[i],s=node(u,v),pt=midpoint82(u,v),last=route[i-1];
+        if(last&&v!==last[1]){const stair=getPieceRect(s),base=GROUND_Y-Math.min(v,last[1])*CELL-9;
+          const left=stair.x+13,right=stair.x+stair.w-13,climb=(Math.min(v,last[1])-stair.minR)%2===0;
+          const up=v>last[1],start=up===climb?left:right,finish=up===climb?right:left;
+          out.push({x:start,y:base-(up?0:CELL)},{x:finish,y:base-(up?CELL:0),step:true})
+        }
+        out.push({...pt,id:s.id,k:key82(u,v)})
+      }
+      return out
+    }
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const a=x+dx,b=y+dy,k=key82(a,b);
+      if(seen.has(k)||!floors(a,b))continue;
+      if(dy&&(node(x,y).room!=='stairs'||node(a,b).room!=='stairs'))continue;
+      seen.add(k);queue.push(route.concat([[a,b]]))
+    }
+  }
+  return false
+}
+function walk82(r,p){
+  delete r.walk82;
+  if(!playing82())return placeResidentInRoom(r,p);
+  if(['wall','window'].includes(p.room)){tapPart82(p);return}
+  const route=path82(r,p);
+  if(route===null)return placeResidentInRoom(r,p);
+  if(!route){
+    showToast('路还没接上，搭段走廊或楼梯，也可以拖小人过去',2400);
+    sfxGentle();updateUI();return
+  }
+  r.walk82={route,id:p.id,last:performance.now()};r.tucked=false;r.state='performing';r.suitcase=false;
+  sfxPop();updateUI()
+}
+function step82(r,now){
+  const a=r.walk82;if(!a)return false;
+  if(!playing82()||r.inCar||r.parkSpot||r.state==='dragging'){delete r.walk82;return false}
+  const goal=pieces.find(p=>p.id===a.id);
+  if(!goal){delete r.walk82;return false}
+  let left=clamp7((now-a.last)/1000,0,1);a.last=now;
+  while(left>0&&a.route.length){
+  const pt=a.route[0],dx=pt.x-r.x,dy=pt.y-r.y,d=Math.hypot(dx,dy),speed=pt.step?237:325,stride=speed*left;
+  left-=d/speed;
+  if(d>stride){r.x+=dx*stride/d;r.y+=dy*stride/d;return true}
+  r.x=pt.x;r.y=pt.y;a.route.shift();
+  const tile=pieces.find(p=>p.id===pt.id);
+  if(tile){
+    if(tile.room==='door')tile.props.open82=true;
+    if(tile.trim82?.[pt.k]==='door')(tile.open82??={})[pt.k]=true;
+    if(tile.room==='hall')tile.activeAnim=1.1
+  }
+  if(pt.step)playTone(440,.05,'sine',.04);
+  }
+  if(!a.route.length){delete r.walk82;placeResidentInRoom(r,goal)}
+  return true
+}
+function laneTrip82(piece,pt){
+  const o=buildOcc(),on=(x)=>o.get(key82(x,piece.row))?.piece;
+  let lo=piece.col,hi=lo;
+  while(on(lo-1)?.room==='road')lo--;while(on(hi+1)?.room==='road')hi++;
+  const west=GRID_X+lo*CELL,east=GRID_X+(hi+1)*CELL,base=GROUND_Y-piece.row*CELL;
+  const gp=getGaragePiece(),attached=gp&&piece.row===gp.row&&(on(lo-1)===gp||on(hi+1)===gp);
+  if(car.driverKey&&attached){
+    const gr=getPieceRect(gp),pad=Math.min(33,(east-west)*.48);
+    lane82={y:base-19,left:Math.min(west+pad,gr.x+gr.w/2),right:Math.max(east-pad,gr.x+gr.w/2)};
+    if(car.parked||car.x<lane82.left-3||car.x>lane82.right+3)car.x=gr.x+gr.w/2;
+    car.parked=false;car.waitUnparkT=0;car.speed=0;car.parkOnArrive=false;
+    car.targetX=clamp7(pt.x,west+pad,east-pad);bus82=null;sfxEngineStart();saveCurrentHouse();return
+  }
+  bus82={west:west+19,east:east-19,y:base-16,t:performance.now()};sfxHonk(true);
+  if(!attached&&gp)showToast('把道路接到车库旁，小红车也能开上来！',1900)
+}
+function tapPart82(p,pt){
+  const k=p.room;
+  if(k==='road'){laneTrip82(p,pt);return}
+  if(k==='door'||k==='window'||k==='wall'){
+    p.props.open82=!p.props.open82;
+    if(k==='door')sfxDoorbell();else sfxPop()
+  }else if(k==='bed'){
+    p.props.dim82=!p.props.dim82;
+    for(const r of residents.filter(a=>a.roomId===p.id)){r.tucked=p.props.dim82;r.state=r.tucked?'sleeping':'performing'}
+    if(p.props.dim82)sfxSnore();else sfxDing()
+  }else if(k==='stairs'||k==='hall'){
+    p.activeAnim=1.4;
+    const who=residents.find(a=>a.roomId===p.id&&!a.walk82);
+    if(who&&playing82()){
+      const options=pieces.filter(t=>t!==p&&['living','bed','kitchen','hall'].includes(t.room)&&path82(who,t));
+      const aim=options.find(t=>t.row>p.row)||options[0];if(aim){walk82(who,aim);return}
+    }
+    sfxDing();spawnSparkles(pt.x,pt.y,'#ffe894',7)
+  }
+  saveCurrentHouse()
+}
+function useFixture82(pt){
+  const a=ptToCell(pt);if(!a)return false;
+  const k=key82(a.col,a.row),p=buildOcc().get(k)?.piece,kind=p?.trim82?.[k];
+  if(!kind||kind==='wall')return false;
+  const localX=pt.x-GRID_X-a.col*CELL,localY=GROUND_Y-a.row*CELL-pt.y;
+  if(localX<11||localX>51||localY<7||localY>54)return false;
+  const map=p.open82??={};map[k]=!map[k];
+  if(kind==='door')sfxDoorbell();else sfxPop();
+  p.activeAnim=.85;saveCurrentHouse();return true
+}
+
+// Hand-painted cross sections. The architecture shares one floor line across adjacent rooms.
+const timber82='#794130',wood82='#b66943',cream82='#fff5d2',deep82='#294960',sage82='#238983';
+function grad82(c,y,h,top,bottom){const f=c.createLinearGradient(0,y,0,y+h);f.addColorStop(0,top);f.addColorStop(1,bottom);return f}
+function stick82(c,x,y,X,Y,col,w=2){path7(c,[[x,y],[X,Y]],null,col,w)}
+function leaf82(c,x,y,s,ang,col){
+  c.save();c.translate(x,y);c.rotate(ang);c.beginPath();c.ellipse(0,-s*.5,s*.29,s,0,0,Math.PI*2);c.fillStyle=col;c.fill();c.restore()
+}
+function pot82(c,x,y,s=1){
+  c.save();c.translate(x,y);c.scale(s,s);
+  for(let i=-2;i<=2;i++)leaf82(c,i*1.6,-12,11-Math.abs(i),i*.56,['#238870','#51b772','#2d9070','#96c54b','#428552'][2+i]);
+  path7(c,[[-7,-10],[7,-10],[5,0],[-5,0]],'#df7050','#a64e3d',1.4);
+  box7(c,-9,-12,18,5,2,'#ffab69',timber82,1);c.restore()
+}
+function pane82(c,x,y,w,h,shut=false,curtain=false){
+  const edge='#af6c4d',a=nightMode?'#344274':'#75d3f3',b=nightMode?'#9376ae':'#ecfffd';
+  box7(c,x-2,y-2,w+4,h+5,5,'#b7744645');
+  box7(c,x,y,w,h,4,grad82(c,y,h,a,b),'#fffdf2',3);
+  c.save();c.beginPath();c.rect(x+1,y+1,w-2,h-2);c.clip();
+  if(nightMode){dot7(c,x+w*.75,y+h*.22,3.7,'#ffeb89');dot7(c,x+w*.2,y+h*.26,1.2,'white')}
+  path7(c,[[x,y+h],[x,y+h*.67],[x+w*.34,y+h*.45],[x+w*.76,y+h*.82],[x+w,y+h*.54],[x+w,y+h]],nightMode?'#284568':'#68c099');
+  stick82(c,x+w*.08,y+h*.78,x+w*.35,y+1,'#ffffff5f',5);
+  stick82(c,x+w/2,y,x+w/2,y+h,'#fffdf4',2.6);stick82(c,x,y+h*.48,x+w,y+h*.48,'#fffdf4',2.6);
+  if(shut){for(let i=0;i<h;i+=6)box7(c,x,y+i,w,6,1,'#56a69e','#347b7e',1)}
+  c.restore();box7(c,x-4,y+h-1,w+8,5,2,cream82,edge,1.2);
+  if(curtain){
+    for(const dir of [-1,1]){
+      c.save();c.translate(x+(dir===-1?0:w),y);c.scale(-dir,1);
+      path7(c,[[-3,-2],[w*.27,-2],[3,h*.58],[6,h-2],[-4,h-2]],'#ef8768','#bc5a4b',1.2);
+      box7(c,-5,h*.55,10,3,1,'#ffc849');c.restore()
+    }
+    stick82(c,x-6,y-4,x+w+6,y-4,edge,3)
+  }
+}
+function door82(c,x,y,w,h,open){
+  box7(c,x-2,y-2,w+4,h+3,6,'#fff2cd',timber82,1.6);
+  box7(c,x,y,w,h,4,nightMode?'#274266':'#87d9e7');
+  box7(c,x,y+h*.69,w,h*.3,1,nightMode?'#267362':'#80bc65');
+  const z=open?w*.23:w;
+  box7(c,x,y,z,h,4,open?'#1d777a':'#188883','#13505c',1.6);
+  if(!open){
+    box7(c,x+4,y+4,z-8,h*.36,3,nightMode?'#ffe38c':'#c1f3f4','#084d61',1.4);
+    stick82(c,x+z/2,y+4,x+z/2,y+4+h*.36,'#267477',1.8);
+    box7(c,x+4,y+h*.62,z-8,h*.3,2,'#146c74','#50bcb2',1.1)
+  }
+  dot7(c,x+z-4,y+h*.56,2.35,'#ffd55b','#98542f',.9);
+  box7(c,x-5,y+h-2,w+10,5,2,'#bb633e',timber82,1.2)
+}
+function glow82(c,x,y,r,col='#ffdc61'){
+  const light=c.createRadialGradient(x,y,1,x,y,r);light.addColorStop(0,col+'ba');light.addColorStop(1,col+'00');dot7(c,x,y,r,light)
+}
+function lamp82(c,x,y,h,on=true){
+  stick82(c,x,y,x,y+h,'#744936',1.8);
+  if(on)glow82(c,x,y+h+6,nightMode?39:23);
+  dot7(c,x,y+h+6,5,on?'#fffea2':'#efe5ce');
+  path7(c,[[x-5,y+h-2],[x+5,y+h-2],[x+11,y+h+6],[x-11,y+h+6]],'#f7933d','#aa4c29',1.5)
+}
+function bricks82(c,x,y,w,h,lite){
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=lite?'#ffddac':'#f9b091';c.fillRect(x,y,w,h);
+  for(let i=0;i<h/11;i++)for(let j=-1;j<w/23;j++){
+    const a=(j+i+1)%3;
+    box7(c,x+j*23+11*(i%2),y+i*11,21,9,2,lite?['#edb478','#f5c890','#dca06a'][a]:['#d56b50','#e77c58','#c45b46'][a])
+  }c.restore()
+}
+function roof82(c,p,t){
+  const {x,y,w,h}=getPieceRect(p),mid=x+w*.5,by=y+h;
+  const ridge=Math.min(w*.22,110),top=y+3;
+  c.save();c.lineJoin='round';c.lineCap='round';
+  if(w>=175){
+    const chimney=x+w*.7;
+    bricks82(c,chimney-12,y-12,24,h*.66,false);
+    box7(c,chimney-16,y-14,32,8,2,'#a44a36',timber82,2);
+    for(let i=0;i<4;i++){
+      const u=(t*.00027+i*.25)%1;c.globalAlpha=.52*(1-u);
+      dot7(c,chimney+u*18+2*Math.sin(8*u),y-19-u*47,5+u*9,'#fff9ed')
+    }c.globalAlpha=1
+  }
+  const hull=[[x-7,by-6],[mid-ridge,top],[mid+ridge,top],[x+w+7,by-6]];
+  path7(c,hull,grad82(c,y,h,'#ff9163','#ca3f37'),'#7d392e',3);
+  c.save();c.clip();
+  const rows=Math.max(3,Math.round(h/17)),dh=h/rows;
+  for(let j=0;j<rows;j++){
+    const yy=y+dh*j;
+    for(let i=-1;i<w/25+1;i++){
+      const xx=x+25*i+(j%2)*12;
+      box7(c,xx,yy-3,25,dh+1,4,['#f76745','#e5573c','#f88a5a','#eb6448'][(i+j*3+5)%4],'#b94133',1.45);
+      stick82(c,xx+5,yy,xx+18,yy,'#ffae76',1.8)
+    }
+  }c.restore();
+  path7(c,hull,null,'#a64232',4);path7(c,hull,null,'#ffb076',1.8);
+  box7(c,x-9,by-9,w+18,10,4,'#843d32','#753e30',1.6);
+  box7(c,x-9,by-10,w+18,5,2,'#ffb980');
+  if(w>112&&h>=105){
+    for(const frac of (w>315?[.24,.76]:[.5])){
+      const dx=x+frac*w,dy=by-61;
+      box7(c,dx-30,dy+6,60,43,2,cream82,timber82,2);
+      path7(c,[[dx-35,dy+8],[dx,dy-19],[dx+35,dy+8]],'#fff4cd',timber82,3);
+      path7(c,[[dx-36,dy+8],[dx,dy-20],[dx+36,dy+8]],null,'#238887',7);
+      pane82(c,dx-16,dy+11,32,30,false);
+      box7(c,dx-23,dy+41,46,7,2,'#168882','#155c62',1.5);
+      for(let n=-2;n<=2;n++)dot7(c,dx+n*8,dy+40-Math.abs(n),3.1,n%2?'#ffcd4d':'#ff8268')
+    }
+  }
+  if(w<=112||h<=104||w>315){
+    const rad=Math.min(22,w*.165,h*.24),ay=by-h*.44;
+    dot7(c,mid,ay,rad+3,'#fff6cc',timber82,2);
+    dot7(c,mid,ay,rad,nightMode?'#ffe178':'#5db4cd','#b26642',1.5);
+    stick82(c,mid-rad,ay,mid+rad,ay,'#fff6cb',2.5);stick82(c,mid,ay-rad,mid,ay+rad,'#fff6cb',2.5)
+  }
+  c.restore()
+}
+function shellRoom82(c,p,r,t){
+  const {x,y,w,h}=r,k=p.room,by=y+h;
+  if(k==='roof'){roof82(c,p,t);return}
+  if(k==='road'){driveway82(c,p,r,t);return}
+  const dark=nightMode,dim=k==='bed'&&!!p.props.dim82;
+  const colors={kitchen:['#ffdeb4','#fff3d5'],hall:['#fff3bd','#ffe1ac'],garage:['#6c8497','#43546f'],bed:['#b8d6ff','#e9e4ff'],living:['#fae5c4','#fff6dd'],elevator:['#acf1f7','#c3ecf1'],stairs:['#e4b785','#ffedc8'],pool:['#b4f4fa','#e8fbec'],toilet:['#91e1dd','#d0f6ea']};
+  const [a,b]=dim?['#394777','#685581']:dark?(k==='living'&&!p.props.lampOn?['#557497','#435578']:k==='garage'?['#354561','#172b41']:k==='bed'?['#574e84','#9f7c9e']:['#ffc477','#fff0bb']):(colors[k]||colors.hall);
+  c.save();c.lineCap='round';c.lineJoin='round';
+  box7(c,x+.2,y+2,w-.4,h+1,1,'#7c4637');
+  box7(c,x+2,y+1,w-4,h-4,2,'#ffdea7');
+  const ix=x+5,iy=y+5,iw=w-10,ih=h-12;
+  box7(c,ix,iy,iw,ih,1,grad82(c,iy,ih,a,b),wood82,1.4);
+  c.save();c.beginPath();c.rect(ix,iy,iw,ih);c.clip();
+  if(k==='kitchen'||k==='toilet'){
+    for(let i=0;i<=iw;i+=14)stick82(c,ix+i,iy,ix+i,by,'#ffffff78',1.5);
+    for(let i=0;i<=ih;i+=14)stick82(c,ix,iy+i,x+w,iy+i,'#ffffff90',1.5)
+  }else if(k==='garage'||k==='wall')bricks82(c,ix,iy,iw,ih,!!p.props?.open82);
+  else for(let i=6;i<iw;i+=13)stick82(c,ix+i,iy,ix+i,by,'#ffffff29',3);
+  if(k!=='garage'&&k!=='pool'&&k!=='elevator'&&k!=='wall'){
+    box7(c,ix,by-Math.min(ih*.33,31),iw,32,0,'#a7663329');
+    stick82(c,ix,by-Math.min(ih*.33,31),ix+iw,by-Math.min(ih*.33,31),'#fff8da99',2);
+    box7(c,ix,by-17,iw,11,0,'#dfa56c');
+    for(let j=0;j<iw;j+=23)stick82(c,ix+j,by-8,ix+j+6,by-17,'#b5764c',1.2)
+  }
+  box7(c,ix,iy,iw,6,0,'#5d302d23');box7(c,ix,iy,4,ih,0,'#512d2927');c.restore();
+  box7(c,x,by-7,w,7,1,'#a95e3b');box7(c,x,by-7,w,3,0,'#ffca88');
+  box7(c,x,y,w,4,1,'#b4613b');box7(c,x+1,y+2,w-2,2,0,'#ffcf8b');
+  if(k==='bed')bed82(c,p,r,t);
+  if(k==='stairs'&&h>110){
+    for(let n=1;n<h/CELL;n++)stick82(c,x+5,y+n*CELL-4,x+w-5,y+n*CELL-4,'#b975493d',1.5)
+  }
+  if(k==='hall'){
+    for(let i=0;i<w;i+=62){
+      const cx=x+i+31;
+      if(h>90||!p.trim82?.[key82(r.minC+i/62,r.minR)]){
+        if(i%124===0)lamp82(c,cx,y+5,Math.min(21,h*.16),dark||p.activeAnim>0);
+        else if(h>=105)pane82(c,cx-16,y+15,32,37);
+      }
+      if(!p.trim82?.[key82(r.minC+i/62,r.minR)])pot82(c,cx-10,by-11,.94)
+    }
+    box7(c,x+10,by-16,w-20,7,3,'#d95746','#fff6c1',1.1);
+    if(p.activeAnim>0)glow82(c,x+w*((t*.00077)%1),by-19,24)
+  }
+  if(k==='stairs')stairs82(c,p,r,t);
+  if(k==='door'||k==='window')for(const [u,v] of p.cells){
+    const cx=GRID_X+u*62,cy=GROUND_Y-(v+1)*62;
+    if(k==='door')door82(c,cx+16,cy+10,30,42,p.props.open82);
+    else pane82(c,cx+14,cy+12,34,32,p.props.open82,true)
+  }
+  if(k==='living'){
+    if(h>90&&w>110){
+      if(!p.trim82) pane82(c,x+w*.58,y+22,Math.min(42,w*.24),36,false,true);
+      pot82(c,x+18,by-11,1.2);
+      box7(c,x+w*.23,by-14,w*.55,7,4,'#de7360','#ffe8bb',1.2);
+      if(w>170)lamp82(c,x+w*.49,y+4,17,p.props.lampOn);
+      if(p.props.lampOn&&dark)glow82(c,x+w-25,by-43,57)
+    }
+  }
+  if(k==='kitchen'&&h>75){
+    if(w>97){
+      const bw=Math.min((w-26)*.28,49);
+      for(const side of [0,1]){
+        const l=side?x+w-bw-11:x+11;
+        box7(c,l,y+12,bw,32,3,'#459e95','#266966',1.8);
+        for(let i=0;i<2;i++){
+          box7(c,l+i*bw/2+2,y+14,bw/2-4,27,2,'#78c5aa','#b5ead1',1);
+          dot7(c,l+bw*.5+(i?5:-5),y+32,1.7,'#e29847')
+        }
+      }
+      if(w>150)pane82(c,x+w*.5-21,y+16,42,35,false,true);
+      box7(c,x+13,y+53,bw,4,1,wood82);
+      for(let j=0;j<3;j++)box7(c,x+15+j*(bw-5)/3,y+46,7,8,2,['#ec7753','#ffd763','#63a9ce'][j])
+    }else lamp82(c,x+w/2,y+6,12)
+  }
+  if(k==='toilet'&&h>85)pane82(c,x+w/2-15,y+16,30,31);
+  c.restore()
+}
+function finishRoom82(c,p,r,t){
+  const {x,y,w,h}=r,k=p.room;
+  if(!['road','roof','pool','elevator'].includes(k)){
+    for(const [key,kind] of Object.entries(p.trim82||{})){
+      const [u,v]=key.split(',').map(Number),cx=GRID_X+u*62,cy=GROUND_Y-(v+1)*62,open=p.open82?.[key];
+      if(kind==='window')pane82(c,cx+14,cy+13,34,31,open,true);
+      if(kind==='door')door82(c,cx+17,cy+10,28,42,open);
+      if(kind==='wall'){bricks82(c,cx+23,cy+3,16,56);box7(c,cx+21,cy+3,20,5,1,wood82);box7(c,cx+21,cy+54,20,6,1,wood82)}
+    }
+  }
+  if((building82()||getBooklet()&&!isDollhouseMode())&&k!=='road'){
+    const n=p.cells.length;
+    const bx=k==='roof'?x+(w-21)*.5:x+4,by=k==='roof'?y+h-23:y+5;
+    box7(c,bx,by,21,17,6,n>10?'#286a70':cellColor(n,0),'#fffdf0',1.6);
+    text7(c,''+n,bx+10.5,by+9,12,[2,3,5].includes(n)?'#4e2c22':'white')
+  }
+}
+function bed82(c,p,r,t){
+  const {x,y,w,h}=r,by=y+h,lit=!p.props.dim82;
+  if(w>92&&h>=95){
+    if(!p.trim82)pane82(c,x+w-51,y+18,32,31,false,true);
+    lamp82(c,x+23,y+5,16,lit);
+    if(lit&&nightMode)glow82(c,x+30,y+49,46);
+    c.save();c.fillStyle='#ffcb49';drawStar(c,x+w*.43,y+35,10,4);c.fill();c.restore()
+  }
+  const l=x+10,wide=w-21,top=by-32;
+  box7(c,l,top-15,9,38,4,wood82,timber82,1.5);
+  box7(c,l+3,top,wide-4,17,5,'#fff9db','#c68770',2);
+  box7(c,l+5,top-6,Math.min(26,wide*.35),10,5,'#fffef9','#bf96b6',1.3);
+  box7(c,l+wide*.32,top-1,wide*.67,17,4,'#9184db','#6a5a9e',1.5);
+  for(let i=wide*.42;i<wide-5;i+=15)dot7(c,l+i,top+7,2.2,'#fdf1ce');
+  box7(c,l,by-17,wide,6,2,wood82,timber82,1.4);
+  if(w>=108){box7(c,l+wide-12,top-9,9,29,3,wood82,timber82,1.2)}
+}
+function stairs82(c,p,r,t){
+  const {x,y,w,h}=r;const n=h/CELL;
+  const span=w-24,steps=Math.max(4,Math.round(span/14));
+  for(let f=0;f<n;f++){
+    const base=y+h-CELL*f-9,rev=f%2;
+    if(f===n-1&&n>1){
+      if(w>=98)pane82(c,x+w/2-19,base-36,38,30);
+      else lamp82(c,x+w/2,base-44,12);
+      pot82(c,x+w-17,base-2,.75);
+      continue
+    }
+    c.save();c.translate(x+(rev?w-12:12),base);if(rev)c.scale(-1,1);
+    const rise=n===1?31:62,run=span/steps;
+    for(let i=0;i<steps;i++){
+      const level=-(i+1)*rise/steps;
+      box7(c,i*run,level,run+1,11,1,wood82,timber82,1.1);
+      box7(c,i*run-2,level,run+4,3,1,'#ffca80');
+      if(i%2===0)stick82(c,i*run+1,level,i*run+1,level-13,'#437777',2)
+    }
+    stick82(c,0,0,span,-rise,'#945338',4);
+    stick82(c,-2,-15,span,-rise-16,'#256665',4);
+    for(let i of [0,1])dot7(c,i*span,-15-rise*i,3.6,p.activeAnim>0?'#fff359':'#ffd168',timber82,1);
+    c.restore()
+  }
+}
+function driveway82(c,p,r,t){
+  const {x,y,w,h}=r,by=y+h;
+  box7(c,x,by-26,w,27,0,nightMode?'#344561':'#566779');
+  box7(c,x,by-28,w,4,0,'#d5d0ad');
+  for(let i=0;i<w;i+=31)box7(c,x+i+3,by-14,17,2,1,'#fff5be');
+  for(let i=0;i<w;i+=15.5)box7(c,x+i,by-4,15.5,4,0,i%31?'#fff2df':'#e96d4b');
+  if(r.minR>0)for(let i=0;i<w;i+=62){
+    box7(c,x+i+3,by-38,3,11,1,'#776858');
+    box7(c,x+i,by-39,62,3,1,'#e0b877')
+  }
+  if(!pieces.some(a=>a!==p&&a.room==='road'&&a.row===p.row&&a.cells.some(([u])=>u===r.minC-1))){
+    stick82(c,x+9,by-28,x+9,by-54,'#365467',3);
+    if(nightMode)glow82(c,x+9,by-49,28);
+    box7(c,x+4,by-55,11,12,3,nightMode?'#fff687':'#ffcd58','#46596a',1.5);
+    box7(c,x+2,by-57,15,4,2,'#246d70')
+  }
+}
+function schoolBus82(c,t){
+  if(!bus82)return;const {west,east,y}=bus82;
+  const progress=(t-bus82.t)*.001*96/Math.max(33,east-west);
+  if(progress>=2){bus82=null;return}
+  const u=progress>1?2-progress:progress;
+  c.save();c.translate(west+(east-west)*u,y-3+Math.sin(t*.032));if(progress>1)c.scale(-1,1);
+  box7(c,-18,-19,35,18,4,'#ffb940','#764a2e',1.7);
+  for(let i=0;i<3;i++)box7(c,-14+i*10,-16,8,8,2,'#bff3f7',deep82,1);
+  for(let i of [-10,10]){dot7(c,i,-1,4.8,deep82);dot7(c,i,-1,2,'#ffde76')}
+  dot7(c,15,-5,2,'#fff7a9');c.restore()
+}
+function tree82(c,x,y,s,t){
+  c.save();c.translate(x,y);c.scale(s,s);c.rotate(.025*Math.sin(t*.001+x));
+  const a=nightMode?['#15415a','#1f5862','#297771']:['#337c60','#51a866','#92ce55'];
+  box7(c,-6,-64,12,67,3,'#935637');stick82(c,0,-23,-14,-44,'#945837',6);
+  for(const [i,j,r] of [[-15,-62,27],[15,-61,25],[2,-85,30]]){
+    dot7(c,i,j,r,a[0]);dot7(c,i,j-5,r-2,a[1]);dot7(c,i-6,j-11,r*.61,a[2])
+  }
+  for(const [i,j] of [[-24,-64],[5,-56],[12,-88],[-9,-98],[25,-70]]){
+    dot7(c,i,j,4,nightMode?'#e69e40':'#f3533f');dot7(c,i-1,j-1.6,1.5,'#ffe698')
+  }c.restore()
+}
+let scenery82=null;
+function landscape82(c,t){
+  const factor=Math.min(2,Math.ceil(canvas.width/WORLD_W));
+  if(!scenery82||scenery82.dark!==nightMode||scenery82.factor!==factor){
+    const layer=document.createElement('canvas');
+    if(!layer.getContext)return neighborhood82(c,t);
+    layer.width=1320*factor;layer.height=260*factor;
+    const a=layer.getContext('2d');if(!a)return neighborhood82(c,t);
+    a.setTransform(factor,0,0,factor,220*factor,-220*factor);
+    neighborhood82(a,0);scenery82={layer,dark:nightMode,factor}
+  }
+  c.drawImage(scenery82.layer,-220,220,1320,260)
+}
+function neighborhood82(c,t){
+  c.save();c.lineCap='round';const night=nightMode;
+  for(let i=0;i<17;i++){
+    const x=-60+67*i,h=26+(i*43)%55,y=424-h;
+    box7(c,x,y,52,h+15,4,night?'#274768':i%2?'#bde0e5':'#a4d9da');
+    path7(c,[[x-3,y],[x+26,y-18],[x+55,y]],night?'#293558':'#89c4cc');
+    for(let n=0;n<3;n++)box7(c,x+8+n*14,y+10,7,12,1,night&&n===i%3?'#ffd784':night?'#182f4d':'#eaf7dc')
+  }
+  for(let i=0;i<14;i++){
+    const x=-60+i*78;
+    dot7(c,x,475,56+(i%3)*8,night?'#205666':i%2?'#66b771':'#8bcb67')
+  }
+  box7(c,-300,442,1550,28,0,night?'#235652':'#97d35e');
+  for(const [x,y,s] of [[72,441,.88],[190,428,1.42],[263,443,.8],[634,449,1.16],[770,438,.85],[843,448,1.42]])tree82(c,x,y,s,t);
+  for(let q=0;q<2;q++)box7(c,-90,429+q*12,1120,5,1,night?'#869399':'#fff7d1');
+  for(let i=-120;i<1020;i+=19){
+    box7(c,i,421,9,33,4,night?'#abb5ae':'#ffffe7');
+    dot7(c,i+5,447,10+(i%5),night?'#28715b':'#5eb65b');
+    if(i%3){dot7(c,i,447,4,i%2?'#ff8263':'#ffdd56');dot7(c,i-1,446,1.7,'#fff7af')}
+  }
+  c.restore()
+}
+function veranda82(c){
+  c.save();const o=buildOcc();
+  for(let x=0;x<COLS;x++){
+    for(let y=0;y<ROWS;y++){
+      const p=o.get(key82(x,y))?.piece;
+      if(!p||['road','roof','pool'].includes(p.room))continue;
+      const X=GRID_X+x*CELL,Y=GROUND_Y-(y+1)*CELL;
+      if(!o.has(key82(x,y+1))){
+        box7(c,X-2,Y-6,66,8,2,'#a64a33','#80412c',1.2);
+        box7(c,X-3,Y-7,68,4,2,'#ff9e68')
+      }
+      if(y===0)box7(c,X-1,GROUND_Y-2,64,6,1,'#ab7556','#815742',1.3);
+      if(!o.has(key82(x,y-1))&&y>0){
+        const bx=X,by=Y+62;
+        path7(c,[[bx,by],[bx+16,by],[bx,by+13]],wood82);
+        path7(c,[[bx+62,by],[bx+46,by],[bx+62,by+13]],wood82)
+      }
+    }
+  }
+  // Trim real openings wherever a landing meets an adjacent floor.
+  for(const p of pieces)if(p.room==='hall'||p.room==='stairs'){
+    const r=getPieceRect(p);
+    for(const dir of [-1,1])for(let row=r.minR;row<=r.maxR;row++){
+      const idx=dir<0?r.minC-1:r.maxC+1,other=o.get(key82(idx,row))?.piece;
+      if(!other||other.row!==row||['road','pool','wall','window','garage','elevator','roof'].includes(other.room))continue;
+      if(other.trim82?.[key82(idx,row)]==='wall')continue;
+      const ux=dir<0?r.x:r.x+r.w,uy=GROUND_Y-row*CELL;
+      box7(c,ux-6,uy-50,12,44,1,nightMode?'#c48050':'#c68856');
+      box7(c,ux-4,uy-47,8,40,1,nightMode?'#ffd986':'#ffe5ac');
+      box7(c,ux-9,uy-52,18,5,2,'#ba6843',timber82,1.2);
+      box7(c,ux-8,uy-9,16,3,1,'#975039')
+    }
+  }
+  if(playing82()){
+    for(const r of residents)if(r.walk82){
+      for(const s of r.walk82.route){dot7(c,s.x,s.y,4,'#f4a230','#fff9c0',1.5)}
+    }
+  }
+  c.restore()
+}
+
     // Boot
     if (typeof location!=="undefined" && (location.protocol==="file:"||location.pathname==='/'||location.pathname.endsWith('/index.html'))) {
       const lobby=document.querySelector(".nav-left a");lobby.textContent="🏠 回小屋";lobby.href="#";lobby.onclick=e=>{e.preventDefault();if(activeScene==="home")return;if(activeScene==="rover")enterScene("moon");enterScene("home")};
@@ -9113,7 +9798,7 @@ function washroom8(c,t,dt){
       stageWrap.classList.add("night-stage");
     }
     const lastHouse=loadAllSaves()._lastHouse;
-    restoreHouse([...BOOKLETS.map(b=>b.id),"free"].includes(lastHouse)?lastHouse:"villa");
+    restoreHouse(location.hash==='#garden'?'garden':[...BOOKLETS.map(b=>b.id),'free','garden'].includes(lastHouse)?lastHouse:(location.protocol==='file:'&&!location.pathname.endsWith('/')?'garden':'villa'));
     if(standalone81)applyScreen81(true);else syncScreen81();
     fitCanvasToStage();
     requestAnimationFrame(render);
