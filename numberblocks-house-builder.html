@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>数字小屋 v8.0 · 自由工坊</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="数字小屋">
+  <meta name="theme-color" content="#e2f2f3">
+  <title>数字小屋 v8.1 · 全屏自由工坊</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -377,10 +381,146 @@
       .atelier.finished {display:none}
     }
 
+/* The frame and its input targets share the same safe viewport. */
+html,body{height:100vh;height:100dvh;overscroll-behavior:none}
+body{padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.app{height:100%;max-width:clamp(1080px,152vh,2150px);max-width:clamp(1080px,152dvh,2150px);position:relative;isolation:isolate}
+.stage-wrap{min-width:0}
+#gameCanvas{flex:none;outline:0;touch-action:none;-webkit-touch-callout:none}
+#bigScreen81,#drawer81{min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#fff;background:#186979;border:1px solid #125866;border-radius:12px;box-shadow:0 3px 0 #0c4658;padding:5px 12px;font-weight:900;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#bigScreen81 svg,#drawer81 svg{width:19px;height:19px;flex:none}
+#bigScreen81 .fold81,#drawer81{display:none}
+#bigScreen81:hover{background:#0e8290}
+#bigScreen81:active,#drawer81:active{transform:translateY(2px);box-shadow:none}
+#drawer81{background:#325175;border-color:#243d5c;box-shadow:0 3px 0 #1b3553}
+#drawer81[aria-expanded=true]{background:#c26727;border-color:#a44920;box-shadow:0 3px 0 #853912}
+@media(max-width:470px){
+  .nav-left a,.mini-btn{font-size:11px;padding:4px}
+  #bigScreen81{padding:5px 8px;font-size:12px}
+  .nav-right{gap:4px}
+}
+@media(max-width:358px){#bigScreen81 span{display:none}}
+/* Compact mode for tablets, ordinary fullscreen and the in-page fallback. */
+body:has(.theatre81){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#16314b}
+.app.theatre81{--gap:4px;--rail:clamp(64px,5.1vw,109px);--pad:4px;
+  max-width:none;width:100%;height:100%;padding:var(--pad);border:0;border-radius:0;box-shadow:none;
+  background:#e2f2f3;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"tools system" "world world" "rooms rooms" "tray tray"}
+.theatre81 .stage-wrap{grid-area:world;height:100%;background:#c5e9f2;border:0;border-radius:15px;box-shadow:inset 0 0 0 1px #235b681c}
+.theatre81 .stage-wrap.night-stage{background:#10203b}
+.theatre81 .topbar{grid-area:system;min-width:0;gap:4px;align-items:center;justify-content:flex-end;padding:0 2px 3px}
+.theatre81 .nav-left,.theatre81 #blockCounter,.theatre81 .step-dots,.theatre81 .s-lbl{display:none}
+.theatre81 .nav-right{gap:4px;justify-content:center}
+.theatre81 #bigScreen81 .open81{display:none}
+.theatre81 #bigScreen81 .fold81{display:block}
+.theatre81 #bigScreen81,.theatre81 #drawer81,.theatre81 .mini-btn{display:inline-flex;min-width:42px;min-height:40px;padding:4px 7px;gap:4px;justify-content:center;font-size:13px}
+.theatre81 #bookletBar{display:none}
+.theatre81.menu81 #bookletBar{position:absolute;left:9px;right:9px;top:56px;z-index:20;display:grid!important;gap:6px;padding:10px;background:#fffdf6;border:2px solid #9acdd7;border-radius:18px;box-shadow:0 8px 35px #12294160}
+.theatre81.menu81 #bookletBar .book-btn{min-height:54px;font-size:clamp(12px,1.4vw,18px);white-space:normal}
+.theatre81 .lego-card{grid-area:tools;display:flex;min-width:0;flex-wrap:nowrap;align-items:center;padding:1px 4px 3px;gap:6px;border:0;background:transparent;overflow:visible}
+.theatre81 .lego-step-badge{min-width:35px;padding:6px 4px;border-radius:9px}
+.theatre81 .lego-left{gap:6px}
+.theatre81 .lego-card .lego-piece-preview{width:37px;height:37px;display:flex;flex-shrink:0;border:1px solid #8abed4;border-radius:9px}
+.theatre81 .lego-piece-preview svg{max-width:96%;max-height:96%}
+.theatre81 .lego-text p{font-size:12px}
+.theatre81 .lego-actions{gap:5px}
+.theatre81 .big-btn,.theatre81 .room-btn{justify-content:center;min-height:39px;padding:5px 7px;font-size:clamp(12px,1.05vw,16px)}
+.theatre81 .room-picker{grid-area:rooms;min-width:0;gap:4px;padding:0 2px 3px}
+.theatre81 .tray-box{grid-area:tray;min-width:0;min-height:0;padding:3px 2px 5px;border:0;background:transparent}
+.theatre81 .nb-tray{gap:5px;min-width:0}
+.theatre81 .nb-card{display:flex;flex-direction:row;justify-content:center;align-items:center;min-height:50px;gap:4px;padding:3px;box-shadow:0 3px #a5bfcd;border:2px solid #c7dce5;border-radius:13px;min-width:0}
+.theatre81 .nb-card.selected{border-color:#c2701d;box-shadow:0 3px #b8661c;transform:none;background:#fff3bf}
+.theatre81 .nb-card.guided{border-color:#2ca570;box-shadow:0 3px #18835b;animation:focus81 1.35s ease-in-out infinite}
+@keyframes focus81{50%{background:#c4f6d5}}
+.theatre81 .nb-num{font-size:clamp(14px,1.4vw,21px);color:#1c3958;white-space:nowrap}
+.theatre81 .nb-lbl,.theatre81 .res-loc{display:none}
+.theatre81 .resident-dock .nb-num{font-size:13px}
+.theatre81 .nb-mini{width:clamp(28px,3.5vw,48px);height:36px}
+.theatre81 .nb-mini svg{max-height:100%;max-width:100%}
+.theatre81 .toast{max-width:90%;font-size:clamp(13px,1.7vw,21px)}
+/* At laptop aspect ratios move only the tray to the right. */
+@media(min-aspect-ratio:3/2) and (min-height:575px) and (min-width:880px){
+  .app.theatre81{grid-template-columns:minmax(0,1fr) auto var(--rail);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tools system tray" "world world tray" "rooms rooms tray"}
+  .theatre81 .tray-box{padding:1px 1px 3px;display:flex;align-items:center;justify-content:stretch}
+  .theatre81 .nb-tray{display:grid;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:minmax(0,1fr);gap:5px;max-height:100%;width:100%;height:auto;align-items:stretch}
+  .theatre81 .nb-card{flex-direction:column;min-height:0;height:clamp(44px,calc(9.09dvh - 6px),115px);gap:1px;padding:1px 3px;box-shadow:0 2px #abc1cc}
+  .theatre81 .nb-tray:not(.resident-dock) .nb-card{height:clamp(47px,calc(10dvh - 6px),128px)}
+  .theatre81 .nb-num,.theatre81 .resident-dock .nb-num{font-size:clamp(12px,1.9dvh,21px)}
+  .theatre81 .nb-mini{width:100%;height:clamp(22px,5dvh,46px);min-height:0;flex-shrink:1}
+  .theatre81 .nb-mini svg{object-fit:contain}
+  .theatre81 .nb-tray>div{overflow-wrap:anywhere;font-size:13px}
+  .theatre81 .nb-lbl,.theatre81 .res-loc{display:none}
+}
+@media(min-aspect-ratio:3/2) and (min-height:930px) and (min-width:1360px){
+  .theatre81 .res-loc,.theatre81 .nb-lbl{display:block;font-size:12px}
+}
+/* 16:9 desktop: leave full height to the world, tools and tray on opposite rails. */
+@media(min-aspect-ratio:17/10) and (min-height:575px) and (min-width:990px){
+  .app.theatre81{--rail:clamp(65px,4.9vw,120px);--gap:4px;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"system world tray" "tools world tray" "rooms world tray"}
+  .theatre81 .nav-right,.theatre81 .topbar,.theatre81 .lego-actions,.theatre81 .lego-left,.theatre81 .lego-card{flex-direction:column;width:100%;gap:clamp(5px,1.1vh,14px);padding:0;align-items:stretch}
+  .theatre81 .topbar{justify-content:flex-start;padding-bottom:6px}
+  .theatre81 #bigScreen81{order:-2}
+  .theatre81 #drawer81{order:-1}
+  .theatre81 #bigScreen81,.theatre81 #drawer81,.theatre81 .mini-btn,.theatre81 .big-btn{min-height:clamp(38px,5.5dvh,59px);padding:3px 1px;gap:3px;font-size:clamp(12px,1.25vw,17px);border-radius:12px;justify-content:center}
+  .theatre81 #bigScreen81 svg,.theatre81 #drawer81 svg{width:17px;height:17px}
+  .theatre81 .lego-card{justify-content:space-evenly;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:5px}
+  .theatre81 .lego-left{align-items:center;flex:0 0 auto}
+  .theatre81 .lego-piece-preview{margin:0}
+  .theatre81 .lego-step-badge{width:95%;padding:7px 0}
+  .theatre81 .s-lbl{display:block;font-size:11px}
+  .theatre81 .lego-text{width:100%;text-align:center}
+  .theatre81 .lego-text h2{white-space:normal;overflow-wrap:anywhere;font-size:clamp(12px,1.12vw,17px);line-height:1.2;color:#1e425e}
+  .theatre81 .lego-text p{display:none}
+  .theatre81 .lego-actions{flex-shrink:0}
+  .theatre81 .room-picker{grid-template-columns:1fr;display:grid;gap:5px;padding:1px 1px 4px}
+  .theatre81 .room-btn{min-height:clamp(32px,4.6vh,48px);padding:1px;font-size:clamp(12px,1.05vw,16px)}
+  .theatre81.free81 .lego-left{display:none}
+  .theatre81.free81 .nav-right,.theatre81.free81 .lego-actions{gap:5px}
+  .theatre81.free81 .lego-actions .big-btn,.theatre81.free81 .mini-btn,.theatre81.free81 #bigScreen81,.theatre81.free81 #drawer81,.theatre81.free81 .room-btn{min-height:clamp(28px,calc(6.25dvh - 7px),56px);font-size:clamp(11px,1vw,16px)}
+  .theatre81.free81 .lego-actions .big-btn.party-btn{font-size:0}
+  .theatre81.free81 .party-btn::after{content:"🎉 派对";font-size:14px}
+  .theatre81.menu81 #bookletBar{top:8px;left:calc(var(--rail) + 13px);right:calc(var(--rail) + 13px)}
+}
+@media(max-width:980px) and (max-aspect-ratio:17/10){
+  .theatre81 .lego-text p{display:none}
+  .theatre81 .big-btn,.theatre81 #bigScreen81,.theatre81 #drawer81,.theatre81 .mini-btn{font-size:12px;padding:4px}
+  .theatre81 .nb-card{flex-direction:column;gap:1px}
+  .theatre81 .nb-mini{height:30px}
+}
+@media(max-width:765px),(max-height:574px) {
+  .app.theatre81{--gap:2px;--pad:2px}
+  .theatre81 .lego-left{display:none}
+  .theatre81 .lego-card{gap:2px;flex-wrap:nowrap}
+  .theatre81 .lego-actions{gap:3px}
+  .theatre81 .big-btn,.theatre81 #bigScreen81,.theatre81 #drawer81,.theatre81 .mini-btn{font-size:11px;min-height:32px;padding:3px 4px;min-width:30px}
+  .theatre81 #bigScreen81 span,.theatre81 #drawer81 span{display:none}
+  .theatre81 .nb-card{flex-direction:column;gap:0;min-height:0;padding:1px}
+  .theatre81 .nb-mini{width:28px;height:25px}
+  .theatre81 .nb-num,.theatre81 .resident-dock .nb-num{font-size:11px}
+  .theatre81 .nb-tray{gap:2px}
+  .theatre81 .room-btn{font-size:11px;min-height:27px}
+  .theatre81.menu81 #bookletBar{top:42px}
+}
+@media(max-width:560px) and (orientation:portrait){
+  .app.theatre81{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"system" "tools" "world" "rooms" "tray";padding:4px}
+  .theatre81 .topbar{justify-content:center}
+  .theatre81 .lego-actions{justify-content:center;width:100%}
+  .theatre81 .big-btn,.theatre81 #bigScreen81,.theatre81 #drawer81,.theatre81 .mini-btn{min-height:39px;font-size:12px}
+  .theatre81 #bigScreen81 span,.theatre81 #drawer81 span{display:inline}
+  .theatre81 .nb-tray{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .theatre81 .nb-tray.resident-dock{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .theatre81 .nb-card{min-height:53px}
+  .theatre81 .book-btn{font-size:11px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .theatre81 .nb-card{flex-direction:row;min-height:35px}
+  .theatre81 .room-picker{grid-template-columns:repeat(7,minmax(0,1fr));padding:0}
+  .theatre81 .tray-box{padding:0 0 2px}
+}
     </style>
 </head>
 <body>
-  <main class="app">
+  <main id="shell81" class="app">
     <header class="topbar">
       <div class="nav-left">
         <a class="mini-btn" href="./index.html">🏠 游乐场</a>
@@ -390,6 +530,9 @@
         <span id="blockCounter">🔢 0 块</span>
         <button id="nightBtn" class="mini-btn" type="button">🌙 夜晚</button>
         <button id="soundBtn" class="mini-btn" type="button">🔊 音效</button>
+        <button id="drawer81" type="button" aria-label="切换图纸或作品" aria-controls="bookletBar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>切换</span></button>
+        <button id="bigScreen81" type="button" aria-pressed="false" aria-label="全屏" title="放大游戏，进入全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="open81" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/><path class="fold81" d="M9 3V9H3 M21 9H15V3 M15 21V15H21 M3 15H9V21"/></svg><span id="screenLabel81">全屏</span></button>
+
       </div>
     </header>
 
@@ -846,19 +989,98 @@
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
 
-    function fitCanvasToStage() {
-      const rect = stageWrap.getBoundingClientRect();
-      const w = Math.max(120, rect.width - 4);
-      const h = Math.max(100, rect.height - 4);
-      const scale = Math.min(w / 880, h / 548);
-      canvas.style.width = Math.floor(880 * scale) + "px";
-      canvas.style.height = Math.floor(548 * scale) + "px";
+// 8.1. Keep all play and hit tests in design units. The bitmap follows CSS size and DPR.
+const WORLD_W=880,WORLD_H=548;
+const shell81=document.getElementById('shell81'),screenBtn81=document.getElementById('bigScreen81'),drawer81=document.getElementById('drawer81');
+const standalone81=window.matchMedia?.('(display-mode: standalone)')?.matches||window.navigator?.standalone;
+const native81=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+const media81=window.matchMedia?.('(display-mode: fullscreen)');
+let big81=false,menu81=false,waiting81=false,oldNative81=false,auto81=false,ignoreMedia81=false;
+function fitCanvasToStage(){
+  const rect=stageWrap.getBoundingClientRect();
+  const w=Math.max(1,stageWrap.clientWidth||rect.width);
+  const h=Math.max(1,stageWrap.clientHeight||rect.height);
+  const sc=Math.min(w/WORLD_W,h/WORLD_H);
+  const width=WORLD_W*sc,height=WORLD_H*sc;
+  const pixels=Math.min(3,Math.max(1,sc*(window.devicePixelRatio||1)));
+  const bw=Math.round(WORLD_W*pixels),bh=Math.round(WORLD_H*pixels);
+  if(canvas.width!==bw||canvas.height!==bh){
+    canvas.width=bw;canvas.height=bh;
+  }
+  canvas.style.width=width.toFixed(2)+'px';canvas.style.height=height.toFixed(2)+'px';
+  ctx.setTransform(canvas.width/WORLD_W,0,0,canvas.height/WORLD_H,0,0);
+}
+function popMenu81(on){
+  menu81=big81&&on;shell81.classList.toggle('menu81',menu81);
+  drawer81.setAttribute('aria-expanded',String(menu81))
+}
+function displayUI81(){
+  shell81.classList.toggle('free81',activeScene==='home'&&activeMode==='free');
+  if(!editing81())forgetTouches81();
+}
+function applyScreen81(flag){
+  if(big81!==flag){forgetTouches81();if(drag.active)cancelHold()}
+  big81=flag;popMenu81(false);shell81.classList.toggle('theatre81',big81);
+  screenBtn81.setAttribute('aria-pressed',String(flag));
+  screenBtn81.setAttribute('aria-label',flag?'退出全屏':'全屏');
+  screenBtn81.title=flag?'退出全屏':'放大游戏，进入全屏';
+  const label=document.getElementById('screenLabel81');label.textContent=flag?'退出':'全屏';
+  fitCanvasToStage();requestAnimationFrame(fitCanvasToStage)
+}
+function syncScreen81(){
+  const live=!!native81();
+  if(live){
+    oldNative81=true;auto81=false;ignoreMedia81=false;
+    if(!big81)applyScreen81(true)
+  }else if(oldNative81){
+    oldNative81=false;auto81=false;ignoreMedia81=!!media81?.matches;applyScreen81(false)
+  }else if(!waiting81){
+    if(!media81?.matches)ignoreMedia81=false;
+    if(media81?.matches&&!ignoreMedia81&&!big81){auto81=true;applyScreen81(true)}
+    else if(!media81?.matches&&auto81){auto81=false;applyScreen81(false)}
+  }
+}
+async function flip81(){
+  if(waiting81)return;
+  if(big81||native81()){
+    auto81=false;ignoreMedia81=!!media81?.matches;
+    if(native81()){
+      const exit=document.exitFullscreen||document.webkitExitFullscreen;
+      if(exit)try{await exit.call(document)}catch{}
     }
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => fitCanvasToStage()).observe(stageWrap);
-    }
-    window.addEventListener("resize", fitCanvasToStage);
-    window.addEventListener("orientationchange", () => setTimeout(fitCanvasToStage, 120));
+    if(!native81()){oldNative81=false;applyScreen81(false)}
+    else showToast('按 Esc 或用系统手势退出全屏',2200);
+    return
+  }
+  const root=document.documentElement,request=root?.requestFullscreen||root?.webkitRequestFullscreen;
+  auto81=false;waiting81=true;
+  applyScreen81(true);
+  try{
+    if(request&&document.fullscreenEnabled!==false&&!standalone81)await request.call(root)
+  }catch{}finally{
+    waiting81=false;
+    if(native81())syncScreen81();
+    else if(big81&&!standalone81&&!media81?.matches)showToast('已展开游戏区，点「退出」可恢复',1500)
+  }
+}
+screenBtn81.addEventListener('click',flip81);
+drawer81.addEventListener('click',()=>popMenu81(!menu81));
+document.getElementById('bookletBar').addEventListener('click',()=>popMenu81(false));
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(menu81)popMenu81(false);
+    else if(big81&&!native81())flip81()
+  }
+});
+document.addEventListener('fullscreenchange',syncScreen81);
+document.addEventListener('webkitfullscreenchange',syncScreen81);
+media81?.addEventListener?.('change',syncScreen81);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitCanvasToStage).observe(stageWrap);
+window.addEventListener('resize',()=>{fitCanvasToStage();syncScreen81()});
+window.addEventListener('orientationchange',()=>{
+  forgetTouches81();if(drag.active)cancelHold();setTimeout(fitCanvasToStage,120)
+});
+window.visualViewport?.addEventListener('resize',fitCanvasToStage);
 
     function showToast(msg, ms = 2200) {
       toastEl.textContent = msg;
@@ -913,28 +1135,28 @@
       }
       const boxW = Math.max(280, maxX - minX);
       const boxH = Math.max(240, maxY - minY);
-      const z = Math.min(1.56, Math.max(1.16, Math.min((canvas.width - 36) / boxW, (canvas.height - 22) / boxH)));
+      const z = Math.min(1.56, Math.max(1.16, Math.min((WORLD_W - 36) / boxW, (WORLD_H - 22) / boxH)));
       const cx = (minX + maxX) / 2;
       const cy = (minY + maxY) / 2;
       cam.tZoom = z;
-      cam.basePanX = canvas.width / 2 - cx * z;
+      cam.basePanX = WORLD_W / 2 - cx * z;
       let targetPanX = cam.basePanX;
       if (focusX !== null) {
-        targetPanX = canvas.width / 2 - focusX * z;
+        targetPanX = WORLD_W / 2 - focusX * z;
       } else if (!car.parked && car.pieceId) {
         // Gently follow car when driving toward Supermarket (left) or Park (right)!
         const visLeft = (-cam.basePanX) / z + 95;
-        const visRight = (canvas.width - cam.basePanX) / z - 95;
-        if (car.x < visLeft) targetPanX = canvas.width / 2 - (car.x + 20) * z;
-        else if (car.x > visRight) targetPanX = canvas.width / 2 - (car.x - 20) * z;
+        const visRight = (WORLD_W - cam.basePanX) / z - 95;
+        if (car.x < visLeft) targetPanX = WORLD_W / 2 - (car.x + 20) * z;
+        else if (car.x > visRight) targetPanX = WORLD_W / 2 - (car.x - 20) * z;
       }
       // Clamp horizontal pan within full road world [-220..1120]
       const maxPanX = 225 * z;
-      const minPanX = canvas.width - 1125 * z;
+      const minPanX = WORLD_W - 1125 * z;
       cam.tPanX = Math.max(minPanX, Math.min(maxPanX, targetPanX));
-      cam.tPanY = canvas.height / 2 - cy * z;
+      cam.tPanY = WORLD_H / 2 - cy * z;
       const bottomScreenY = (GROUND_Y + 80) * z + cam.tPanY;
-      if (bottomScreenY < canvas.height) cam.tPanY += (canvas.height - bottomScreenY);
+      if (bottomScreenY < WORLD_H) cam.tPanY += (WORLD_H - bottomScreenY);
     }
 
     function screenToWorld(sx, sy) {
@@ -3850,10 +4072,10 @@
     function drawBridgeScene(c, now) {
       const ev = evalBridge();
       // Sky
-      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      const sky = c.createLinearGradient(0, 0, 0, WORLD_H);
       sky.addColorStop(0, nightMode ? "#0f172a" : "#7dd3fc");
       sky.addColorStop(1, nightMode ? "#312e81" : "#e0f2fe");
-      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = sky; c.fillRect(0, 0, WORLD_W, WORLD_H);
 
       // Distant hills & Rocket Silhouette on far right horizon!
       c.fillStyle = nightMode ? "#14532d" : "#86efac";
@@ -3864,8 +4086,8 @@
       c.fillRect(812, 278, 16, 36);
 
       // River Water!
-      c.fillStyle = "#0284c7"; c.fillRect(0, BRIDGE_WATER_Y, canvas.width, canvas.height - BRIDGE_WATER_Y);
-      c.fillStyle = "#38bdf8"; c.fillRect(0, BRIDGE_WATER_Y, canvas.width, 16);
+      c.fillStyle = "#0284c7"; c.fillRect(0, BRIDGE_WATER_Y, WORLD_W, WORLD_H - BRIDGE_WATER_Y);
+      c.fillStyle = "#38bdf8"; c.fillRect(0, BRIDGE_WATER_Y, WORLD_W, 16);
       c.strokeStyle = "rgba(255,255,255,0.6)"; c.lineWidth = 2;
       for (let wx = 40; wx < 840; wx += 48) {
         const wy = BRIDGE_WATER_Y + 12 + Math.sin(now * 0.004 + wx * 0.06) * 3;
@@ -3897,12 +4119,12 @@
 
       // Left & Right Stone Bank Abutments!
       c.fillStyle = "#64748b"; c.strokeStyle = "#334155"; c.lineWidth = 2.5;
-      rrect(c, 0, BRIDGE_BANK_Y, ev.leftEdgeX, canvas.height - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
-      rrect(c, ev.rightEdgeX, BRIDGE_BANK_Y, canvas.width - ev.rightEdgeX, canvas.height - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
+      rrect(c, 0, BRIDGE_BANK_Y, ev.leftEdgeX, WORLD_H - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
+      rrect(c, ev.rightEdgeX, BRIDGE_BANK_Y, WORLD_W - ev.rightEdgeX, WORLD_H - BRIDGE_BANK_Y, 6); c.fill(); c.stroke();
       // Road strips on top of banks
       c.fillStyle = "#cbd5e1";
       c.fillRect(0, BRIDGE_BANK_Y, ev.leftEdgeX - 2, 12);
-      c.fillRect(ev.rightEdgeX + 2, BRIDGE_BANK_Y, canvas.width - ev.rightEdgeX, 12);
+      c.fillRect(ev.rightEdgeX + 2, BRIDGE_BANK_Y, WORLD_W - ev.rightEdgeX, 12);
 
       // Automatic Smooth Approach Ramps when Raised Bridge (deckRow === 1) is built!
       if (ev.connected && ev.deckRow === 1) {
@@ -4329,9 +4551,9 @@
       if(customFlight8&&['countdown','liftoff'].includes(launchpad.phase)){launch8(c,now);return}
       // Space Flight & Landing Sub-Scenes!
       if (launchpad.phase === "flight" || launchpad.phase === "landing") {
-        const spGrad = c.createLinearGradient(0, 0, 0, canvas.height);
+        const spGrad = c.createLinearGradient(0, 0, 0, WORLD_H);
         spGrad.addColorStop(0, "#020617"); spGrad.addColorStop(1, "#1e1b4b");
-        c.fillStyle = spGrad; c.fillRect(0, 0, canvas.width, canvas.height);
+        c.fillStyle = spGrad; c.fillRect(0, 0, WORLD_W, WORLD_H);
         // Rushing background stars
         c.fillStyle = "#e2e8f0";
         for (let i = 0; i < 45; i++) {
@@ -4365,17 +4587,17 @@
 
       const ev = evalLaunchpad();
       // Earth Launchpad Sky & Ground!
-      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      const sky = c.createLinearGradient(0, 0, 0, WORLD_H);
       sky.addColorStop(0, nightMode ? "#0f172a" : "#60a5fa");
       sky.addColorStop(1, nightMode ? "#312e81" : "#dbeafe");
-      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = sky; c.fillRect(0, 0, WORLD_W, WORLD_H);
 
       // Moon beckoning in upper right sky!
       c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(760, 88, 34, 0, Math.PI * 2); c.fill();
       c.fillStyle = "#e2e8f0"; c.beginPath(); c.arc(750, 82, 7, 0, Math.PI * 2); c.arc(772, 98, 5, 0, Math.PI * 2); c.fill();
 
-      c.fillStyle = nightMode ? "#14532d" : "#4ade80"; c.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-      c.fillStyle = "#94a3b8"; c.fillRect(0, GROUND_Y + 6, canvas.width, 28);
+      c.fillStyle = nightMode ? "#14532d" : "#4ade80"; c.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+      c.fillStyle = "#94a3b8"; c.fillRect(0, GROUND_Y + 6, WORLD_W, 28);
 
       // Draw Faint 10x7 Launchpad Grid when editing or missing pieces
       if (launchpad.editMode || !ev.canLaunch || ev.asymmetric) {
@@ -4819,9 +5041,9 @@
 
     function drawMoonScene(c, now) {
       // Deep Starry Lunar Sky
-      const sky = c.createLinearGradient(0, 0, 0, canvas.height);
+      const sky = c.createLinearGradient(0, 0, 0, WORLD_H);
       sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e293b");
-      c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = sky; c.fillRect(0, 0, WORLD_W, WORLD_H);
       for (const st of bgStars) {
         c.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + st.ph))})`;
         c.beginPath(); c.arc((st.x + 200) % 880, st.y, st.r, 0, Math.PI * 2); c.fill();
@@ -4832,7 +5054,7 @@
       c.beginPath(); c.arc(750, 78, 12, 0, Math.PI * 2); c.arc(772, 95, 10, 0, Math.PI * 2); c.fill();
 
       // Cratered Silver Moon Surface!
-      c.fillStyle = "#cbd5e1"; c.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      c.fillStyle = "#cbd5e1"; c.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
       c.fillStyle = "#94a3b8";
       [[190, 495, 36, 10], [420, 512, 46, 12], [650, 492, 32, 9], [810, 518, 28, 8]].forEach(([cx, cy, rx2, ry2]) => {
         c.beginPath(); c.ellipse(cx, cy, rx2, ry2, 0, 0, Math.PI * 2); c.fill();
@@ -4946,7 +5168,7 @@
       // Camera Shutter Flash!
       if (moon.flashT > 0) {
         c.fillStyle = `rgba(255,255,255,${moon.flashT})`;
-        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.fillRect(0, 0, WORLD_W, WORLD_H);
       }
     }
 
@@ -5085,7 +5307,7 @@
     function drawTelescopeOverlay(c, now) {
       if (!telescopeOverlayOpen) return;
       c.save();
-      c.fillStyle = "rgba(2, 6, 23, 0.88)"; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = "rgba(2, 6, 23, 0.88)"; c.fillRect(0, 0, WORLD_W, WORLD_H);
       const cx = 440, cy = 264, R = 192;
       c.save();
       c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip();
@@ -5125,7 +5347,7 @@
       if (!photoOverlayOpen || !moonPhoto) return;
       c.save();
       c.fillStyle = "rgba(15, 23, 42, 0.72)";
-      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillRect(0, 0, WORLD_W, WORLD_H);
       const px = 220, py = 74, pw = 440, ph = 390;
       rrect(c, px, py, pw, ph, 18); c.fillStyle = "#ffffff"; c.fill();
       c.strokeStyle = "#f59e0b"; c.lineWidth = 4; c.stroke();
@@ -5174,18 +5396,19 @@
       if (sceneFade > 0) {
         sceneFade = Math.max(0, sceneFade - dt * 3.5);
         c.fillStyle = `rgba(255,255,255,${sceneFade * 0.5})`;
-        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.fillRect(0, 0, WORLD_W, WORLD_H);
       }
     }
 
     // ==================== MAIN DELTA-TIME RENDER LOOP ====================
     let lastFrameMs = performance.now();
     document.addEventListener("visibilitychange", () => {
-      isPageHidden = document.hidden; if(isPageHidden && drag.active)cancelHold();
+      isPageHidden = document.hidden; if(isPageHidden){forgetTouches81();if(drag.active)cancelHold()}
       if (!isPageHidden) lastFrameMs = performance.now();
     });
 
     function render(now) {
+      ctx.setTransform(canvas.width/WORLD_W,0,0,canvas.height/WORLD_H,0,0);
       requestAnimationFrame(render);
       if (isPageHidden) return;
       const elapsed7 = Math.max(0.001, Math.min(.25,(now - lastFrameMs) / 1000));
@@ -5219,7 +5442,7 @@
       // Dispatch V6 Partitioned Scenes cleanly (100% isolated from Home!)
       if (activeScene === "bridge") {
         updateBridge(dt, now);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(0, 0, WORLD_W, WORLD_H);
         drawBridgeScene(ctx, now);
       door8(ctx,'bridge',now);
         drawSharedOverlays(ctx, dt, now);
@@ -5227,7 +5450,7 @@
       }
       if (activeScene === "launchpad") {
         stepTrip(updateLaunchpad);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(0, 0, WORLD_W, WORLD_H);
         drawLaunchpadScene(ctx, now);
       if(launchpad.phase==='pad')door8(ctx,'space',now);
         drawSharedOverlays(ctx, dt, now);
@@ -5235,7 +5458,7 @@
       }
       if (activeScene === "moon") {
         stepTrip(updateMoon);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(0, 0, WORLD_W, WORLD_H);
         drawMoonScene(ctx, now);
         drawSharedOverlays(ctx, dt, now);
         return;
@@ -5470,13 +5693,13 @@
       }
 
       // ==================== PAINT ====================
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, WORLD_W, WORLD_H);
 
-      const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      const sky = ctx.createLinearGradient(0, 0, 0, WORLD_H);
       if (nightMode) { sky.addColorStop(0, "#0f172a"); sky.addColorStop(0.65, "#1e1b4b"); sky.addColorStop(1, "#312e81"); }
       else if (weather.type === "rain") { sky.addColorStop(0, "#64748b"); sky.addColorStop(0.7, "#94a3b8"); sky.addColorStop(1, "#cbd5e1"); }
       else { sky.addColorStop(0, "#7dd3fc"); sky.addColorStop(0.7, "#bae6fd"); sky.addColorStop(1, "#e0f2fe"); }
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
       ctx.save();
       ctx.translate(cam.panX, cam.panY);
@@ -5760,15 +5983,15 @@
       if (sceneFade > 0) {
         sceneFade = Math.max(0, sceneFade - dt * 3.5);
         ctx.fillStyle = `rgba(255,255,255,${sceneFade * 0.5})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
       }
     }
 
     // ==================== UNIFIED POINTER EVENTS (Strict 10px Threshold & Zero Conflict!) ====================
     function eventToWorld(e) {
       const rect = canvas.getBoundingClientRect();
-      const sx = (e.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
-      const sy = (e.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
+      const sx = (e.clientX - rect.left) * (WORLD_W / Math.max(1, rect.width));
+      const sy = (e.clientY - rect.top) * (WORLD_H / Math.max(1, rect.height));
       return screenToWorld(sx, sy);
     }
     function ptToCell(wPt) {
@@ -6051,6 +6274,7 @@
       e.preventDefault();
       unlockAudio();
       lastInteractAt = performance.now();
+      if(boardDown81(e))return;
       if (e.button === 2) { if(!isTrip())doMorph(); return; }
       if (drag.active || e.isPrimary===false) return;
 
@@ -6369,6 +6593,7 @@
 
     canvas.addEventListener("pointermove", (e) => {
       const wPt = eventToWorld(e);
+      if(boardMove81(e,wPt))return;
       if (drag.active && e.pointerId === drag.pointerId) {
         lastInteractAt = performance.now();
         const cssDist = Math.hypot(e.clientX - drag.startClient.x, e.clientY - drag.startClient.y);
@@ -6506,6 +6731,7 @@
     });
 
     function endDrag(e, cancelled) {
+      if(boardEnd81(e,cancelled))return;
       if (!drag.active || e.pointerId !== drag.pointerId) return;
       if(cancelled){cancelHold();return}
       const kind = drag.kind;
@@ -6780,7 +7006,7 @@
 
     canvas.addEventListener("pointerup", (e) => endDrag(e, false));
     canvas.addEventListener("pointercancel", (e) => endDrag(e, true));
-    canvas.addEventListener("lostpointercapture", (e)=>{if(drag.active && drag.pointerId===e.pointerId)cancelHold()});
+    canvas.addEventListener("lostpointercapture", (e)=>{if(!boardEnd81(e,true)&&drag.active&&drag.pointerId===e.pointerId)cancelHold()});
     window.addEventListener("blur",()=>{if(drag.active)cancelHold()});
     window.addEventListener("orientationchange",()=>{if(drag.active)cancelHold()});
     canvas.addEventListener("pointerleave", () => { if (!drag.active) hoverCell = null; });
@@ -6873,6 +7099,7 @@
     }
 
     function updateUI() {
+      displayUI81();
       if(extra8()){ui8();return}
       id8('bookletBar').style.gridTemplateColumns='';
       id8('legoCard').classList.remove('atelier');
@@ -7247,6 +7474,7 @@
       const roofP = pieces.find((p) => p.room === "roof");
       return {
         activeMode, activeScene, v7: JSON.parse(JSON.stringify({town,visit})), currentStepIdx, finished: isDollhouseMode(),
+      v81:{big:big81,menu:menu81,view:{...view81()},w:W8,h:H8,bitmap:[canvas.width,canvas.height]},
       v8:{slot:bench8.slot,mode:bench8.mode,pilot:bench8.pilot,blocks:total8(),rideX:bench8.x,custom:!!customFlight8,bath:bath8.phase,soap:bath8.bubbles.length,popped:bath8.pop}, nightMode,
         moonPhoto, photoOverlayOpen, telescopeAwarded, telescopeOverlayOpen,
         bridge: {
@@ -8029,20 +8257,201 @@
     // VIII · One shared workbench. World coordinates in this scene use downward rows.
 // Parts are immutable. The preview never changes a committed drawing or a saved house.
 const id8=k=>document.getElementById(k), extra8=()=>activeScene==='studio'||activeScene==='bath';
-const key8='kids_arcade_studio_v8', W8=14,H8=10,D8=44,X8=30,Y8=51;
+const key8='kids_arcade_studio_v81', W8=28,H8=20,D8=44,X8=30,Y8=51;
 const inside8=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W8&&y>=0&&y<H8;
-const pt8=p=>[Math.floor((p.x-X8)/D8),Math.floor((p.y-Y8)/D8)];
+const pt8=p=>onBoard81(p)?cellFloat81(p).map(Math.floor):[-1,-1];
 const bench8={slot:0,num:4,form:Array(11).fill(0),mode:'edit',pilot:'r8',tool:'stamp',
   hist:[[],[],[]],x:133,origin:'home',hint:0,invalid:null,fail:false};
 let customFlight8=null,bath8={phase:'ready',pop:0,bubbles:[]},hold8=null;
 const toys8=[[],[],[]];
+// The 14×10 window looks into a 28×20 board. Stored positions and gestures use studs.
+const BW81=616,BH81=440,workWidth81=14,workHeight81=10;
+const mouseGuide81=window.matchMedia?.('(pointer: fine) and (hover: hover)');
+const editing81=()=>activeScene==='studio'&&bench8.mode==='edit';
+const onBoard81=p=>p.x>=X8&&p.x<X8+BW81&&p.y>=Y8&&p.y<Y8+BH81;
+const view81=()=>views81[bench8.slot];
+const blankView81=()=>({x:0,y:0,z:1});
+const views81=[blankView81(),blankView81(),blankView81()];
+const fingers81=new Map();
+let pinch81=null,pan81=null,saveViewTimer81=null;
+function storeView81(){clearTimeout(saveViewTimer81);saveViewTimer81=setTimeout(save8,195)}
+function setView81(v,x,y,z){
+  v.z=clamp7(z,.5,1.8);
+  const snap=t=>Math.abs(t-Math.round(t))<1e-8?Math.round(t):t;
+  v.x=clamp7(snap(x),0,Math.max(0,W8-workWidth81/v.z));
+  v.y=clamp7(snap(y),0,Math.max(0,H8-workHeight81/v.z))
+}
+function cellFloat81(p,v=view81()){
+  return [v.x+(p.x-X8)/(D8*v.z),v.y+(p.y-Y8)/(D8*v.z)]
+}
+function camera81(z,p={x:338,y:271},origin=p,base=view81()){
+  const [cx,cy]=cellFloat81(origin,base);
+  const scale=clamp7(z,.5,1.8);
+  setView81(view81(),cx-(p.x-X8)/(D8*scale),cy-(p.y-Y8)/(D8*scale),scale)
+}
+function whole81(){
+  const v=view81();
+  if(v.z>.501){v.back={x:v.x,y:v.y,z:v.z};setView81(v,0,0,.5)}
+  else if(v.back){const a=v.back;setView81(v,a.x,a.y,a.z)}
+  else if(total8()){
+    const m=model8(blocks8()),p=blocks8().flatMap(o=>o.a);
+    setView81(v,Math.min(...p.map(t=>t[0]))+m.w/2-7,Math.min(...p.map(t=>t[1]))+m.h/2-5,1)
+  }else setView81(v,0,0,1);
+  storeView81();sfxPop()
+}
+function remember81(e){try{canvas.setPointerCapture(e.pointerId)}catch{}}
+function forgetTouches81(){
+  const ids=[...fingers81.keys()];if(pan81)ids.push(pan81.id);
+  fingers81.clear();pan81=pinch81=null;
+  for(const id of ids)try{canvas.releasePointerCapture(id)}catch{}
+}
+function centroid81(){
+  const [p,q]=[...fingers81.values()];
+  if(!p||!q)return null;
+  return {x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.max(6,Math.hypot(p.x-q.x,p.y-q.y))}
+}
+function boardDown81(e){
+  if(menu81){popMenu81(false);return true}
+  if(!editing81())return false;
+  const p=eventToWorld(e);
+  if(pan81)return true;
+  if(!drag.active&&!pinch81&&e.isPrimary!==false){
+    if(p.y<48&&p.x>=175&&p.x<493){
+      const type=p.x<245?'minus':p.x>421?'plus':'map';
+      pan81={id:e.pointerId,base:{...view81()},p,type,moved:false};
+      remember81(e);return true
+    }
+    if((e.button===1||e.button===2||e.altKey||e.shiftKey)&&onBoard81(p)){
+      pan81={id:e.pointerId,base:{...view81()},p,type:'hand',moved:false};
+      remember81(e);return true
+    }
+  }
+  if(e.pointerType!=='touch')return !!pinch81;
+  if(pinch81&&fingers81.size>=2)return true;
+  if(!onBoard81(p)&&!fingers81.size)return false;
+  if(!fingers81.size&&(drag.active||e.isPrimary===false))return true;
+  fingers81.set(e.pointerId,p);
+  if(fingers81.size===1)return false;
+  // Cancel the unpublished move or stroke without losing the first finger's capture.
+  if(drag.active){
+    cancel8();Object.assign(drag,{active:false,kind:null,pointerId:null,moved:false,hoverTarget:null});
+  }
+  remember81(e);pinch81={start:centroid81(),base:{...view81()}};return true
+}
+function boardMove81(e,p){
+  if(pan81?.id===e.pointerId){
+    const a=pan81,dx=p.x-a.p.x,dy=p.y-a.p.y;
+    if(Math.hypot(dx,dy)>5)a.moved=true;
+    if(a.type==='hand')camera81(a.base.z,p,a.p,a.base);
+    if(a.type==='map'&&a.moved){
+      const v=view81(),z=a.base.z;
+      setView81(v,a.base.x+dx*W8/153,a.base.y+dy*H8/42,z)
+    }
+    return true
+  }
+  if(!fingers81.has(e.pointerId))return !!pinch81;
+  fingers81.set(e.pointerId,p);
+  if(!pinch81)return false;
+  if(fingers81.size===2){
+    const mid=centroid81(),a=pinch81;
+    camera81(a.base.z*mid.d/a.start.d,mid,a.start,a.base)
+  }
+  return true
+}
+function boardEnd81(e,cancelled){
+  if(pan81?.id===e.pointerId){
+    const a=pan81;pan81=null;
+    if(cancelled)Object.assign(view81(),a.base);
+    else if(!a.moved&&a.type==='map')whole81();
+    else if(!a.moved&&a.type!=='hand'){
+      const v=view81(),steps=[.5,.7,.85,1,1.3,1.55,1.8];
+      const z=a.type==='minus'?[...steps].reverse().find(s=>s<v.z-.01):steps.find(s=>s>v.z+.01);
+      if(z)camera81(z);sfxPop()
+    }
+    storeView81();return true
+  }
+  if(!fingers81.has(e.pointerId))return !!pinch81;
+  fingers81.delete(e.pointerId);
+  if(!pinch81)return false;
+  if(!fingers81.size){pinch81=null;storeView81()}
+  return true
+}
+canvas.addEventListener('wheel',e=>{
+  if(!editing81()||drag.active||pinch81||pan81)return;
+  const p=eventToWorld(e);if(!onBoard81(p))return;
+  e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?280:1);
+  camera81(view81().z*Math.exp(-clamp7(dy,-220,220)*.0028),p);storeView81()
+},{passive:false});
+window.addEventListener('blur',()=>{forgetTouches81();if(drag.active)cancelHold()});
+window.addEventListener('pagehide',()=>{if(saveViewTimer81){clearTimeout(saveViewTimer81);save8()}});
+function showMap81(c,parts){
+  const v=view81();
+  fill8(c,181,2,306,44,21,'#ffffff','#e6f7ff',2);
+  for(const [x,add] of [[209,false],[458,true]]){
+    fill8(c,x-25,4,50,40,18,add?'#086d78':'#204465');
+    line8(c,[[x-9,24],[x+9,24]],null,'white',3.8);
+    if(add)line8(c,[[x,15],[x,33]],null,'white',3.8)
+  }
+  fill8(c,239,4,190,40,15,'#e0f6f4');
+  const ox=250,oy=9,r=1.51;
+  fill8(c,ox,oy,28*r,20*r,3,'#81b2bf');
+  for(const b of parts)for(const [x,y] of b.a)fill8(c,ox+x*r,oy+y*r,r,r,0,NB[b.n].color);
+  fill8(c,ox+v.x*r,oy+v.y*r,14*r/v.z,10*r/v.z,2,'#ffffff24','#fff',1.8);
+  txt8(c,v.z<.501?'放大': '看全图',337,25,17,'#15576a');
+  txt8(c,Math.round(v.z*100)+'%',398,25,14,'#236573')
+}
+function blankAt81(a){
+  const v=view81(),w=Math.max(...a.map(p=>p[0]))+1,h=Math.max(...a.map(p=>p[1]))+1;
+  return [clamp7(Math.floor(v.x+7/v.z-w/2),0,W8-w),clamp7(Math.floor(v.y+5/v.z-h/2),0,H8-h)]
+}
+function snap81(x,y,w,h){
+  const v=view81();
+  function axis(u,n,corner,size,lim){
+    const lo=Math.max(0,Math.floor(corner+.002)),hi=Math.min(lim,Math.ceil(corner+size/v.z-.002));
+    return hi-lo>=n?clamp7(u,lo,hi-n):clamp7(u,0,lim-n)
+  }
+  return [axis(x,w,v.x,14,W8),axis(y,h,v.y,10,H8)]
+}
+function drawDesk81(c,t,dt){
+  const b=bench8,h=hold8,v=view81();
+  c.save();c.beginPath();c.rect(X8,Y8,BW81,BH81);c.clip();
+  c.translate(X8,Y8);c.scale(v.z,v.z);c.translate(-X8-v.x*D8,-Y8-v.y*D8);
+  for(let j=Math.floor(v.y);j<Math.min(H8,v.y+10/v.z);j++)for(let i=Math.floor(v.x);i<Math.min(W8,v.x+14/v.z);i++){
+    const x=X8+i*D8,y=Y8+j*D8;
+    fill8(c,x+1,y+1,42,42,8,nightMode?'#365577':(i+j)%2?'#daeeed':'#e2f1f3');
+    disk8(c,x+22,y+23,6,nightMode?'#203953':'#bad5dd');disk8(c,x+22,y+21,5.5,nightMode?'#486a8b':'#f7ffff')
+  }
+  const preview=h?.preview,parts=preview?.base||(drag.kind==='stroke8'&&h?h.base:blocks8());
+  // Skip offscreen tiles in dense builds. Keep each original index for rainbow pieces.
+  const right=v.x+14/v.z,bottom=v.y+10/v.z;
+  for(const part of parts)part.a.forEach(([x,y],i)=>{
+    if(x+1>v.x&&x<right&&y+1>v.y&&y<bottom)tile8(c,X8+x*D8,Y8+y*D8,D8,part.n,part.tint??i)
+  });
+  if(preview){
+    c.save();c.globalAlpha=.76;blocksArt8(c,[preview.part],X8,Y8,D8);c.restore();
+    if(!preview.ok)outline8(c,preview.part)
+  }else if(b.invalid&&b.hint>0){b.hint-=dt;outline8(c,b.invalid)}
+  if(!parts.length&&!preview&&!pinch81&&!pan81){
+    const a=form8().a,[u,w]=blankAt81(a);
+    c.save();c.globalAlpha=.29+.11*Math.sin(t*.006);
+    if(b.tool==='stamp')blocksArt8(c,[{a,n:b.num}],X8+u*D8,Y8+w*D8,D8);
+    c.restore();hint7(c,X8+(v.x+7/v.z)*44,Y8+(v.y+5/v.z)*44-7,t)
+  }
+  c.restore();
+  showMap81(c,parts);
+  return parts
+}
+
 try{
-  const o=JSON.parse(localStorage.getItem(key8)||'null');
+  const o=JSON.parse(localStorage.getItem(key8)||localStorage.getItem('kids_arcade_studio_v8')||'null');
   if(o&&Array.isArray(o.toys)){
     if([0,1,2].includes(o.slot))bench8.slot=o.slot;
     for(let i=0;i<3;i++){
       const used=new Set();
-      for(const b of (Array.isArray(o.toys[i])?o.toys[i]:[]).slice(0,140)){
+      const v=o.views?.[i];
+      if(v&&[v.x,v.y,v.z].every(Number.isFinite))setView81(views81[i],v.x,v.y,v.z);
+      for(const b of (Array.isArray(o.toys[i])?o.toys[i]:[]).slice(0,W8*H8)){
         if(!b||!Number.isInteger(b.n)||!NB[b.n]||!Array.isArray(b.a)||b.a.length<1||b.a.length>10)continue;
         if(!b.a.every(a=>Array.isArray(a)&&a.length===2&&inside8(...a)&&!used.has(a.join())))continue;
         if(new Set(b.a.map(p=>p.join())).size!==b.a.length)continue;
@@ -8054,7 +8463,7 @@ try{
 }catch{}
 const blocks8=()=>toys8[bench8.slot],total8=(a=blocks8())=>a.reduce((s,b)=>s+b.a.length,0);
 function save8(){
-  try{localStorage.setItem(key8,JSON.stringify({slot:bench8.slot,toys:toys8}));bench8.fail=false}
+  try{localStorage.setItem(key8,JSON.stringify({slot:bench8.slot,toys:toys8,views:views81.map(({x,y,z})=>({x,y,z}))}));bench8.fail=false}
   catch{if(!bench8.fail)showToast('作品暂时只能留在这个页面里',2600);bench8.fail=true}
 }
 function change8(a,undo=false){
@@ -8109,8 +8518,13 @@ function tool8(what){
   if(drag.active)cancelHold();
   const b=bench8,h=b.hist[b.slot];
   if(activeScene!=='studio'||b.mode!=='edit')return;
-  if(what==='undo'){if(h.length)change8(h.pop(),true);else sfxGentle();return}
-  if(what==='reset'){change8([]);b.tool='stamp'}
+  if(what==='undo'){
+    if(h.length){
+      const cleared=!total8(),a=h.pop();change8(a,true);
+      if(cleared&&a.some(p=>p.a.some(([x,y])=>x>=14||y>=10))){setView81(view81(),0,0,.5);save8()}
+    }else sfxGentle();return
+  }
+  if(what==='reset'){change8([]);b.tool='stamp';views81[b.slot]=blankView81();save8()}
   if(what==='party'){b.tool=b.tool==='paint'?'stamp':'paint';b.fine=false}
   if(what==='erase'){
     if(b.tool==='erase'){b.tool=b.fine?'paint':'stamp';b.fine=false}
@@ -8125,6 +8539,7 @@ function chip8(label,active,fn){
 }
 const play8=['car','bridge','rocket','live'],names8=['装车轮','试小桥','飞上天','住进去'];
 function ui8(){
+  displayUI81();
   const b=bench8, bath=activeScene==='bath',edit=!bath&&b.mode==='edit';
   const bar=id8('bookletBar'),tray=id8('nbTray');bar.textContent='';tray.textContent='';tray.style.gridTemplateColumns='';tray.style.justifyContent='';
   bar.style.gridTemplateColumns='repeat('+(edit?4:2)+',minmax(0,1fr))';
@@ -8165,7 +8580,7 @@ function ui8(){
         b.num=n;if(b.tool==='erase')b.tool=b.fine?'paint':'stamp';playTone(NB[n].note,.12,'triangle',.14);ui8()
       });
       btn.addEventListener('pointerdown',e=>{
-        if(e.isPrimary===false||drag.active||e.button!==0||b.tool!=='stamp')return;
+        if(pan81||pinch81||e.isPrimary===false||drag.active||e.button!==0||b.tool!=='stamp')return;
         unlockAudio();start8(e,eventToWorld(e),'tray8');hold8={n,old:b.num};b.num=n
       });
       tray.appendChild(btn)
@@ -8181,13 +8596,16 @@ function start8(e,p,kind){
 function at8(arr,x,y){return arr.findIndex(b=>b.a.some(([u,v])=>x===u&&y===v))}
 function place8(base,n,a,x,y,fit=true){
   const w=Math.max(...a.map(c=>c[0]))+1,h=Math.max(...a.map(c=>c[1]))+1;
-  if(fit){x=clamp7(x,0,W8-w);y=clamp7(y,0,H8-h)}
+  if(fit)[x,y]=snap81(x,y,w,h);
   const part={n,a:a.map(([u,v])=>[x+u,y+v])};
   const ok=part.a.every(([u,v])=>inside8(u,v)&&at8(base,u,v)===-1);
   return {base,part,ok}
 }
 function stroke8(p){
-  const h=hold8,[x,y]=pt8(p),[u,v]=h.last;
+  const h=hold8,[u,v]=h.last;
+  if(!onBoard81(p)){h.outside=true;return}
+  const [x,y]=pt8(p);
+  if(h.outside){h.outside=false;h.last=[x,y];return stroke8(p)}
   const steps=Math.max(1,Math.abs(x-u),Math.abs(y-v));
   for(let i=1;i<=steps;i++){
     let j=Math.round(u+(x-u)*i/steps),k=Math.round(v+(y-v)*i/steps);
@@ -8223,8 +8641,8 @@ function down8(e,p){
     }else{
       k='put8';let u=x,v=y;
       if(!total8()){
-        const a=form8().a,ox=Math.floor((W8-1-Math.max(...a.map(v=>v[0])))/2),oy=Math.floor((H8-1-Math.max(...a.map(v=>v[1])))/2);
-        if(a.some(([i,j])=>x===i+ox&&y===j+oy)||x===7&&y===4){u=ox;v=oy}
+        const a=form8().a,[ox,oy]=blankAt81(a);
+        if(a.some(([i,j])=>x===i+ox&&y===j+oy)||Math.hypot(p.x-338,p.y-271)<13){u=ox;v=oy}
       }
       hold8.preview=place8(blocks8(),b.num,form8().a,u,v)
     }
@@ -8352,28 +8770,9 @@ function board8(c,t,dt){
   fill8(c,15,33,646,467,26,'#ffdb96','#fff4d0',4);
   const board=nightMode?'#294361':'#ecf6f5';
   fill8(c,26,47,624,448,16,board,nightMode?'#1c334e':'#b38251',3);
-  for(let j=0;j<H8;j++)for(let i=0;i<W8;i++){
-    const x=X8+i*D8,y=Y8+j*D8;
-    fill8(c,x+1,y+1,D8-2,D8-2,8,nightMode?'#365577':(i+j)%2?'#daeeed':'#e2f1f3');
-    disk8(c,x+22,y+23,6,nightMode?'#203953':'#bad5dd');disk8(c,x+22,y+21,5.5,nightMode?'#486a8b':'#f7ffff')
-  }
-  const preview=h?.preview;
-  const parts=preview?.base||(drag.kind==='stroke8'&&h?h.base:blocks8());
-  blocksArt8(c,parts,X8,Y8,D8);
-  if(preview){
-    c.save();c.globalAlpha=.76;blocksArt8(c,[preview.part],X8,Y8,D8);c.restore();
-    if(!preview.ok)outline8(c,preview.part)
-  }else if(b.invalid&&b.hint>0){b.hint-=dt;outline8(c,b.invalid)}
-  if(!parts.length&&!preview){
-    const x=X8+6*D8,y=Y8+4*D8;
-    c.save();c.globalAlpha=.29+.11*Math.sin(t*.006);
-    const a=form8().a;const w=Math.max(...a.map(p=>p[0]))+1,ht=Math.max(...a.map(p=>p[1]))+1;
-    if(b.tool==='stamp')blocksArt8(c,[{a,n:b.num}],X8+Math.floor((14-w)/2)*D8,Y8+Math.floor((10-ht)/2)*D8,D8);
-    c.restore();hint7(c,x+44,y+36,t)
-  }
+  const parts=drawDesk81(c,t,dt);
   fill8(c,21,5,137,40,18,ink7,'#fff',2.5);txt8(c,'←  '+({launchpad:'发射台',bridge:'河边'}[b.origin]||'小屋'),89,26,17,'#fff');
-  fill8(c,205,6,253,37,18,nightMode?'#233555':'#176476','#e8fcff',2.5);
-  txt8(c,b.tool==='stamp'?'随便搭，想变什么都行':b.tool==='paint'?'按住画一画':'划过要拿走的积木',331,25,17,'white');
+
   fill8(c,504,7,135,36,16,'#fff2ce','#fff',2.5);txt8(c,'作品 '+(b.slot+1)+' · '+total8(parts)+' 格',571,26,16);
   for(let i=0;i<4;i++){
     const x=675,y=45+i*116;
@@ -8381,7 +8780,7 @@ function board8(c,t,dt){
     c.save();c.translate(x+45,y+52);icon8(c,i,t);c.restore();
     txt8(c,names8[i],x+133,y+46,22);line8(c,[[x+114,y+69],[x+151,y+69],[x+144,y+62],[x+151,y+69],[x+144,y+76]],null,['#d35a25','#168169','#7851ba','#c14172'][i],3.4)
   }
-  txt8(c,b.tool==='paint'?'换个颜色继续画，点拼搭换回大积木':'点空格放积木   ·   点一下转个弯   ·   拖一拖搬家',338,529,17,nightMode?'#fff':'#153e52')
+  txt8(c,b.tool==='erase'?'划过积木擦掉  ·  撤回可以找回来':mouseGuide81?.matches?(b.tool==='paint'?'按住画线  ·  滚轮缩放  ·  右键拖动画板':'点击拼搭  ·  滚轮缩放  ·  右键拖动画板'):(b.tool==='paint'?'按住画线  ·  双指移动和缩放  ·  点拼搭换回大积木':'单指搭积木  ·  双指移动和缩放  ·  点小地图看全图'),338,529,17,nightMode?'#fff':'#153e52')
 }
 function outline8(c,part){
   for(const [x,y] of part.a)if(inside8(x,y))fill8(c,X8+x*44+2,Y8+y*44+2,40,40,7,'#f471615f','#c33c4f',3.5)
@@ -8715,6 +9114,7 @@ function washroom8(c,t,dt){
     }
     const lastHouse=loadAllSaves()._lastHouse;
     restoreHouse([...BOOKLETS.map(b=>b.id),"free"].includes(lastHouse)?lastHouse:"villa");
+    if(standalone81)applyScreen81(true);else syncScreen81();
     fitCanvasToStage();
     requestAnimationFrame(render);
   })();
