@@ -52,7 +52,7 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 .tools>:not(style){flex-shrink:0}
 .tools{--f:min(7.3cqw,5.35cqh)}.row{display:flex;align-items:center;justify-content:center;gap:3%;width:100%;min-height:0}
 .tools button{font-size:var(--f);height:min(2.45em,16cqh);padding:0 .49em;flex:1;min-width:0;border-radius:.87em}
-.tools .big{font-size:calc(1.12 * var(--f));width:100%;border-radius:1.6em}
+.tools .big{flex:0 0 auto;width:95%;font-size:calc(1.12 * var(--f));border-radius:1.6em}
 .tools .mini{font-size:calc(.86 * var(--f));color:#785634}
 .tools .tile{font-size:calc(var(--f)*1.25);height:min(2.12em,15cqh);border-radius:.56em;padding:0 .15em}
 .tools .picked{outline:.13em solid #154f85;outline-offset:.08em;box-shadow:0 0 0 .12em white,0 .15em var(--shade);transform:translateY(-.04em)}
@@ -206,7 +206,7 @@ function logo(){
  let word=(stroke,width,off=0)=>arr(6,i=>'<text text-anchor="middle" transform="translate('+(80+101*i)+' '+(114+[7,-2,3,-2,1,7][i]+off)+') rotate('+[-9,4,-4,6,-4,8][i]+')" stroke="'+(stroke||colors[i])+'" stroke-width="'+width+'" fill="'+colors[i]+'">'+'数字建造世界'[i]+'</text>');
  return '<svg id="logo" viewBox="0 0 670 165" role="img" aria-label="数字建造世界"><g font-size="99" stroke-linejoin="round">'+word('#1164b2',26,9)+word('#fff',24)+word('',4)+'</g><g transform="translate(625 11) rotate(12) scale(1.8)">'+icons.star+'</g><g transform="translate(10 13) rotate(-24) scale(1.25)">'+icons.star+'</g></svg>'
 }
-function reset(){epoch++;clearTimeout(tipTimer);hush();sheet.innerHTML='';toast('');busy=won=false;state={}}
+function reset(){drag=null;epoch++;clearTimeout(tipTimer);hush();sheet.innerHTML='';toast('');busy=won=false;state={}}
 function map(){
  reset();mode=-1;
  ui.innerHTML=head()+'<main id="islands">'+logo()+'<div class="map"><svg class="route" viewBox="0 0 900 600" preserveAspectRatio="none"><path d="M130 180Q300 250 450 154T750 165C939 275 621 363 753 469Q594 395 453 455T136 457Q-6 370 130 180" stroke="#fff" stroke-opacity=".8" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="5 18"/></svg>'+arr(6,i=>'<button class="isle" data-act="go'+i+'" style="--t:-'+i*.65+'s">'+sprite(i)+'<span class="label '+theme[i]+'">'+names[i]+ic('next')+(hasAll(i)?ic('star','won'):'')+'</span></button>')+'</div></main>';
