@@ -168,6 +168,27 @@
     </section>
 
     <section class="cards">
+      <a class="card" href="./build-world.html" style="border-color:#ff9842;">
+        <div>
+          <div class="card-top">
+            <div class="icon-box" style="background: #8addfd url(./build-isles.webp) 0 0 / 300% 200% no-repeat"></div>
+            <div>
+              <h2>数字建造世界</h2>
+              <div class="tags">
+                <span class="tag" style="background:#fff1cd;color:#934507;">6 座小岛</span>
+                <span class="tag">自由搭建</span>
+                <span class="tag">62 个小挑战</span>
+              </div>
+            </div>
+          </div>
+          <p class="desc">选 4 块搭成窗，再把它们变成长条！开车过桥、拼镜像、给机器人指路，还能盖一座公平分配积木的小城。点小喇叭听提示，随时都能换岛。</p>
+        </div>
+        <div class="card-foot">
+          <span class="stars" id="w-build">⭐ 摘星 0 颗</span>
+          <span class="play-pill">开始玩 →</span>
+        </div>
+      </a>
+
       <a class="card" href="./sky-pals-ten.html" style="border-color:#2695e7;">
         <div>
           <div class="card-top">
@@ -383,6 +404,8 @@
       const m = parseInt(localStorage.getItem("kids_arcade_wins_balance") || "0", 10);
       const z = parseInt(localStorage.getItem("kids_arcade_wins_maze") || "0", 10);
       const h = parseInt(localStorage.getItem("kids_arcade_wins_house") || "0", 10);
+      const build = parseInt(localStorage.getItem("kids_arcade_wins_build") || "0", 10) || 0;
+      document.getElementById("w-build").textContent = `⭐ 摘星 ${build} 颗`;
       const sky = parseInt(localStorage.getItem("kids_arcade_wins_skypals") || "0", 10) || 0;
       document.getElementById("w-skypals").textContent = `⭐ 摘星 ${sky} 颗`;
       document.getElementById("w-house").textContent = `⭐ 通关 ${h} 次`;
@@ -393,8 +416,9 @@
       document.getElementById("w-pizza").textContent = `⭐ 通关 ${p} 次`;
       document.getElementById("w-cube3d").textContent = `⭐ 通关 ${c} 次`;
       document.getElementById("w-balance").textContent = `⭐ 通关 ${m} 次`;
-      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z + h + sky);
+      document.getElementById("totalStars").textContent = String(s + b + r + p + c + m + z + h + sky + build);
     } catch (e) {}
+    window.addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
   </script>
 </body>
 </html>

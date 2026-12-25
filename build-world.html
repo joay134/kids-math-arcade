@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#118ce7">
+<title>数字建造世界 · 积木群岛</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--ink:#193f68;--b:#2588f2;--u:min(1vw,1.49dvh);font-family:"Arial Rounded MT Bold","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);font-weight:900}
+html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#72d9ff;overscroll-behavior:none}
+body{background:linear-gradient(#1484ee,#74e6ff 64%,#bcffd7);touch-action:manipulation}
+#world{position:fixed;inset:0;background:url(build-sky.webp) center/100% 100% no-repeat;isolation:isolate}
+#ui{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center}
+button,a{appearance:none;text-decoration:none;font:inherit;cursor:pointer;position:relative;color:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;background:none;padding:0;touch-action:manipulation;transition:transform .13s,filter .2s;flex-shrink:0}
+button:active,a:active{transform:translateY(3px) scale(.96)!important}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:4px solid #ffbf18;outline-offset:3px}
+@media(hover:hover){button:not(:disabled):hover,a:hover{filter:brightness(1.06);transform:translateY(-2px)}.isle:hover .sprite{scale:1.06;rotate:-2deg}}
+svg{display:block;overflow:visible}svg text{font-weight:900}svg [data-cell],svg [data-choice]{cursor:pointer}
+.ic{width:1.35em;height:1.35em;flex:none;display:block}
+header{display:flex;align-items:center;justify-content:space-between;width:100%;padding:clamp(2px,.9vmin,14px) 1vw;z-index:4;--hs:clamp(41px,5.1 * var(--u),82px)}
+.group{display:flex;align-items:center;gap:clamp(8px,1.1vw,19px)}
+.toy{--shade:#bddded;--face:#fff;--text:#225885;--lift:clamp(3px,.45vmin,7px);border-radius:1.45em;background:linear-gradient(175deg,#ffffff28,transparent),var(--face);box-shadow:inset 0 3px 2px #ffffff75,0 var(--lift) var(--shade),0 calc(var(--lift) * 1.6) 0 #1269a52b,0 .25em .5em #15557c1e;color:var(--text);gap:.27em;white-space:nowrap}
+.blue,.orange,.green,.lilac,.pink{--text:white;text-shadow:0 .085em #0002}
+.blue{--face:#198afa;--shade:#1260bd}.green{--face:#12bc83;--shade:#008e6c}.orange{--face:#ff9925;--shade:#e26c10}.lilac{--face:#9760ed;--shade:#7040b5}.pink{--face:#f56683;--shade:#d53f64}
+.round{height:var(--hs);width:var(--hs);font-size:calc(.46 * var(--hs));border-radius:100%}
+.count{height:calc(.83 * var(--hs));font-size:calc(.45 * var(--hs));padding:0 .7em 0 .19em;color:#945021;--face:#fffcdf;--shade:#f6ce70}
+.count .ic{width:1.45em;height:1.45em;margin-left:-.36em;transform:rotate(-9deg)}
+.headtitle{color:white;letter-spacing:.04em;font-size:calc(.54 * var(--hs));text-shadow:0 .1em #1674bd}
+#islands{flex:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
+#logo{width:min(49vw,83dvh);margin-top:1.1dvh;height:16.5%;z-index:2;overflow:visible}
+.map{width:min(85vw,145dvh);height:79%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);position:relative;justify-items:center;isolation:isolate;align-items:center;margin-top:.25dvh}
+.map>.route{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+.isle{width:100%;height:100%;flex-direction:column;justify-content:flex-end;padding-bottom:1.4dvh;min-height:0;isolation:isolate}
+.sprite{display:block;background:url(build-isles.webp) no-repeat var(--sx) var(--sy)/300% 200%;aspect-ratio:1;transition:scale .35s,rotate .32s}
+.isle .sprite{position:absolute;bottom:12%;height:88%;max-width:99%;max-height:27vw;width:auto;z-index:-1;animation:float 4.3s ease-in-out infinite;animation-delay:var(--t);filter:drop-shadow(0 .7dvh .55dvh #18435526)}
+.label{font-size:clamp(16px,min(2.18vw,3.8dvh),65px);border:.136em solid #fff;border-radius:2em;min-width:6.05em;padding:.26em .77em .32em;line-height:1.14;display:flex;align-items:center;justify-content:center;gap:.3em;letter-spacing:.025em;background:linear-gradient(#ffffff24,transparent 60%),var(--face);text-shadow:0 .084em .012em #73320650;box-shadow:inset 0 .09em #fff4,inset 0 -.12em #0001,0 .16em var(--shade),0 .29em .32em #0a3b6c38;color:#fff;-webkit-text-stroke:.026em currentColor}
+.label .ic{width:.81em;height:.81em;margin-right:-.31em}.label .won{position:absolute;right:-.38em;top:-.54em;transform:rotate(14deg);width:1.45em;height:1.45em}
+@keyframes float{50%{transform:translateY(-.85dvh)}}
+@keyframes come{from{opacity:0;transform:scale(.9)}}
+@keyframes bounce{35%{transform:translateY(-9px)}65%{transform:translateY(2px)}}
+@keyframes fall{to{top:112%;transform:rotate(550deg)}}
+.play{width:min(97vw,159dvh);flex:1;display:flex;flex-direction:column;min-height:0;gap:1.8vmin;margin:1vmin auto 2vmin;animation:come .24s ease-out}
+.bubble{display:flex;align-items:center;justify-content:center;gap:.5em;color:#174771;background:#fffffff2;box-shadow:0 .15em #cfedf8;border-radius:1.4em;padding:.35em .75em;max-width:100%;align-self:center;font-size:clamp(15px,2.1 * var(--u),36px);line-height:1.22;min-height:2.33em}
+.bubble .ic{color:#1790ea}.bubble.ok{background:#fffaab;color:#98520a;box-shadow:0 .15em #ffc356}.bubble.hint{background:#fff7cd}
+.body{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(0,1fr);flex:1;min-height:0;gap:1.9vmin}
+.scene,.tools{border:clamp(3px,.57vmin,8px) solid white;border-radius:clamp(20px,3.8vmin,48px);background:#e1f9ff;box-shadow:0 .66vmin #afd7e3,0 1.1vmin 1.8vmin #065f8440;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+.scene{background:linear-gradient(#80d4ff 0%,#b9efff 47%,#f0ffee 81%,#ace775 81%,#81d25b);touch-action:none;container-type:size}
+.scene>svg.main{width:100%;height:100%;max-width:157.143cqh;max-height:63.637cqw;overflow:hidden;flex:none}
+.tools{container-type:size;flex-direction:column;gap:2.5%;padding:1.15%;background:linear-gradient(#fffdf0,#fff6d7);border-color:#fffdf7;box-shadow:0 .66vmin #edc784,0 1.1vmin 1.8vmin #065f8440}
+.tools>:not(style){flex-shrink:0}
+.tools{--f:min(7.3cqw,5.35cqh)}.row{display:flex;align-items:center;justify-content:center;gap:3%;width:100%;min-height:0}
+.tools button{font-size:var(--f);height:min(2.45em,16cqh);padding:0 .49em;flex:1;min-width:0;border-radius:.87em}
+.tools .big{font-size:calc(1.12 * var(--f));width:100%;border-radius:1.6em}
+.tools .mini{font-size:calc(.86 * var(--f));color:#785634}
+.tools .tile{font-size:calc(var(--f)*1.25);height:min(2.12em,15cqh);border-radius:.56em;padding:0 .15em}
+.tools .picked{outline:.13em solid #154f85;outline-offset:.08em;box-shadow:0 0 0 .12em white,0 .15em var(--shade);transform:translateY(-.04em)}
+.tile svg{height:90%;max-width:100%;flex:none}
+.tools .small{font-size:calc(var(--f)*.8);border-radius:1.2em}
+.tools .hintline{font-size:calc(var(--f)*.89);line-height:1.4;text-align:center;color:#845a35}
+.tools .subhead{font-size:var(--f);color:#92552d}
+.tools .readout{font-size:calc(1.75 * var(--f));color:#18518b;line-height:1.2;text-align:center;white-space:nowrap}
+.tools .numbers{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:min(3cqw,2.3cqh)}
+.tools .numbers button{height:min(2em,12.5cqh)}
+#sheet:empty,#toast:empty{display:none}
+#sheet{position:absolute;inset:0;background:#07335979;z-index:20;display:grid;place-items:center;backdrop-filter:blur(5px)}
+.panel{font-size:clamp(16px,2.6vmin,32px);padding:1.3em 1.35em 1.65em;position:relative;background:#fffbeb;border:.26em solid white;box-shadow:0 .4em #fbda97,0 .9em 2em #16487849;border-radius:1.65em;max-height:89dvh;overflow:auto;width:min(92vw,24em);animation:come .2s ease-out;text-align:center}
+.panel h2{margin:.14em 0 .84em;font-size:1.4em}.panel button,.panel a{min-height:2.6em;padding:.32em .75em}
+.panel .close{position:absolute;right:.7em;top:.7em;min-height:2em;padding:0;width:2em;z-index:4}.panel .row{flex-wrap:wrap;gap:.7em}
+.panel .lvl{min-width:3.2em}.lvl .ic{position:absolute;right:-.25em;top:-.3em}
+.panel p{line-height:1.65;font-size:.9em}.panel .topic{display:flex;justify-content:flex-start;width:100%;gap:.65em;margin-top:.7em}.topic .sprite{height:2.6em}.topic b{margin-left:auto;color:#855028}
+#toast{position:absolute;z-index:26;left:50%;bottom:7%;background:#153f60ef;color:white;font-size:clamp(16px,2.7vmin,34px);padding:.55em 1.2em;border-radius:2em;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%}
+#spark{position:fixed;inset:0;pointer-events:none;z-index:22;overflow:hidden}#spark i{width:1.4vmin;height:2.1vmin;position:absolute;border-radius:28%;top:-5%;animation:fall 1.6s ease-in forwards}
+@media (max-aspect-ratio:1/1){
+:root{--u:min(1.55vw,1.04dvh)}
+#world{background-size:auto 100%;background-position:center}
+header{--hs:clamp(39px,8vw,6.9dvh);padding:0}.group{gap:1.8vw}
+#logo{margin-top:8dvh;width:min(88vw,62dvh);height:10.3%}
+.map{width:min(99%,85dvh);height:80%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
+.map>.route{display:none}.isle .sprite{max-height:43vw;bottom:13%}.isle{padding-bottom:1dvh}.label{font-size:min(4.65vw,2.85dvh)}
+.headtitle{font-size:calc(.46 * var(--hs))}.play{width:100%;gap:1.7vmin;margin:1.7vmin auto 1vmin}.body{grid-template-columns:1fr;grid-template-rows:minmax(0,1.03fr) minmax(0,1fr);gap:2.1vmin}
+.bubble{font-size:clamp(15px,3.85vw,2.8dvh)}
+.tools{padding:2%;--f:min(5.5cqw,6.4cqh);gap:3%}.tools button{height:2.28em}.tools .tile{height:min(1.84em,14cqh)}.tools .numbers{gap:min(2.6cqw,2.5cqh)}
+.tools.build{--f:min(5.1cqw,5.65cqh)}
+}
+@media (max-height:480px) and (orientation:landscape){header{--hs:35px;padding:0}.play{margin:.8vmin auto 1vmin}.bubble{font-size:min(2.35vw,4.35dvh);min-height:2.2em}.tools{--f:min(7cqw,6.1cqh)}.headtitle{font-size:18px}.panel{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
+.tools .plank svg{width:65%;max-height:100%}.tools .plank{height:min(2.5em,14cqh)}
+.tools.build>.row:first-child button:nth-child(1),.tools.build>.row:first-child button:nth-child(2){flex:2}
+.tools.build>.row button[data-act="form"] svg{max-width:46%;height:90%}
+@media (min-aspect-ratio:101/100) and (max-aspect-ratio:5/4){.tools{--f:min(7cqw,5.7cqh)}}
+</style>
+</head>
+<body><div id="world"><div id="ui"></div><div id="sheet"></div><div id="toast" role="status"></div><div id="spark"></div></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),ui=$('#ui'),sheet=$('#sheet');
+const icons={
+home:'<path fill="#40a8ff" stroke="#1267b4" stroke-width="1.5" d="M4 11v9a1 1 0 001 1h14a1 1 0 001-1v-9L12 4Z"/><path d="M2.5 11L12 3l9.5 8" stroke="#176dc2" stroke-width="3.2"/><path stroke="white" stroke-width="4" d="M12 20v-5"/>',
+back:'<path d="M11 5l-7 7 7 7M5 12h15" stroke-width="3.6"/>',
+star:'<path fill="#ffcd25" stroke="#ec920f" stroke-width="1.48" d="M10.5 3Q12-.2 13.6 3l2.2 4.6 5.3.8q3.2.7.6 3.1l-3.7 3.6.8 5.3q.4 3-2.2 1.6l-4.6-2.5L7.3 22q-2.7 1.3-2.1-1.8l.9-5.1-4-4q-2-2.1.8-2.7l5.4-.8Z"/><path d="m11.8 5-2.1 4.3-4 .8" stroke="#fff7b9" stroke-width="2"/>',
+full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" stroke-width="3.1"/>',
+exit:'<path d="M3 8h5V3m8 0v5h5m0 8h-5v5m-8 0v-5H3" stroke-width="3"/>',
+sound:'<path fill="currentColor" stroke="none" d="M2 8h4L11 4q2-1.5 2 1v14q0 2.5-2 1l-5-4H2Z"/><path d="M16 8q3 4 0 8m3-11q6 7 0 14"/>',
+mute:'<path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="m16 9 5 6m0-6-5 6"/>',
+next:'<path d="M8 4l8 8-8 8" stroke-width="5"/>',
+levels:'<path d="M4 5h5v5H4zM15 5h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z" fill="currentColor"/>',
+close:'<path d="M5 5l14 14M19 5L5 19" stroke-width="3"/>',
+undo:'<path d="M9 5L3 11l6 6M4 11h11q6 0 6 5t-6 5" stroke-width="3"/>',
+redo:'<path d="M4 10A8.3 8.3 0 112 15M4 4v6h6" stroke-width="2.7"/>',
+bin:'<path d="M4 6h16M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+bulb:'<path d="M9 17Q0 5 12 3Q24 5 15 17Z" fill="#ffe044" stroke="#cd881e"/><path d="M10 21h4"/>',
+play:'<path d="M6 4v16l14-8z" fill="currentColor"/>',
+right:'<path d="M3 12h17m-7-7 7 7-7 7" stroke-width="3.5"/>',
+flag:'<path d="M5 21V3l15 5-15 5" fill="#ff6862"/>',
+flip:'<path d="M3 8h17m-5-5 5 5M21 16H4m5 5-5-5" stroke-width="2.7"/>'
+};
+const ic=(k,c='')=>'<svg aria-hidden="true" class="ic '+c+'" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">'+icons[k]+'</svg>';
+const arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const names=['自由建造','数字合体','桥梁工程师','空间拼图','编程机器人','我的城市'],theme=['orange','pink','green','lilac','blue','orange'],subjects=['搭建与测量','分合与凑十','长度与计算','形状与规律','路径与循环','分配与比较'];
+const sprite=i=>'<i class="sprite" style="--sx:'+i%3*50+'%;--sy:'+Math.floor(i/3)*100+'%"></i>';
+const pal=['#8ea4bf','#ff695f','#ff9c24','#f3bd23','#45bf67','#1dc4b6','#39a4fa','#786eec','#ba65e6','#fa6197','#1e8fb3'];
+const ink='#20466a',key='buildIsland.v1';
+let data={stars:{},at:[0,0,0,0,0,0],homes:[[],[],[]],slot:0,audio:true},storageOK=true;
+try{Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storageOK=false}
+const stars=()=>Object.keys(data.stars).length;
+function save(){try{localStorage.setItem(key,JSON.stringify(data));localStorage.setItem('kids_arcade_wins_build',String(stars()))}catch{storageOK=false}}
+let audio=null,voiceOK='speechSynthesis'in window,quiet=0;
+function ping(type=0){
+ if(!data.audio)return;
+ try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
+ const now=audio.currentTime;[ [520],[660,880],[523,659,784,1046],[392,330],[698,830,1046] ][type].forEach((f,i)=>{
+ let o=audio.createOscillator(),g=audio.createGain(),t=now+.105*i;o.type='sine';o.frequency.setValueAtTime(f,t);o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.085,t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+.26);o.start(t);o.stop(t+.28)})}catch{}
+}
+function hush(){if(voiceOK)try{speechSynthesis.cancel()}catch{}}
+function say(s,force=false){if(!s||(!data.audio&&!force)||!voiceOK)return;try{
+ hush();let u=new SpeechSynthesisUtterance(s.replaceAll('×','乘').replaceAll('＋','加').replaceAll('＝','等于').replaceAll('−','减'));u.lang='zh-CN';u.rate=.9;
+ const cn=speechSynthesis.getVoices().find(v=>/^zh[-_]CN/i.test(v.lang));if(cn)u.voice=cn;speechSynthesis.speak(u)}catch{}}
+let mode=-1,L=0,state={},promptText='',won=false,busy=false,epoch=0,expanded=false,toaster,tipTimer;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(t){clearTimeout(toaster);$('#toast').textContent=t;toaster=setTimeout(()=>$('#toast').textContent='',2700)}
+function btn(id,t,c='',alt='',attr=''){return '<button type="button" class="toy '+c+'" data-act="'+id+'" '+(alt?'aria-label="'+alt+'" title="'+alt+'"':'')+' '+attr+'>'+t+'</button>'}
+const row=(...a)=>'<div class="row">'+a.join('')+'</div>';
+const round=(id,k,alt)=>btn(id,ic(k),'round',alt);
+function head(){
+ let home=mode<0;
+ return '<header><div class="group">'+(home?round('exit','home','游戏大厅'):round('map','back','返回群岛'))+btn('atlas',ic('star')+'<span id="total">'+stars()+'</span>','count','我的星星')+'</div>'+(home?'':'<div class="headtitle">'+names[mode]+'</div>')+'<div class="group">'+round('audio',data.audio?'sound':'mute','开关声音')+round('full',expanded?'exit':'full','全屏切换')+'</div></header>'
+}
+async function fullscreen(){
+ try{
+ let el=document.documentElement;
+ if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+ else if(el.requestFullscreen||el.webkitRequestFullscreen){await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)}
+ else throw Error();
+ syncFull()
+ }catch{toast('已铺满窗口，添加到主屏幕后打开可隐藏浏览器栏')}
+}
+function syncFull(){expanded=!!(document.fullscreenElement||document.webkitFullscreenElement);let el=$('[data-act="full"]');if(el)el.innerHTML=ic(expanded?'exit':'full')}
+document.addEventListener('fullscreenchange',syncFull);document.addEventListener('webkitfullscreenchange',syncFull);
+function logo(){
+ let colors=['#ff702d','#ffbc18','#13c888','#fe6680','#8c74ff','#12b9ff'];
+ let word=(stroke,width,off=0)=>arr(6,i=>'<text text-anchor="middle" transform="translate('+(80+101*i)+' '+(114+[7,-2,3,-2,1,7][i]+off)+') rotate('+[-9,4,-4,6,-4,8][i]+')" stroke="'+(stroke||colors[i])+'" stroke-width="'+width+'" fill="'+colors[i]+'">'+'数字建造世界'[i]+'</text>');
+ return '<svg id="logo" viewBox="0 0 670 165" role="img" aria-label="数字建造世界"><g font-size="99" stroke-linejoin="round">'+word('#1164b2',26,9)+word('#fff',24)+word('',4)+'</g><g transform="translate(625 11) rotate(12) scale(1.8)">'+icons.star+'</g><g transform="translate(10 13) rotate(-24) scale(1.25)">'+icons.star+'</g></svg>'
+}
+function reset(){epoch++;clearTimeout(tipTimer);hush();sheet.innerHTML='';toast('');busy=won=false;state={}}
+function map(){
+ reset();mode=-1;
+ ui.innerHTML=head()+'<main id="islands">'+logo()+'<div class="map"><svg class="route" viewBox="0 0 900 600" preserveAspectRatio="none"><path d="M130 180Q300 250 450 154T750 165C939 275 621 363 753 469Q594 395 453 455T136 457Q-6 370 130 180" stroke="#fff" stroke-opacity=".8" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="5 18"/></svg>'+arr(6,i=>'<button class="isle" data-act="go'+i+'" style="--t:-'+i*.65+'s">'+sprite(i)+'<span class="label '+theme[i]+'">'+names[i]+ic('next')+(hasAll(i)?ic('star','won'):'')+'</span></button>')+'</div></main>';
+}
+function modal(title,html){sheet.innerHTML='<div role="dialog" class="panel" aria-label="'+title+'">'+btn('close',ic('close'),'close','关闭')+'<h2>'+title+'</h2>'+html+'</div>';$('.close').focus({preventScroll:true})}
+function earned(i){return Object.keys(data.stars).filter(k=>k.startsWith(i+'-')).length}
+function hasAll(i){return earned(i)===sizes[i]}
+function atlas(){modal('我的星星 · '+stars()+' / '+sizes.reduce((a,b)=>a+b),arr(6,i=>btn('go'+i,sprite(i)+subjects[i]+'<b>'+earned(i)+' / '+sizes[i]+'</b>','topic'))+'<p>'+(storageOK?'每项挑战收集一颗星，重复玩也可以。<br>作品和星星保存在这台设备的浏览器里。':'当前浏览器不能长期保存作品。')+'</p>')}
+function levels(){modal(subjects[mode],'<div class="row">'+arr(sizes[mode],i=>btn('level'+i,(i+1)+(data.stars[mode+'-'+i]?ic('star'):''),'lvl '+(L===i?'blue':'')))+'</div><p>选一个喜欢的挑战吧</p>')}
+function confetti(){$('#spark').innerHTML=arr(36,i=>'<i style="left:'+Math.random()*99+'%;background:'+pal[1+i%9]+';animation-delay:'+Math.random()*.38+'s;animation-duration:'+(1.1+Math.random()*.8)+'s"></i>');setTimeout(()=>$('#spark').innerHTML='',2350)}
+function msg(s,cls='',talk=true){promptText=s;let b=$('.bubble');if(!b)return;b.className='bubble '+cls;b.innerHTML=ic('sound')+'<span>'+s+'</span>';if(talk)say(s)}
+function award(text){
+ if(won)return;won=true;busy=false;data.stars[mode+'-'+L]=1;save();$('#total').textContent=stars();ping(2);confetti();msg(text,'ok');draw()
+}
+function enter(m,l=data.at[m]||0){
+ reset();mode=m;L=l;data.at[m]=l;save();
+ ui.innerHTML=head()+'<main class="play"><button class="bubble" data-act="repeat"></button><div class="body"><div class="scene"></div><div class="tools '+(mode===0?'build':'')+'"></div></div></main>';
+ games[m].init();draw();msg(state.goal);if(!storageOK)toast('请勿关掉游戏，当前浏览器无法保存')
+}
+function draw(){
+ const area=$('.scene');if(!area)return;
+ let game=games[mode];area.innerHTML='<svg class="main" viewBox="0 0 660 420" xmlns="http://www.w3.org/2000/svg">'+defs+game.view()+'</svg>';
+ let t=$('.tools'),nav=row(btn('levels',ic('levels')+(L+1)+' / '+sizes[mode],'small'),btn('help',ic('bulb')+'提示','small'));
+ if(mode!==0&&won)t.innerHTML='<div style="font-size:calc(2.5 * var(--f));animation:bounce .8s">'+ic('star')+'</div><div class="subhead">'+['','合体成功','顺利过桥','拼好啦','送到啦','建好啦'][mode]+'！</div>'+btn('next',(L===sizes[mode]-1?'回到群岛':'下一个')+ic('next'),'big green')+row(btn('again',ic('redo')+'再玩'),btn('levels',ic('levels')+'选关'));
+ else t.innerHTML=(mode?nav:'')+game.tools();
+}
+function describe(text){return '<div class="hintline">'+text+'</div>'}
+function readout(text){return '<div class="readout">'+text+'</div>'}
+function act(id){
+ if(id==='audio'){data.audio=!data.audio;save();hush();if(data.audio)ping(1);$('[data-act="audio"]').innerHTML=ic(data.audio?'sound':'mute');return}
+ if(id==='full')return fullscreen();
+ if(id==='repeat'){if(!voiceOK)return toast('可按画面里的图案来玩');if(!data.audio)act('audio');return say(promptText)}
+ if(id==='close'){sheet.innerHTML='';return}
+ if(id==='map')return map();
+ if(busy)return;
+ ping();
+ if(id==='exit')return modal('回游戏大厅？','<p>下次还可以回来继续搭。</p>'+row(btn('close','留在这里','blue'),'<a class="toy" href="./index.html">去大厅</a>'))
+ if(id==='atlas')return atlas();
+ if(id.startsWith('go'))return enter(+id.slice(2));
+ if(id==='levels')return levels();
+ if(id.startsWith('level'))return enter(mode,+id.slice(5));
+ if(id==='again')return enter(mode,L);
+ if(id==='next')return L===sizes[mode]-1?map():enter(mode,L+1);
+ if(id==='help')return games[mode].hint();
+ if(mode>=0&&(!won||mode===0))games[mode].act(id)
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act);else if(e.target===sheet)sheet.innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.innerHTML)sheet.innerHTML='';if(mode===4&&!busy&&!won&&!sheet.innerHTML&&['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();act('dir'+['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key))}});
+
+
+// Shared drawing primitives. Each counting brick represents exactly one unit.
+const R=(x,y,w,h,r,c,extra='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" '+extra+'/>',
+ C=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>',
+ T=(x,y,s,text,c=ink,extra='')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+s+'" fill="'+c+'" '+extra+'>'+text+'</text>',
+ P=(d,c,sw=4,extra='')=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>',
+ G=(x,y,a,s=1,extra='')=>'<g transform="translate('+x+' '+y+') scale('+s+')" '+extra+'>'+a+'</g>';
+const defs='<defs><linearGradient id="shine" x2="10%" y2="100%"><stop stop-color="#fff" stop-opacity=".3"/><stop offset=".52" stop-color="#fff" stop-opacity=".02"/><stop offset=".95" stop-color="#5d2522" stop-opacity=".09"/></linearGradient><pattern id="stripe" patternUnits="userSpaceOnUse" width="17" height="17"><path d="M0 17L17 0" stroke="#ffffff" opacity=".45" stroke-width="4"/></pattern></defs>';
+function scenery(){
+ let cloud=(x,y,s)=>G(x,y,R(0,0,132,26,13,'white')+C(36,1,19,'white')+C(68,-8,29,'white')+C(101,1,17,'white'),s,'opacity=".73"');
+ let tree=(x,y,s)=>G(x,y,R(-6,-41,12,45,5,'#ac633b')+C(0,-55,27,'#32b879')+C(-10,-69,17,'#72d964'),s);
+ return cloud(25,64,.85)+cloud(495,90,1.1)+cloud(361,29,.49)+C(560,42,26,'#ffdf61')+P('M-15 330Q94 212 273 322T690 281V455H-15Z','none',0,'style="fill:#b5ec76"')+tree(45,326,1)+tree(610,316,1.26)+tree(653,347,.8)+R(0,340,660,90,1,'#82d66a')+arr(16,i=>G((i*109+21)%660,354+i*17%65,C(0,0,5,i%3?'#fff6bb':'#fff')+C(1,1,2,'#ffad1f')))
+}
+function face(x,y,s){return G(x,y,C(-16,0,4.4,'#202e4c')+C(16,0,4.4,'#202e4c')+C(-17,-1,1.4,'white')+C(15,-1,1.4,'white')+C(-24,8,4,'#fc8a81')+C(24,8,4,'#fc8a81')+P('M-6 6q6 9 12 0','#273655',3),s)}
+function block(x,y,s,n,a=''){
+ let c=typeof n==='string'?n:pal[n];
+ return G(x,y,R(1,2,98,97,17,c)+R(1,4,98,95,17,'#45201935')+R(1,0,98,90,16,c)+R(2,1,96,89,16,'url(#shine)')+P('M13 26q0-13 13-13h46','#ffffff64',6)+(a===true?face(50,49,1.13):a?T(50,67,56,a,'white','style="paint-order:stroke;stroke:#56271a33;stroke-width:5"'):""),s/100)
+}
+function slot(x,y,s,c='#ffffffa0',stroke='#70b4c9'){return R(x+2,y+2,s-4,s-4,s*.13,c,'stroke="'+stroke+'" stroke-width="2.4" stroke-dasharray="6 4"')}
+function sticker(n,x,y,d){
+ let a=n===1?R(17,13,66,79,15,'#8a5134')+R(23,19,54,73,13,'#ef9745')+R(33,28,34,25,6,'#b3efff')+C(65,68,6,'#ffe579'):n===2?R(15,12,70,66,10,'#fff6d5')+R(21,18,58,54,8,'#60c8f8')+P('M50 17v56M21 45h58','#fffbe8',6)+R(10,75,80,10,5,'#eb9243'):n===3?P('M6 84L50 12L94 84Z','#bd4c31',6,'style="fill:#ff6255"')+P('M21 70L49 24','#ffb479',7):n===4?P('M48 82V45','#208f55',9)+C(65,66,14,'#45bf67')+C(31,75,13,'#26ab5b')+arr(6,i=>C(48+20*Math.sin(i*1.047),34+20*Math.cos(i*1.047),13,'#ff769e'))+C(48,34,14,'#ffde50'):face(50,48,1.35);
+ return G(x,y,a,d/100)
+}
+function smallsvg(body,w=100,h=100){return '<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>'}
+const colorStyle=n=>'style="--face:'+pal[n]+';--shade:color-mix(in srgb,'+pal[n]+' 80%,#532c20);--text:#fff;text-shadow:0 .08em #56271a44"';
+function normalize(a){let x=Math.min(...a.map(p=>p[0])),y=Math.min(...a.map(p=>p[1]));return a.map(p=>[p[0]-x,p[1]-y])}
+const rotate=a=>normalize(a.map(([x,y])=>[-y,x]));
+const shape=(n,k)=>Array.from({length:n},(_,i)=>[i%k,Math.floor(i/k)]);
+function variants(n){
+ let d=[shape(n,[0,1,2,3,2,3,3,4,4,3][n]),shape(n,n),shape(n,1)];
+ if(n>2)d.push([...shape(n-1,n-1),[0,1]],shape(n,2),shape(n,3));
+ if(n===4)d.push([[1,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[1,1],[2,1]]);
+ if(n===5)d.push([[1,0],[1,1],[0,1],[2,1],[1,2]]);
+ return d.filter((p,i)=>d.findIndex(v=>JSON.stringify(v)===JSON.stringify(p))===i)
+}
+function dims(a){return [1+Math.max(...a.map(p=>p[0])),1+Math.max(...a.map(p=>p[1]))]}
+function mini(a,n,w=132,h=80){
+ let [c,r]=dims(a),d=Math.min((w-6)/c,(h-6)/r);
+ return smallsvg(a.map(([x,y])=>block((w-c*d)/2+x*d,(h-r*d)/2+y*d,d,n)).join(''),w,h)
+}
+const homeGoals=['用 6 块积木搭一座小屋','给小屋装 1 扇门和 2 扇窗','试试搭 3 排，每排 4 块','搭一座左右颜色对称的房子，至少用 8 块'];
+const build={
+ init(){state={goal:'选一个数字，再点格子搭房子',n:4,k:0,p:variants(4)[0],undo:[],deco:0,challenge:-1}},
+ view(){
+ let h=data.homes[data.slot],count=h.filter(t=>t?.n).length,a='';
+ for(let i=0;i<70;i++){
+ let t=h[i],x=60+i%10*54,y=24+Math.floor(i/10)*54;
+ a+=R(x+1,y+1,52,52,8,'#ffffff60','stroke="#fff" stroke-width="1.8"');
+ if(t?.n)a+=block(x,y,54,t.n);if(t?.d)a+=sticker(t.d,x,y,54)
+ }
+ let badge=(x,y,t,n)=>G(x,y,R(-23,-35,46,70,16,'#ffffffe8')+T(0,-6,17,t)+T(0,21,23,n));
+ return scenery()+R(54,19,552,387,12,'#699cc32b')+R(47,400,566,16,7,'#995c34')+R(47,398,566,9,5,'#f4b960')+a+badge(29,155,'积木',count)+badge(631,155,'窗户',h.filter(t=>t?.d===2).length)+'<g id="ghost" pointer-events="none"></g>'+R(60,24,540,378,0,'transparent','data-board="house" style="cursor:crosshair"')
+ },
+ tools(){
+ let s=state;
+ return row(btn('homes','小屋 '+(data.slot+1),'small'),btn('task',ic('star')+(s.challenge<0?'小任务':'换任务'),'small orange'),btn('undo',ic('undo'),'small','撤回'),btn('clear',ic('bin'),'small','清空小屋'))+
+ '<div class="numbers">'+arr(9,i=>btn('brick'+(i+1),i+1,'tile '+(s.n===i+1&&!s.deco?'picked':''),'选 '+(i+1)+' 块',colorStyle(i+1)))+btn('del','擦','tile '+(s.deco===-1?'picked':''),'橡皮擦')+'</div>'+
+ row(btn('form',mini(s.p,s.n,105,78)+'变形','blue', '换个形状'),btn('turn',ic('redo')+'旋转','lilac'))+
+ row(...['门','窗户','屋顶','花','笑脸'].map((t,i)=>btn('dec'+(i+1),smallsvg(sticker(i+1,0,0,100)),'tile '+(s.deco===i+1?'picked':''),t)))+
+ (s.challenge>=0?btn('askHint',ic('bulb')+homeGoals[s.challenge],'small','提示','style="flex:none;max-width:100%;font-size:min(4.4cqw,4cqh)"'):describe('可以自由搭，也可以试试小任务'))
+ },
+ aim(x,y){
+ let s=state,p=s.deco?[[0,0]]:s.p,[w,h]=dims(p);
+ if(w>10||h>7)return [];
+ let left=Math.min(10-w,Math.max(0,x-Math.floor((w-1)/2))),top=Math.min(7-h,Math.max(0,y-h+1));
+ return p.map(([dx,dy])=>(top+dy)*10+left+dx)
+ },
+ place(x,y){
+ let s=state,homes=data.homes,h=homes[data.slot],ids=build.aim(x,y);
+ if(!ids.length)return msg('太高啦，点旋转把它横过来','hint');
+ if(!s.deco&&ids.some(i=>h[i]?.n))return msg('这里有积木啦，移到空格试试','hint');
+ s.undo.push(h.slice());if(s.undo.length>80)s.undo.shift();
+ ids.forEach(i=>h[i]=s.deco===-1?null:s.deco?{...h[i],d:s.deco}:{...h[i],n:s.n});
+ save();draw();ping(1);
+ if(s.challenge>=0){msg(homeGoals[s.challenge],'',false);build.check(false)}
+ else msg(s.deco?'还想把它放在哪儿？':'现在一共有 '+h.filter(t=>t?.n).length+' 块积木','',false)
+ },
+ check(manual){
+ let s=state,h=data.homes[data.slot],a=Array.from({length:7},(_,i)=>h.slice(10*i,10*i+10).filter(t=>t?.n).length).filter(Boolean),num=a.reduce((a,b)=>a+b,0),doors=h.filter(t=>t?.d===1).length,win=h.filter(t=>t?.d===2).length;
+ let cells=Array.from({length:70},(_,i)=>i).filter(i=>h[i]?.n),xs=cells.map(i=>i%10),sum=Math.min(...xs)+Math.max(...xs);
+ let ok=[num===6,doors===1&&win===2&&num>0,a.length===3&&a.every(v=>v===4),num>=8&&Math.max(...xs)>Math.min(...xs)&&cells.every(i=>h[i].n===h[10*Math.floor(i/10)+sum-i%10]?.n)][s.challenge];
+ if(ok){L=s.challenge;won=false;award(['6 块搭好了，换个形状还是 6 块','1 扇门，2 扇窗，真漂亮','3 排，每排 4 块，一共 12 块','左右一样，像照镜子！'][L]);s.challenge=-1;won=false;draw()}
+ else if(manual)msg([num<6?'再加 '+(6-num)+' 块':'取下 '+(num-6)+' 块试试','现在有 '+doors+' 扇门和 '+win+' 扇窗','选 4 号变成长条，一排一排搭','先搭左边，再用相同颜色搭右边'][s.challenge],'hint')
+ },
+ act(id){
+ let s=state,h=data.homes;
+ if(id.startsWith('brick')){s.n=+id.slice(5);s.k=s.deco===0&&s.p.length===s.n?(s.k+1)%variants(s.n).length:0;s.deco=0;s.p=variants(s.n)[s.k];msg('选好了 '+s.n+' 块，点格子放下吧','',false)}
+ if(id==='form'||id==='turn'){s.deco=0;s.p=id==='turn'?rotate(s.p):variants(s.n)[s.k=(s.k+1)%variants(s.n).length];msg(s.n===1?'一块小正方形，怎么转都一样':'形状换一换，还是 '+s.n+' 块', '',true)}
+ if(id.startsWith('dec')||id==='del'){s.deco=id==='del'?-1:+id.slice(3);msg(s.deco===-1?'点一下，拿走一格':'点格子，装上'+['','小门','窗户','屋顶','小花','笑脸'][s.deco])}
+ if(id==='undo'){if(s.undo.length)h[data.slot]=s.undo.pop();else return msg('还没有可以撤回的积木','',false);save();msg('回到上一步','',false)}
+ if(id==='homes')return modal('我的三座小屋',row(...h.map((a,i)=>btn('slot'+i,'小屋 '+(i+1)+'<br>'+a.filter(t=>t?.n).length+' 块',data.slot===i?'blue':'')))+'<p>每座小屋会自动保存。</p>')
+ if(id.startsWith('slot')){data.slot=+id.slice(4);return enter(0,0)}
+ if(id==='clear')return modal('重新搭这座小屋？',row(btn('close','保留','green'),btn('wipe','清空','orange')))
+ if(id==='wipe'){s.undo.push(h[data.slot]);h[data.slot]=[];sheet.innerHTML='';msg('点撤回还能找回来','',false);save()}
+ if(id==='askHint')return build.check(true);
+ if(id==='task')return modal('想搭什么？',arr(4,i=>btn('ask'+i,(data.stars['0-'+i]?ic('star'):'')+homeGoals[i],'topic'))+row(btn('free','自由搭','green')))
+ if(id.startsWith('ask')||id==='free'){s.challenge=id==='free'?-1:+id.slice(3);sheet.innerHTML='';msg(homeGoals[s.challenge]||s.goal);if(s.challenge>=0)build.check(false)}
+ draw()
+ }
+};
+let drag=null;
+function worldPoint(e){
+ const svg=$('.main');if(!svg)return null;
+ let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ return p.matrixTransform(svg.getScreenCTM().inverse())
+}
+function aimHouse(e){
+ let q=worldPoint(e);if(!q)return;
+ let x=Math.floor((q.x-60)/54),y=Math.floor((q.y-24)/54),g=$('#ghost');if(!g)return;
+ if(x<0||x>=10||y<0||y>=7){g.innerHTML='';return}
+ let ids=build.aim(x,y),bad=!state.deco&&ids.some(i=>data.homes[data.slot][i]?.n);
+ g.innerHTML=ids.map(i=>R(62+i%10*54,26+Math.floor(i/10)*54,50,50,10,bad?'#f44a4a77':'#ffffff88','stroke="'+(bad?'#e64c55':'#2396e7')+'" stroke-width="4"')).join('');
+ return [x,y]
+}
+document.addEventListener('pointerdown',e=>{if(e.target.dataset.board==='house'){drag=e.pointerId;aimHouse(e);e.target.setPointerCapture(drag)}});
+document.addEventListener('pointermove',e=>{if(mode===0&&(drag===e.pointerId||e.pointerType==='mouse'))aimHouse(e)});
+document.addEventListener('pointerup',e=>{if(mode===0&&drag===e.pointerId){drag=null;let pos=aimHouse(e);if(pos)build.place(...pos)}});
+document.addEventListener('pointercancel',()=>{drag=null;if($('#ghost'))$('#ghost').innerHTML=''});
+
+
+// Split and join. A target can have more than one valid solution.
+const mixes=[
+ [5,2,'add'],[6,0,'free'],[7,4,'add'],[8,0,'half'],[9,3,'take'],[10,6,'add'],[8,2,'more'],[10,0,'free'],[10,4,'take'],[10,2,'more'],[9,1,'more'],[10,0,'half']
+];
+const combine={
+ init(){
+ let [n,v,t]=mixes[L],goal={add:'橙色有 '+v+' 块，再加几块变成 '+n+'？',free:'把两种颜色合成 '+n+'，再换一种分法',half:n+' 块分两堆，两边一样多',take:n+' 块里送出 '+v+' 块，还剩几块？',more:'一共 '+n+' 块，橙色比蓝色多 '+v+' 块'}[t];
+ state={goal,n,v,t,a:t==='add'||t==='take'?v:1,b:0,first:null}
+ },
+ view(){
+ let {n,v,t,a,b,first}=state,s=scenery(),take=t==='take',size=48;
+ s+=R(45,19,570,108,28,'#fffdf0')+T(330,51,24,(take?'一共有 ':t==='half'?'平分 ':t==='more'?'相差 '+v+' 块，合起来是 ':'合起来是 ')+n+' 块');
+ let used=a+b;
+ s+=arr(n,i=>{let x=330+(i-n/2)*size;return (i>=used&&!take?slot(x,65,size):block(x,65,size,i<a?2:i<used?6:'#b0c5de'))+(take&&i<a?P('M'+(x+6)+' 106l36-34','#9e4330',4):'')});
+ if(used>n)s+=T(330,156,22,'多了 '+(used-n)+' 块','#c75231');
+ let group=(cx,count,col,title)=>{
+ let q=R(cx-123,166,246,166,34,'#ffffffb8')+T(cx,196,22,title,'#23587e');
+ return q+arr(count,i=>block(cx+(i%5-Math.min(count,5)/2)*42,277-Math.floor(i/5)*45,42,col,i===0))
+ };
+ s+=group(168,a,2,take?'送出去':('橙色  '+a))+group(492,b,6,(take?'留下  ':'蓝色  ')+(b||'？'));
+ s+=T(330,266,46,t==='half'?'＝':take?'和':'＋');
+ let f=take?n+' − '+a+' ＝ '+(b||'？'):a+' ＋ '+(b||'？')+' ＝ '+(used>0&&b?used:'？');
+ s+=R(128,346,404,60,24,'#fffdf2')+T(330,389,38,f);
+ if(first)s+=T(330,154,22,'上次的分法  '+first[0]+' ＋ '+first[1]);
+ return s
+ },
+ tools(){
+ let {a,b,t,n}=state,fixed=t==='add'||t==='take';
+ let step=(k,c,num,f)=>row(btn('minus'+k,'−','tile '+c,'减一',f||!num?'disabled':''),btn('noop',num,'tile '+c,k==='a'?'橙色':'蓝色','style="pointer-events:none;flex:1.4" tabindex="-1"'),btn('plus'+k,'＋','tile '+c,'加一',f||num>=n?'disabled':''));
+ return describe(fixed?'点加号，放入蓝色积木':'点加减号，改变两堆积木')+(fixed?'':step('a','orange',a,false))+step('b','blue',b,false)+btn('check',ic('flip')+(t==='take'||t==='half'?'分一分':'合体！'),'green big')+row(btn('again',ic('redo')+'重新分','small'))
+ },
+ hint(){
+ let {n,a,b,v,t,first}=state;
+ msg(t==='half'?'橙色放一块，蓝色也放一块':t==='more'?'先给橙色 '+v+' 块，剩下的两边平分':first?'试着从多的一边移一块到另一边':t==='take'?'数数上面没有划掉的积木':'数一数上面的空位，还差几块？','hint')
+ },
+ async act(id){
+ let s=state,{n,a,b,v,t,first}=s;
+ if(/^(plus|minus)/.test(id)){let k=id.slice(-1);s[k]=Math.max(0,Math.min(n,s[k]+(id[0]==='p'?1:-1)));draw();msg(s.goal,'',false);return}
+ if(id!=='check')return;
+ if(!a||!b)return msg('每一边都要有积木哦','hint');
+ if(a+b!==n)return msg(a+b<n?'现在有 '+(a+b)+' 块，还少 '+(n-a-b)+' 块':'多了 '+(a+b-n)+' 块，减掉一些吧','hint');
+ if(t==='half'&&a!==b)return msg('总数对啦！再让两边一样多','hint');
+ if(t==='more'&&a-b!==v)return msg('总数对啦！橙色还要比蓝色多 '+v+' 块','hint');
+ if(t==='free'&&!first){s.first=[a,b];draw();ping(4);return msg('成功啦！换个分法，还是 '+n+' 块','ok')}
+ if(t==='free'&&first.includes(a))return msg('换个分法。两堆都不能用上次的数字哦','hint');
+ let run=epoch;busy=true;let svg=$('.main');
+ svg.innerHTML=scenery()+R(95,38,470,314,40,'#ffffffdd')+T(330,91,34,t==='take'?n+' − '+a+' ＝ '+b:a+' ＋ '+b+' ＝ '+n)+arr(n,i=>'<g class="join">'+block(330+(i%5-Math.min(5,n)/2)*66,136+Math.floor(i/5)*71,66,i<a?2:6,i===0||i===a)+'</g>')+T(330,324,26,t==='half'?'每一份都是 '+a+' 块':t==='more'?a+' 比 '+b+' 多 '+v:t==='take'?'送出 '+a+' 块，留下 '+b+' 块':'一共 '+n+' 块');
+ let end=svg.innerHTML;
+ document.querySelectorAll('.join').forEach((el,i)=>el.animate?.([{transform:'translate('+(i<a?-160:160)+'px,85px)',opacity:.3},{transform:'translate(0,0)',opacity:1}],{duration:420,delay:28*i,fill:'both'}));
+ await wait(700);if(epoch!==run)return;
+ award(t==='take'?n+' 减 '+a+' 等于 '+b:first?'两种分法都能合成 '+n:a+' 加 '+b+' 等于 '+n);$('.main').innerHTML=end
+ }
+};
+const spans=[
+ [3,[1,2,1]],[4,[3,2,1]],[5,[2,4,3]],[6,[2,3,3,4],2],[7,[1,2,4,6],3],[8,[5,4,3,2],2],[8,[4,2,4,3],'same'],[9,[2,5,4,2],3],[10,[6,3,2,5],3],[9,[3,2,3,3],'same'],[11,[3,5,6,2],3],[12,[5,4,3,2],3]
+];
+function car(x,y,d){
+ return G(x,y,R(15,3,65,37,16,'#ff9c15')+R(23,9,48,27,9,'#a2ecff')+R(44,7,5,25,2,'#fdac1b')+R(1,27,97,30,10,'#ffbc1a')+R(86,32,12,12,5,'#fff3af')+R(1,39,9,11,4,'#ff643a')+[21,76].map(x=>C(x,56,13,'#314960')+C(x,56,6,'#97c6d8')).join('')+face(48,37,.48),d/100)
+}
+const total=a=>a.reduce((s,n)=>s+n,0);
+const bridge={
+ init(){
+ let [n,parts,r]=spans[L];
+ state={n,parts,r,chosen:[],goal:(r==='same'?'用一样长的桥板':r?'只用 '+r+' 段桥板':'选几段桥板')+'，铺满 '+n+' 格河面'}
+ },
+ view(){
+ let {n,parts,chosen,r}=state,d=Math.min(79,422/n),x=(660-d*n)/2,z=total(chosen.map(i=>parts[i])),a=scenery();
+ a+=R(0,196,660,228,0,'#3fbeef')+arr(22,i=>P('M'+(i*57%643)+' '+(245+i*41%182)+'q8 7 18 0t19 0','#94e6f2',4));
+ for(let j of [0,1]){let l=j?660-x:0;a+=R(l,190,x,138,14,'#d69954')+R(l,178,x,34,10,'#8cd451')+R(l,191,x,12,5,'#4fb972')+arr(4,i=>R(l+(i*36)%Math.max(1,x-30),226+i*21,26,10,4,'#be7e48'))}
+ a+=P('M622 177V78','#654533',6)+P('M620 77l-48 17 48 13Z','#fff',3,'style="fill:#f96758"');
+ a+=R(169,18,322,54,20,'#ffffffda')+T(330,55,29,r==='same'?'一样长  ·  '+n+' 格':(r?r+' 段  ·  ':'小河宽 ')+n+' 格');
+ a+=arr(n,i=>slot(x+i*d,178,d,'#edffff8f','#ecffff')+T(x+d*(i+.5),194+d+16,19,i+1,'#075f92'));
+ let at=0;
+ for(let i of chosen){
+ let p=parts[i],w=p*d,xx=x+at*d;
+ a+=R(xx+1,178,w-2,d*.86,8,pal[i+1])+R(xx+1,178,w-2,d*.86,8,'url(#shine)')+arr(p,k=>C(xx+(k+.5)*d,178+d*.25,d*.06,'#fff9d5'))+T(xx+w/2,178+d*.72,Math.min(30,.49*d),p,'white');
+ at+=p
+ }
+ a+='<g id="car" style="transform:translateX('+(won?660-x:0)+'px)">'+car(x-98,116,90)+'</g>';
+ a+=R(105,338,450,63,24,'#fffcdf')+T(330,380,32,chosen.length?chosen.map(i=>parts[i]).join(' ＋ ')+' ＝ '+z:'0 / '+n+' 格');
+ return a
+ },
+ tools(){
+ let s=state;
+ let planks=s.parts.map((p,i)=>btn('part'+i,mini(shape(p,p),i+1,135,52)+' '+p,'tile plank','长 '+p+' 格',s.chosen.includes(i)?'disabled':''));return describe('每段用一次，点桥板铺上去')+row(...planks.slice(0,2))+row(...planks.slice(2))+row(btn('undo',ic('undo'),'','拿回一段'),btn('run',ic('play')+'过桥','green','','style="flex:2"'))
+ },
+ hint(){
+ let s=state;let p=s.chosen.map(i=>s.parts[i]),n=s.n-total(p);
+ if(!n&&s.r==='same')return msg('看看每一段的数字，要一样大哦','hint');
+ if(n===0&&typeof s.r==='number')return msg('检查一下，一共要用 '+s.r+' 段','hint');
+ msg(n>0?'还差 '+n+' 格。拼不下就撤回一段':'桥板够长了，试试开车吧','hint')
+ },
+ async act(id){
+ let s=state,{parts,chosen,n,r}=s,z=total(chosen.map(i=>parts[i]));
+ if(id==='undo'){chosen.pop();draw();msg(s.goal,'',false);return}
+ if(id.startsWith('part')){
+ let i=+id.slice(4);if(chosen.includes(i))return;
+ if(z+parts[i]>n)return msg('这段长了 '+(z+parts[i]-n)+' 格，试试短一点的','hint');
+ chosen.push(i);draw();ping(1);msg(z+parts[i]===n?'桥铺满了，点过桥试试':s.goal,'',false);return
+ }
+ if(id!=='run')return;
+ if(z<n)return msg('还有 '+(n-z)+' 格是空的，小车在等你','hint');
+ if(r==='same'&&new Set(chosen.map(i=>parts[i])).size>1)return msg('长度刚好！换成一样长的几段试试','hint');
+ if(typeof r==='number'&&chosen.length!==r)return msg('桥的长度对了，试试刚好用 '+r+' 段','hint');
+ let run=epoch;busy=true;let el=$('#car');el.style.transition='transform 1.65s ease-in-out';el.style.transform='translateX('+(660-(660-Math.min(79,422/n)*n)/2)+'px)';ping(4);
+ await wait(1670);if(run===epoch)award(chosen.map(i=>parts[i]).join(' 加 ')+' 等于 '+n+'，到啦！')
+ }
+};
+
+
+// Spatial puzzles use real tiles. A backtracking hint respects previously placed pieces.
+const puzzles=[
+ {a:['1111','1111'],p:['square','square']},
+ {seq:'2626',more:'26'},
+ {mirror:['200','220','022']},
+ {a:['111','111'],p:['L','L']},
+ {seq:'446446',more:'446'},
+ {mirror:['006','066','626','006']},
+ {a:['0110','1111','1111'],p:['square','L','L']},
+ {seq:'246246',more:'246'},
+ {mirror:['600','662','466','440']},
+ {a:['1111','1111','1111'],p:['line','square','square']},
+ {seq:'26462646',more:'2646'},
+ {a:['010','111','111','111'],p:['T','L','L']}
+];
+const tileSet={square:shape(4,2),line:shape(4,4),L:[[0,0],[0,1],[1,1]],T:[[1,0],[0,1],[1,1],[2,1]]};
+const pieces=[2,6,4,7];
+function cellGroup(i,x,y,d,p){return '<g data-act="cell'+i+'" data-cell="'+i+'">'+p+R(x,y,d,d,0,'transparent')+'</g>'}
+function solvePuzzle(used,remaining){
+ let s=state;
+ if(!remaining.length)return [];
+ let i=remaining[0],p=tileSet[s.p[i]];
+ for(let r=0;r<4;r++,p=rotate(p)){
+ let [w,h]=dims(p);
+ for(let y=0;y<=s.a.length-h;y++)for(let x=0;x<=s.a[0].length-w;x++){
+ let ids=p.map(([dx,dy])=>(dy+y)*10+dx+x);
+ if(ids.some(k=>used.includes(k)||!s.target.includes(k)))continue;
+ let more=solvePuzzle([...used,...ids],remaining.slice(1));if(more)return [{i,p,ids},...more]
+ }
+ }return null
+}
+const puzzle={
+ init(){
+ let p=puzzles[L],s=state={...p,put:{},history:[],sel:0,markers:[],color:2};
+ if(p.a){s.shapes=p.p.map(k=>tileSet[k]);s.target=p.a.flatMap((a,i)=>[...a].flatMap((c,j)=>c==='1'?[i*10+j]:[]));s.goal='选一块，点虚线格子，把图形铺满'}
+ else if(p.mirror){s.target={};p.mirror.forEach((a,i)=>[...a].forEach((c,j)=>{if(+c)s.target[i*10+5-j]=+c}));s.goal='照镜子！在右边搭出左边的镜像'}
+ else{s.goal='找一找规律，接下来放什么？';s.seqDone=''}
+ },
+ view(){
+ let {a,p,mirror,seq,more,seqDone,put,markers}=state,q=scenery();
+ if(seq){
+ let n=seq.length+more.length,d=Math.min(84,610/n),x=330-d*n/2;
+ q+=R(21,110,618,191,29,'#fff9e6')+T(330,156,27,'接着排一排');
+ return q+arr(n,i=>{let val=+(seq+seqDone)[i];return val?block(x+d*i,207-d/2,d,val,val):slot(x+d*i,207-d/2,d)+(i===seq.length+seqDone.length?T(x+d*(i+.5),218,35,'？','#2388e7'):'')})+P('M'+(x+seq.length*d)+' 166v98','#f38556',3,'stroke-dasharray="5 6"')
+ }
+ let cols=mirror?6:a[0].length,rows=(mirror||a).length,d=Math.min(102,352/rows,584/cols),x=330-d*cols/2,y=210-d*rows/2;
+ q+=R(x-10,y-10,d*cols+20,d*rows+20,22,'#ffffffaf');
+ q+=arr(rows,i=>arr(cols,j=>{
+ let k=i*10+j,l=x+j*d,t=y+i*d;
+ if(mirror&&j<3)return +mirror[i][j]?block(l,t,d,+mirror[i][j],+mirror[i][j]):R(l+2,t+2,d-4,d-4,10,'#bddee9');
+ if(!mirror&&!state.target.includes(k))return '';
+ return cellGroup(k,l,t,d,put[k]?block(l,t,d,put[k],mirror?put[k]:''):slot(l,t,d,markers.includes(k)?'#ffdb69':'#fff','#67afd3'))
+ }));
+ if(mirror)q+=P('M330 16v386','#1764ab',5,'stroke-dasharray="8 10"');
+ return q
+ },
+ tools(){
+ let s=state,controls='';
+ if(s.a){
+ controls=row(...s.shapes.map((p,i)=>btn('pick'+i,mini(p,pieces[i],100,90),'tile '+(s.sel===i?'picked':''),'第 '+(i+1)+' 块',s.history.some(o=>o.i===i)?'disabled':'')))+row(btn('rotate',ic('redo')+'旋转','blue'))+describe('点格子放下，拼错可以撤回')
+ }else controls=describe(s.seq?'点数字，接着排下去':'选颜色，再点右边的格子')+row(...[2,4,6].map(n=>btn('color'+n,n,'tile '+(s.mirror&&s.color===n?'picked':''),'积木 '+n,colorStyle(n))))+describe(s.seq?'看看哪些数字在反复出现':'再点一下，就能拿走')
+ return controls+row(btn('undo',ic('undo')+'撤回'),btn('again',ic('redo')+'重来'))+(s.a?'':btn('check','看一看','big green'))
+ },
+ hint(){
+ let s=state;
+ if(s.a){
+ let rem=s.p.map((_,i)=>i).filter(i=>!s.history.some(o=>o.i===i)),sol=solvePuzzle(Object.keys(s.put).map(Number),rem);
+ if(!sol?.length)return msg('最后一块挡住了，先撤回试试','hint');
+ let {i,p,ids}=sol[0];s.sel=i;s.shapes[i]=p;s.markers=ids;draw();return msg('把选好的积木放到黄色的格子里','hint')
+ }
+ if(s.mirror){
+ let bad=Object.keys(s.put).find(k=>s.put[k]!==s.target[k]);
+ if(bad)return msg('看看右边第 '+(1+Math.floor(bad/10))+' 行，和左边比一比','hint');
+ let k=Object.keys(s.target).find(k=>!s.put[k]);if(k){s.markers=[+k];s.color=s.target[k];draw();return msg('试试把 '+s.color+' 号放到黄色格子','hint')}
+ return msg('已经对称啦！点看一看')
+ }
+ msg('每 '+s.more.length+' 个一组。读一读，'+s.more.split('').join('，'),'hint')
+ },
+ act(id){
+ let s=state;s.markers=[];
+ if(id==='undo'){if(s.seq)s.seqDone=s.seqDone.slice(0,-1);else if(s.history.length){let p=s.history.pop();s.put=p.put;if(s.a)s.sel=p.i}msg(s.goal,'',false)}
+ if(s.a){
+ if(id.startsWith('pick'))s.sel=+id.slice(4);
+ if(id==='rotate')s.shapes[s.sel]=rotate(s.shapes[s.sel]);
+ if(id.startsWith('cell')){
+ let pos=+id.slice(4),p=s.shapes[s.sel],choices=p.map(([ax,ay])=>p.map(([x,y])=>pos+(y-ay)*10+x-ax));
+ let ids=choices.find(ids=>ids.every(k=>s.target.includes(k)&&!s.put[k]));
+ if(!ids)return msg('这里放不下，转一转再试','hint');
+ s.history.push({i:s.sel,put:{...s.put}});ids.forEach(k=>s.put[k]=pieces[s.sel]);
+ if(s.history.length===s.p.length)return award('铺满啦！一共盖住 '+s.target.length+' 个小格');
+ s.sel=s.p.findIndex((_,i)=>!s.history.some(o=>o.i===i));msg(s.goal,'',false)
+ }
+ }else{
+ if(id.startsWith('color')){s.color=+id.slice(5);if(s.seq&&s.seqDone.length<s.more.length)s.seqDone+=s.color}
+ if(s.mirror&&id.startsWith('cell')){
+ let k=+id.slice(4);s.history.push({put:{...s.put}});if(s.put[k]===s.color)delete s.put[k];else s.put[k]=s.color
+ }
+ if(id==='check'){
+ if(s.seq){if(s.seqDone===s.more)return award('找到了！每 '+s.more.length+' 个一组');
+ let j=[...s.more].findIndex((v,i)=>v!==s.seqDone[i]);
+ return msg('从空格开始数，看看第 '+(j+1)+' 格。可以撤回再排','hint')}
+ if(Object.keys(s.put).length===Object.keys(s.target).length&&Object.entries(s.target).every(([k,v])=>s.put[k]===v))return award('两边一样远，颜色也一样！');
+ return puzzle.hint()
+ }
+ }draw()
+ }
+};
+const roads=[
+ ['.....','.....','S..G.','.....'],
+ ['....G','.....','...#.','..S..'],
+ ['.....','.#...','S.#.G','..#..'],
+ ['G#...','.#.#.','...#.','##.S.'],
+ ['..S..','.###.','...#.','G....'],
+ ['S.#..','..#G.','..#..','.....'],
+ ['..#G.','.#..#','...#.','S#...'],
+ ['G.#..','..#..','.#..S','...#.'],
+ ['...S.','.#.##','G#...','...#.'],
+ ['...#G','.#.#.','.#.#.','S#...']
+];
+const arrows=['↑','→','↓','←'],dirs=['上','右','下','左'];
+function step(pos,d){
+ let k=pos+[-5,1,5,-1][d];
+ return k<0||k>=20||Math.abs(k%5-pos%5)>1||state.road[k]==='#'?-1:k
+}
+function path(pos){
+ let q=[[pos,[]]],seen=new Set([pos]);
+ for(let [u,p]of q){if(u===state.end)return p;for(let i=0;i<4;i++){let v=step(u,i);if(v!==-1&&!seen.has(v)){seen.add(v);q.push([v,[...p,i]])}}}
+ return null
+}
+function robotAt(x,y){
+ return G(x,y,R(14,41,46,35,11,'#2573bf')+R(5,64,29,13,6,'#214870')+R(42,64,29,13,6,'#214870')+P('M37 20V7','#344f73',4)+C(37,7,6,'#ffb530')+R(2,15,71,42,17,'white')+R(9,21,56,30,12,'#143352')+C(23,34,4,'#63f7fd')+C(51,34,4,'#63f7fd')+P('M32 39q5 6 10 0','#82f6fb',3)+block(23,52,27,2),.93)
+}
+const robot={
+ init(){
+ let road=roads[L].join(''),start=road.indexOf('S');state={road,start,pos:start,end:road.indexOf('G'),seq:[],trail:[],on:-1,goal:'排好箭头，把积木送到红旗，绕开石头'};state.best=path(start).length
+ },
+ view(){
+ let {road,pos,trail,seq,on,end}=state,s=scenery()+R(116,5,428,329,23,'#3d9b75');
+ s+=arr(20,i=>{let x=125+i%5*82,y=10+Math.floor(i/5)*80;
+ return R(x,y,79,78,13,trail.includes(i)?'#ffdf6a':(i+Math.floor(i/5))%2?'#c6ee91':'#adf17c')+
+ (road[i]==='#'?G(x+11,y+8,R(0,12,58,47,16,'#7993a2')+R(7,7,46,34,13,'#aabfc5')+R(15,11,26,10,4,'#d5dfdf')):i===end?G(x+13,y+9,P('M15 57V3','#8e5038',6)+P('M17 4L58 18L17 32Z','#ff574e',5,'style="fill:#ff7058"')+R(1,54,31,9,3,'#be8036')):i===state.start?C(x+40,y+40,11,'white'):'')
+ });
+ let xy=i=>[129+i%5*82,12+Math.floor(i/5)*80];
+ if(trail.length>1)s+=P('M'+trail.map(i=>{let[x,y]=xy(i);return(x+36)+' '+(y+37)}).join('L'),'#f79c1f',6,'stroke-dasharray="5 10"');
+ s+=robotAt(...xy(pos))+R(12,348,636,64,21,'#fff9e7');
+ s+=arr(14,i=>R(24+i*44,356,40,46,10,i===on?'#ffab28':seq[i]==null?'#efe6ce':'#5dacec')+(seq[i]==null?'':T(44+i*44,390,33,arrows[seq[i]],'white')));
+ return s
+ },
+ tools(){
+ let s=state;
+ return describe('已排 '+s.seq.length+' 步，最短 '+s.best+' 步')+
+ row(...[3,0,2,1].map(i=>btn('dir'+i,arrows[i],'tile blue','向'+dirs[i])))+
+ row(btn('twice','重复上步','small lilac'),btn('loop','重复两步','small lilac'))+
+ row(btn('undo',ic('undo')+'撤回'),btn('again',ic('bin')+'清空'))+btn('run',ic('play')+'出发','big green')
+ },
+ hint(){
+ let s=state,v=s.start;
+ for(let i=0;i<s.seq.length;i++){v=step(v,s.seq[i]);if(v===-1)return msg('第 '+(i+1)+' 步走不通，从这步开始改一改','hint')}
+ let p=path(v);msg(p.length?'接下来试试向'+dirs[p[0]]+'走一步':'路线排好了，点出发','hint')
+ },
+ async act(id){
+ let s=state;
+ if(id!=='run'){
+ s.pos=s.start;s.trail=[];s.on=-1;
+ if(id==='undo')s.seq.pop();
+ else{
+ let n=id==='loop'?2:1;
+ if(s.seq.length+n>14)return msg('装不下啦！试一试更短的路线','hint');
+ if(id.startsWith('dir'))s.seq.push(+id.slice(3));
+ else if(s.seq.length<n)return msg('先放好 '+n+' 个箭头，再来重复','hint');
+ else{s.seq.push(...s.seq.slice(-n));ping(1)}
+ }
+ draw();msg(s.goal,'',false);return
+ }
+ if(!s.seq.length)return msg('先点方向箭头，排出一条路','hint');
+ let run=epoch;busy=true;s.pos=s.start;s.trail=[s.pos];s.on=-1;draw();
+ for(let i=0;i<s.seq.length;i++){
+ await wait(390);if(epoch!==run)return;s.on=i;
+ let n=step(s.pos,s.seq[i]);
+ if(n<0){busy=false;draw();ping(3);return msg('第 '+(i+1)+' 步被挡住了，点撤回改路线','hint')}
+ s.pos=n;s.trail.push(s.pos);ping();draw();
+ if(n===s.end){
+ s.seq=s.seq.slice(0,i+1);
+ return award(i+1===s.best?'送到啦！只走了 '+s.best+' 步，最短路线！':'送到啦！走了 '+(i+1)+' 步，还能少走 '+(i+1-s.best)+' 步')
+ }
+ }
+ busy=false;msg('还差几步，再加箭头试试','hint')
+ }
+};
+
+
+// Skyline puzzles share one limited store of floors. Each floor can be moved back.
+const plans=[
+ [3,[1,1,1],'给 3 栋楼各盖 1 层',[1,1,1]],
+ [6,[2,2,2],'6 层分给 3 栋楼，每栋一样高',['＝','＝','＝']],
+ [6,[1,2,3],'从左到右，每栋高 1 层',[1,'＋1','＋1']],
+ [7,[2,3,2],'两边各 2 层，中间比旁边高 1 层',[2,'＋1',2]],
+ [8,[3,2,3],'中间 2 层，两边一样高',['？',2,'？']],
+ [9,[3,3,3],'用完 9 层，三栋楼要一样高',['＝','＝','＝']],
+ [9,[4,3,2],'从左到右，每栋低 1 层',['？','−1','−1']],
+ [10,[2,4,4],'左边 2 层，中间和右边都盖左边的两倍',[2,'×2','×2']],
+ [10,[3,4,3],'两边一样高，中间比两边多 1 层',['？','＋1','？']],
+ [11,[4,3,4],'两边一样高，中间比两边少 1 层',['？','−1','？']],
+ [12,[2,4,6],'从左到右，每栋高 2 层',['？','＋2','＋2']],
+ [12,[4,4,4],'把 12 层公平分给三栋楼',['＝','＝','＝']]
+];
+function building(cx,n,i,top=350,d=1){
+ let c=pal[[2,6,8][i]],w=126,a=R(-70,0,140,10,5,'#427c68');
+ if(!n)return G(cx,top,a+R(-63,-48,126,47,9,'#fffc','stroke="#57a18b" stroke-width="3" stroke-dasharray="7 5"')+T(0,-13,34,'＋','#38976e'),d);
+ a+=arr(n,j=>{let y=-48*(j+1);return R(-63,y,126,49,5,c)+R(-63,y,126,46,6,'url(#shine)')+R(-63,y+43,126,5,2,'#6a3f3a30')+arr(3,k=>{
+ let x=-53+k*39;return k===1&&j===0?R(x,y+6,28,42,8,'#674234')+C(x+20,y+32,3,'#ffdd61'):R(x,y+7,28,29,5,'#fff6d8')+R(x+3,y+10,22,22,3,won?'#ffd446':'#9de8fc')+P('M'+(x+14)+' '+(y+11)+'v21m-10-10h20','white',2)
+ })});
+ let y=-48*n;
+ if(i===0)a+=P('M-70 '+(y+1)+'l70-35 70 35Z','#d45639',5,'style="fill:#ff7050"');
+ if(i===1)a+=R(-70,y-10,140,13,5,'#1565a1')+R(-37,y-22,74,14,4,'#247fc9')+R(-4,y-40,8,22,4,'#627ea3')+C(0,y-40,6,'#fd6e61');
+ if(i===2)a+=R(-68,y-16,136,20,8,'#f75187')+arr(7,k=>R(-67+19*k,y-16,19,25,8,k%2?'#fff1d0':'#ff6683'));
+ return G(cx,top,a,d)
+}
+const city={
+ init(){let [n,goalHeights,goal,tags]=plans[L];state={goalHeights,n,goal,tags,h:[0,0,0],moves:[]}},
+ view(){
+ let s=state,left=s.n-total(s.h),a=scenery();
+ a+=R(9,6,642,54,21,'#fffde7')+T(85,43,27,'还剩 '+left+' 层')+arr(s.n,i=>i<left?block(168+39*i,14,37,4):slot(168+39*i,14,37));
+ a+=arr(3,i=>{let cx=135+i*195;
+ return '<g data-act="inc'+i+'" data-choice="tower">'+building(cx,s.h[i],354,.88)+R(cx-74,366,148,44,19,'#fff7da')+T(cx,397,24,['左','中','右'][i]+' · '+s.h[i]+' 层')+R(cx-77,62,154,300,2,'transparent')+'</g>'
+ });
+ return a
+ },
+ tools(){
+ let s=state;
+ return row(...s.tags.map((t,i)=>'<div style="font-size:calc(1.34 * var(--f));color:'+['#dc6e00','#187abe','#9334b9'][i]+';flex:1;text-align:center">'+t+'</div>'))+
+ row(...s.h.map((v,i)=>btn('inc'+i,'＋','tile '+['orange','blue','lilac'][i],'加高'+['左','中','右'][i]+'边'))) +
+ row(...s.h.map((v,i)=>btn('sub'+i,'−','tile','降低'+['左','中','右'][i]+'边',!v?'disabled':'')))+
+ describe('点楼加一层，点减号拿回来')+
+ row(btn('again',ic('redo'),'','重来'),btn('check','建好啦','green','','style="flex:2"'))
+ },
+ hint(){
+ let s=state,d=s.h.map((v,i)=>v-s.goalHeights[i]),i=d.findIndex(n=>n>0);if(i<0)i=d.findIndex(n=>n<0);
+ if(i<0)return msg('每栋楼都对啦，点建好啦！','ok');
+ msg(['左边','中间','右边'][i]+'的楼试试'+(d[i]>0?'拿掉':'加上')+Math.abs(d[i])+' 层','hint')
+ },
+ act(id){
+ let s=state,i=+id.slice(-1);
+ if(id==='check'){
+ if(total(s.h)<s.n)return msg('还有 '+(s.n-total(s.h))+' 层没有用完','hint');
+ if(!s.h.every((v,j)=>v===s.goalHeights[j]))return city.hint();
+ return award(s.h.join(' 加 ')+' 等于 '+s.n+'，城市亮灯啦！')
+ }
+ if(id.startsWith('inc')){
+ if(total(s.h)===s.n)return msg('积木用完啦，可以从别的楼拿回来','hint');
+ if(s.h[i]>=6)return msg('到云朵啦，换一栋楼试试','hint');
+ s.h[i]++
+ }else if(id.startsWith('sub')&&s.h[i])s.h[i]--;
+ draw();msg(s.goal,'',false)
+ }
+};
+const games=[build,combine,bridge,puzzle,robot,city],sizes=[homeGoals.length,mixes.length,spans.length,puzzles.length,roads.length,plans.length];
+map();
+</script></body></html>
